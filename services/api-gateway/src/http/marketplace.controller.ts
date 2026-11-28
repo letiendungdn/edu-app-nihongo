@@ -21,16 +21,21 @@ import {
 @ApiTags("Marketplace")
 @Controller("api/marketplace")
 export class MarketplaceController {
-  constructor(
-    private readonly payments: PaymentClientService,
-  ) {}
+  constructor(private readonly payments: PaymentClientService) {}
 
   @Public()
   @Get("coaches")
   @ApiOperation({ summary: "Tìm kiếm coaches" })
   searchCoaches(@Query() query: SearchCoachesDto) {
     return this.payments.request("GET", "/api/marketplace/coaches", {
-      query: query as unknown as Record<string, unknown>,
+      query: {
+        language: query.language,
+        specialization: query.specialization,
+        minRate: query.minRate,
+        maxRate: query.maxRate,
+        page: query.page,
+        limit: query.limit,
+      },
     });
   }
 
@@ -48,9 +53,13 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Query("date") date: string,
   ) {
-    return this.payments.request("GET", `/api/marketplace/coaches/${id}/availability`, {
-      query: { date },
-    });
+    return this.payments.request(
+      "GET",
+      `/api/marketplace/coaches/${id}/availability`,
+      {
+        query: { date },
+      },
+    );
   }
 
   @Post("sessions")
@@ -76,9 +85,13 @@ export class MarketplaceController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.payments.request("POST", `/api/marketplace/sessions/${id}/call-token`, {
-      user,
-    });
+    return this.payments.request(
+      "POST",
+      `/api/marketplace/sessions/${id}/call-token`,
+      {
+        user,
+      },
+    );
   }
 
   @Post("sessions/:id/cancel")
@@ -89,10 +102,14 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: CancelSessionDto,
   ) {
-    return this.payments.request("POST", `/api/marketplace/sessions/${id}/cancel`, {
-      user,
-      body: dto,
-    });
+    return this.payments.request(
+      "POST",
+      `/api/marketplace/sessions/${id}/cancel`,
+      {
+        user,
+        body: dto,
+      },
+    );
   }
 
   @Post("sessions/:id/review")
@@ -103,10 +120,14 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: CreateReviewDto,
   ) {
-    return this.payments.request("POST", `/api/marketplace/sessions/${id}/review`, {
-      user,
-      body: dto,
-    });
+    return this.payments.request(
+      "POST",
+      `/api/marketplace/sessions/${id}/review`,
+      {
+        user,
+        body: dto,
+      },
+    );
   }
 
   @Get("sessions/:id/messages")
@@ -116,9 +137,13 @@ export class MarketplaceController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.payments.request("GET", `/api/marketplace/sessions/${id}/messages`, {
-      user,
-    });
+    return this.payments.request(
+      "GET",
+      `/api/marketplace/sessions/${id}/messages`,
+      {
+        user,
+      },
+    );
   }
 
   @Post("sessions/:id/messages")
@@ -129,10 +154,14 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Body() body: { content: string; fileUrl?: string; fileType?: string },
   ) {
-    return this.payments.request("POST", `/api/marketplace/sessions/${id}/messages`, {
-      user,
-      body,
-    });
+    return this.payments.request(
+      "POST",
+      `/api/marketplace/sessions/${id}/messages`,
+      {
+        user,
+        body,
+      },
+    );
   }
 
   @Patch("sessions/:id/messages/read")

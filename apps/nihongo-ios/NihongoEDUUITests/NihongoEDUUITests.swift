@@ -74,7 +74,14 @@ final class NihongoEDUUITests: XCTestCase {
         let kana = homeCard("Luyện kana")
         XCTAssertTrue(tapWhenVisible(kana), "không thể mở Luyện kana")
 
-        XCTAssertTrue(app.staticTexts["kanaChar"].waitForExistence(timeout: 8))
+        XCTAssertTrue(
+            app.navigationBars["Luyện kana"].waitForExistence(timeout: 8),
+            "màn Luyện kana chưa mở"
+        )
+        let kanaChar = app.descendants(matching: .any)
+            .matching(identifier: "kanaChar")
+            .firstMatch
+        XCTAssertTrue(kanaChar.waitForExistence(timeout: 8), "không thấy chữ kana")
         XCTAssertTrue(app.staticTexts["Đúng 0/0"].waitForExistence(timeout: 3))
         let option = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[a-z]+$")).firstMatch
         XCTAssertTrue(option.waitForExistence(timeout: 3), "không thấy đáp án romaji")

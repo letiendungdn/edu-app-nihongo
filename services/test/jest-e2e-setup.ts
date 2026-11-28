@@ -25,6 +25,7 @@ globalThis.fetch = async (
   if (!url.includes("localhost:3001") && !url.includes("localhost:3003")) {
     return originalFetch(input, init);
   }
+  const requestUrl = new URL(url);
 
   if (url.includes("/api/subscriptions/plans")) {
     return new Response(JSON.stringify([]), {
@@ -32,7 +33,15 @@ globalThis.fetch = async (
       headers: { "content-type": "application/json" },
     });
   }
-  if (url.includes("/api/marketplace/coaches")) {
+  if (
+    /^\/api\/marketplace\/coaches\/\d+\/availability$/.test(requestUrl.pathname)
+  ) {
+    return new Response(JSON.stringify([]), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }
+  if (requestUrl.pathname === "/api/marketplace/coaches") {
     return new Response(
       JSON.stringify({
         items: [],

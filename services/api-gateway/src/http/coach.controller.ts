@@ -30,7 +30,10 @@ export class CoachController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: UpsertCoachProfileDto,
   ) {
-    return this.payments.request("POST", "/api/coach/profile", { user, body: dto });
+    return this.payments.request("POST", "/api/coach/profile", {
+      user,
+      body: dto,
+    });
   }
 
   @Post("availability")
@@ -65,7 +68,10 @@ export class CoachController {
   ) {
     return this.payments.request("GET", "/api/coach/earnings", {
       user,
-      query: query as unknown as Record<string, unknown>,
+      query: {
+        startDate: query.startDate,
+        endDate: query.endDate,
+      },
     });
   }
 
