@@ -261,7 +261,7 @@ jobs:
         working-directory: apps/nihongo-android
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      # AGP 8.7 / Kotlin 2.0 cần JDK 17 (JDK mới hơn làm Kotlin không đọc được phiên bản)
+      # AGP 8.13 / Kotlin 2.0 cần JDK 17
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin

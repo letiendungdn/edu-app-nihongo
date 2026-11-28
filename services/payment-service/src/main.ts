@@ -1,15 +1,19 @@
 import "reflect-metadata";
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableShutdownHooks();
-  app.use("/api", (req: { method: string; path: string; headers: Record<string, string | string[] | undefined> }, res: any, next: () => void) => {
-    if (req.path === "/webhooks/stripe") return next();
+  app.use("/api", (req: Request, res: Response, next: NextFunction) => {
+    if (req.path === "/webhooks/stripe") {
+      next();
+      return;
+    }
     const expected = process.env.INTERNAL_PAYMENT_TOKEN ?? "";
-    const provided = req.headers["x-internal-payment-token"];
+    const provided = req.get("x-internal-payment-token");
     if (expected && provided !== expected) {
       res.status(401).json({ message: "Unauthorized internal request" });
       return;

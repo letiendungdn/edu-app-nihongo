@@ -42,11 +42,13 @@ export class PaymentClientService {
     options: {
       user?: { id: number; role: string };
       body?: unknown;
-      query?: Record<string, unknown>;
+      query?: Record<string, string | number | boolean | undefined>;
     } = {},
   ): Promise<unknown> {
     if (!this.breaker.tryAcquire()) {
-      throw new ServiceUnavailableException("Payment service temporarily unavailable");
+      throw new ServiceUnavailableException(
+        "Payment service temporarily unavailable",
+      );
     }
     const url = new URL(path.replace(/^\/+/, ""), `${this.baseUrl}/`);
     for (const [key, value] of Object.entries(options.query ?? {})) {
@@ -56,10 +58,7 @@ export class PaymentClientService {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      this.timeoutMs,
-    );
+    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     let response: Response;
     try {
       response = await fetch(url, {
@@ -88,7 +87,7 @@ export class PaymentClientService {
       clearTimeout(timeout);
     }
 
-    const data = await response.json().catch(() => undefined);
+    const data: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
       if (response.status >= 500) this.breaker.recordFailure();
       else this.breaker.recordSuccess();
@@ -111,16 +110,15 @@ export class PaymentClientService {
     headers: Record<string, string | undefined>,
   ): Promise<unknown> {
     if (!this.breaker.tryAcquire()) {
-      throw new ServiceUnavailableException("Payment service temporarily unavailable");
+      throw new ServiceUnavailableException(
+        "Payment service temporarily unavailable",
+      );
     }
     const url = new URL(path.replace(/^\/+/, ""), `${this.baseUrl}/`);
     const bytes = new Uint8Array(rawBody.byteLength);
     bytes.set(rawBody);
     const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      this.timeoutMs,
-    );
+    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     let response: Response;
     try {
       response = await fetch(url, {
@@ -143,7 +141,7 @@ export class PaymentClientService {
       clearTimeout(timeout);
     }
 
-    const data = await response.json().catch(() => undefined);
+    const data: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
       if (response.status >= 500) this.breaker.recordFailure();
       else this.breaker.recordSuccess();

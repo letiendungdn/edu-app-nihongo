@@ -42,11 +42,13 @@ export class ChatClientService {
     options: {
       user?: { id: number; role: string };
       body?: unknown;
-      query?: Record<string, unknown>;
+      query?: Record<string, string | number | boolean | undefined>;
     } = {},
   ): Promise<unknown> {
     if (!this.breaker.tryAcquire()) {
-      throw new ServiceUnavailableException("Chat service temporarily unavailable");
+      throw new ServiceUnavailableException(
+        "Chat service temporarily unavailable",
+      );
     }
     const url = new URL(path.replace(/^\/+/, ""), `${this.baseUrl}/`);
     for (const [key, value] of Object.entries(options.query ?? {})) {
@@ -85,7 +87,7 @@ export class ChatClientService {
       clearTimeout(timeout);
     }
 
-    const data = await response.json().catch(() => undefined);
+    const data: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
       if (response.status >= 500) this.breaker.recordFailure();
       else this.breaker.recordSuccess();

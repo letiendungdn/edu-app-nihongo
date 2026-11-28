@@ -26,7 +26,9 @@ describe("PaymentClientService", () => {
     ).resolves.toEqual({ items: [] });
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe("http://payment.test/api/payments/me");
+    const requestUrl =
+      typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
+    expect(requestUrl).toBe("http://payment.test/api/payments/me");
     expect(init?.headers).toMatchObject({
       "x-internal-payment-token": "secret",
       "x-user-id": "7",
@@ -35,7 +37,9 @@ describe("PaymentClientService", () => {
   });
 
   it("maps unavailable upstream to 503", async () => {
-    jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("ECONNREFUSED"));
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("ECONNREFUSED"));
     const client = new PaymentClientService(
       new ConfigService({ PAYMENT_SERVICE_URL: "http://payment.test" }),
     );
@@ -46,7 +50,9 @@ describe("PaymentClientService", () => {
   });
 
   it("opens the circuit after repeated upstream failures", async () => {
-    jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("ECONNREFUSED"));
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("ECONNREFUSED"));
     const client = new PaymentClientService(
       new ConfigService({ PAYMENT_SERVICE_URL: "http://payment.test" }),
     );

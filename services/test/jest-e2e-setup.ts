@@ -12,8 +12,16 @@ jest.mock("jose", () => ({
 }));
 
 const originalFetch = globalThis.fetch;
-globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-  const url = String(input);
+globalThis.fetch = async (
+  input: string | URL | Request,
+  init?: RequestInit,
+) => {
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
   if (!url.includes("localhost:3001") && !url.includes("localhost:3003")) {
     return originalFetch(input, init);
   }
@@ -26,7 +34,13 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   }
   if (url.includes("/api/marketplace/coaches")) {
     return new Response(
-      JSON.stringify({ items: [], total: 0, page: 1, limit: 20, totalPages: 0 }),
+      JSON.stringify({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 20,
+        totalPages: 0,
+      }),
       { status: 200, headers: { "content-type": "application/json" } },
     );
   }
@@ -40,4 +54,4 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     status: 200,
     headers: { "content-type": "application/json" },
   });
-}) as typeof fetch;
+};

@@ -24,7 +24,9 @@ describe("ChatClientService", () => {
     });
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe("http://chat.test/api/community/users?q=linh");
+    const requestUrl =
+      typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
+    expect(requestUrl).toBe("http://chat.test/api/community/users?q=linh");
     expect(init?.headers).toMatchObject({
       "x-internal-chat-token": "secret",
       "x-user-id": "9",
