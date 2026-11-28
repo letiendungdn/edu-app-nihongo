@@ -8,7 +8,7 @@ Nền tảng học tiếng Nhật (nihongo-web) kết hợp coaching marketplace
 |-------|------|
 | Frontend | Next.js 15, React 19, TailwindCSS |
 | Backend | NestJS 11, Node.js 22 |
-| Inter-service | gRPC (Protocol Buffers) + in-process modules |
+| Inter-service | gRPC (Protocol Buffers) + HTTP internal proxy |
 | Databases | PostgreSQL 16 (Prisma 6), MongoDB 7 (Mongoose) |
 | Cache / Session | Redis 7 (ioredis + cache-manager) |
 | Real-time | Socket.io (notifications, chat, presence, live scoring) |
@@ -41,11 +41,11 @@ Nền tảng học tiếng Nhật (nihongo-web) kết hợp coaching marketplace
                     │  REST + Socket.io /realtime │
                     │  Swagger: /api/docs         │
                     └──┬─────────────┬───────────┘
-                       │ gRPC        │ in-process modules
+                       │ gRPC        │ HTTP internal
            ┌───────────▼──┐    ┌─────▼──────────────────────────────┐
-           │ content-svc  │    │ payment-service  (Stripe/marketplace)│
-           │   :50051     │    │                                     │
-           │ exam-svc     │    │ realtime-module  (Socket.io gateway) │
+           │ content-svc  │    │ payment-service :3001             │
+           │   :50051     │    │ chat-service :3003                │
+           │ exam-svc     │    │ (proxy qua api-gateway)           │
            │   :50052     │    └─────────────────────────────────────┘
            └──────────────┘
 
@@ -76,11 +76,11 @@ edu-app-nihongo/
 ├── apps/
 │   └── nihongo-web/           # Next.js — học tiếng Nhật (:5173)
 ├── services/
-│   ├── api-gateway/           # HTTP :3000 + Socket.io /realtime
-│   │   └── src/realtime/      # RealtimeGateway, NotificationService, ChatService
+│   ├── api-gateway/           # HTTP :3000 + proxy nội bộ
+│   ├── chat-service/          # HTTP :3003 — chat + notification
 │   ├── content-service/       # gRPC :50051 (vocab, grammar, lesson)
 │   ├── exam-service/          # gRPC :50052 (mock exam, SRS, progress)
-│   └── payment-service/       # Stripe subscription + booking + payout
+│   └── payment-service/       # HTTP :3001 — Stripe + booking + payout
 ├── packages/
 │   ├── nest-common/           # Guards, interceptors, audit, rate-limit
 │   ├── nest-contracts/        # gRPC DTOs, Kafka topic constants

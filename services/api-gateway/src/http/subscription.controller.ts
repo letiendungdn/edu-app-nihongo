@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Public, type AuthUserPayload } from "@app/common";
-import { SubscriptionService } from "../../../payment-service/src/subscription/subscription.service";
+import { PaymentClientService } from "../payment/payment-client.service";
 import { CreateSubscriptionDto } from "./dto/subscription.dto";
 import { RequestRefundDto } from "./dto/refund.dto";
 
@@ -9,7 +9,7 @@ import { RequestRefundDto } from "./dto/refund.dto";
 @ApiBearerAuth()
 @Controller("api/subscriptions")
 export class SubscriptionController {
-  constructor(private readonly subscriptionService: SubscriptionService) {}
+  constructor(private readonly payments: PaymentClientService) {}
 
   @Post()
   @ApiOperation({ summary: "Tạo hoặc upgrade subscription" })
@@ -17,17 +17,16 @@ export class SubscriptionController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: CreateSubscriptionDto,
   ) {
-    return this.subscriptionService.createOrUpgrade(
-      user.id,
-      dto.plan,
-      dto.paymentMethodId,
-    );
+    return this.payments.request("POST", "/api/subscriptions", {
+      user,
+      body: dto,
+    });
   }
 
   @Delete()
   @ApiOperation({ summary: "Cancel subscription (hiệu lực cuối kỳ)" })
   async cancel(@CurrentUser() user: AuthUserPayload) {
-    await this.subscriptionService.cancel(user.id);
+    await this.payments.request("DELETE", "/api/subscriptions", { user });
     return { message: "Subscription sẽ hủy vào cuối kỳ" };
   }
 
@@ -39,13 +38,16 @@ export class SubscriptionController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: RequestRefundDto,
   ) {
-    return this.subscriptionService.requestRefund(user.id, dto.reason);
+    return this.payments.request("POST", "/api/subscriptions/refund", {
+      user,
+      body: dto,
+    });
   }
 
   @Get("status")
   @ApiOperation({ summary: "Trạng thái subscription hiện tại" })
   getStatus(@CurrentUser() user: AuthUserPayload) {
-    return this.subscriptionService.getStatus(user.id);
+    return this.payments.request("GET", "/api/subscriptions/status", { user });
   }
 
   @Public()
@@ -55,13 +57,13 @@ export class SubscriptionController {
       "Publishable key + quốc gia merchant cho Apple Pay / Google Pay trên app",
   })
   getWalletConfig() {
-    return this.subscriptionService.walletConfig();
+    return this.payments.request("GET", "/api/subscriptions/wallet-config");
   }
 
   @Public()
   @Get("plans")
   @ApiOperation({ summary: "Danh sách plans và giá" })
   getPlans() {
-    return this.subscriptionService.getPlans();
+    return this.payments.request("GET", "/api/subscriptions/plans");
   }
 }

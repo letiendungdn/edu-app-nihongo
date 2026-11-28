@@ -1,9 +1,14 @@
 # Production overrides — apply with: helm upgrade --install edu-app . -f values.yaml -f values.prod.yaml
 
+image:
+  pullPolicy: Always
+
 replicaCount:
   apiGateway: 2
   contentService: 2
   examService: 2
+  chatService: 2
+  paymentService: 2
   nihongoWeb: 2
 
 config:

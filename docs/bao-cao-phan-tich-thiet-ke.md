@@ -1129,7 +1129,7 @@ Phần này phục vụ **bảo vệ đồ án / phỏng vấn** dựa trên bá
 
 **E14. Vì sao tách `content-service` / `exam-service` (gRPC) thay vì tất cả trong api-gateway?**
 
-> Tách bounded context: nội dung học (đọc nhiều) vs thi/tiến độ (ghi nhiều). Deploy riêng và cô lập lỗi: tắt content-service thì API thi thử vẫn trả 200. Hợp đồng qua file `.proto` và danh sách pattern. Gateway là BFF HTTP: auth, payment (chạy chung trong gateway), chat, proxy gRPC. Trade-off: độ trễ mạng nội bộ, phải có timeout/circuit breaker, vận hành nhiều process. Hạn chế hiện tại: ba service dùng chung một database (chưa có database-per-service); đã có quy tắc mỗi bảng một service chủ được ghi, kiểm bằng test ([ADR-0010](./adr/0010-shared-database-ownership.md)). content/exam chạy tối thiểu 2 pod với HPA. Xem [learn-microservices.md](./learn-microservices.md).
+> Tách bounded context: nội dung học (đọc nhiều) vs thi/tiến độ (ghi nhiều). Deploy riêng và cô lập lỗi: tắt content-service thì API thi thử vẫn trả 200. Hợp đồng qua file `.proto` và danh sách pattern. Gateway là BFF HTTP: auth, proxy gRPC, proxy payment/chat qua HTTP nội bộ. Payment chạy `:3001`; chat chạy `:3003`; timeout/circuit breaker bảo vệ gateway. Hạn chế hiện tại: các service vẫn dùng chung database (chưa có database-per-service); đã có quy tắc mỗi bảng một service chủ được ghi, kiểm bằng test ([ADR-0010](./adr/0010-shared-database-ownership.md)). content/exam chạy tối thiểu 2 pod với HPA. Xem [learn-microservices.md](./learn-microservices.md).
 
 **E15. Nginx trong hệ thống đóng vai trò gì?**
 

@@ -22,7 +22,8 @@ import { MarketplaceController } from "./marketplace.controller";
 import { CoachController } from "./coach.controller";
 import { UploadController } from "./upload/upload.controller";
 import { UploadService } from "./upload/upload.service";
-import { PaymentModule } from "../../../payment-service/src/payment.module";
+import { PaymentClientService } from "../payment/payment-client.service";
+import { ChatClientService } from "../chat/chat-client.service";
 import { RealtimeModule } from "../realtime/realtime.module";
 import { NotificationController } from "./notification.controller";
 import { SupportController } from "./support.controller";
@@ -45,10 +46,7 @@ import { MindMapDataService } from "./mind-map-data.service";
 import { FeatureFlagsController } from "./feature-flags/feature-flags.controller";
 import { FeatureFlagsService } from "./feature-flags/feature-flags.service";
 
-const httpImports: Array<Type | DynamicModule> = [
-  PaymentModule,
-  RealtimeModule,
-];
+const httpImports: Array<Type | DynamicModule> = [RealtimeModule];
 
 @Module({
   imports: httpImports,
@@ -87,6 +85,8 @@ const httpImports: Array<Type | DynamicModule> = [
     JlptPredictionController,
   ],
   providers: [
+    PaymentClientService,
+    ChatClientService,
     FeatureFlagsService,
     JlptScheduleService,
     UploadService,

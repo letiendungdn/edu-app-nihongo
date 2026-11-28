@@ -8,19 +8,19 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, type AuthUserPayload } from "@app/common";
-import { RefundService } from "../../../payment-service/src/refund/refund.service";
+import { PaymentClientService } from "../payment/payment-client.service";
 import { RequestRefundDto } from "./dto/refund.dto";
 
 @ApiTags("Payments")
 @ApiBearerAuth()
 @Controller("api/payments")
 export class PaymentsController {
-  constructor(private readonly refundService: RefundService) {}
+  constructor(private readonly payments: PaymentClientService) {}
 
   @Get("me")
   @ApiOperation({ summary: "Lịch sử thanh toán của user hiện tại" })
   listMyPayments(@CurrentUser() user: AuthUserPayload) {
-    return this.refundService.listUserPayments(user.id);
+    return this.payments.request("GET", "/api/payments/me", { user });
   }
 
   @Post(":id/refund")
@@ -30,11 +30,9 @@ export class PaymentsController {
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: RequestRefundDto,
   ) {
-    return this.refundService.refundPayment(id, {
-      requestedByUserId: user.id,
-      role: user.role,
-      reason: dto.reason,
-      amountCents: dto.amountCents,
+    return this.payments.request("POST", `/api/payments/${id}/refund`, {
+      user,
+      body: dto,
     });
   }
 }

@@ -10,7 +10,7 @@ image:
   registry: ghcr.io
   repository: letiendungdn/edu_app
   tag: latest
-  pullPolicy: Always
+  pullPolicy: IfNotPresent
 
 imagePullSecrets:
   - name: ghcr-pull-secret
@@ -19,6 +19,8 @@ replicaCount:
   apiGateway: 2
   contentService: 2 # chỉ dùng khi tắt HPA của service đó
   examService: 2
+  paymentService: 2
+  chatService: 2
   nihongoWeb: 1
   redis: 1
 
@@ -50,6 +52,8 @@ config:
   REDIS_URL: redis://redis:6379
   KAFKA_BROKERS: kafka:9092
   API_URL: http://api-gateway:3000
+  PAYMENT_SERVICE_URL: http://payment-service:3001
+  CHAT_SERVICE_URL: http://chat-service:3003
   POSTGRES_USER: nihongo
   POSTGRES_DB: nihongo
   INGRESS_HOST_NIHONGO: nihongo.example.com
@@ -60,6 +64,10 @@ secrets:
   DATABASE_URL_NIHONGO: postgresql://nihongo:change-me-in-production@postgres:5432/nihongo
   JWT_SECRET: change-me-in-production
   ADMIN_PASSWORD: change-me-in-production
+  STRIPE_SECRET_KEY: sk_test_change-me-in-production
+  STRIPE_WEBHOOK_SECRET: whsec_change-me-in-production
+  INTERNAL_PAYMENT_TOKEN: payment-dev-token-change-me
+  INTERNAL_CHAT_TOKEN: chat-dev-token-change-me
 
 ingress:
   enabled: true
@@ -87,6 +95,16 @@ hpa:
     minReplicas: 2
     maxReplicas: 4
     targetCPUUtilizationPercentage: 70
+  paymentService:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+  chatService:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
 
 # Khi bảo trì node: luôn giữ ít nhất 1 pod mỗi service
 podDisruptionBudget:
@@ -105,6 +123,12 @@ resources:
     requests: { cpu: 100m, memory: 128Mi }
     limits: { cpu: 500m, memory: 512Mi }
   examService:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  paymentService:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  chatService:
     requests: { cpu: 100m, memory: 128Mi }
     limits: { cpu: 500m, memory: 512Mi }
   nihongoWeb:

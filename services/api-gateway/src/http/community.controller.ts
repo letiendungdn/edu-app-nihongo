@@ -14,8 +14,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { Observable } from "rxjs";
 import { CurrentUser, type AuthUserPayload } from "@app/common";
-import { GroupChatService } from "../realtime/group-chat.service";
-import { VideoPresenceService } from "../realtime/video-presence.service";
+import { ChatClientService } from "../chat/chat-client.service";
 import { ChatEventsService } from "../realtime/chat-events.service";
 import {
   AddMembersDto,
@@ -28,15 +27,14 @@ import {
 @Controller("api/community")
 export class CommunityController {
   constructor(
-    private readonly groupChat: GroupChatService,
-    private readonly presence: VideoPresenceService,
+    private readonly chat: ChatClientService,
     private readonly chatEvents: ChatEventsService,
   ) {}
 
   @Get("rooms")
   @ApiOperation({ summary: "Danh sách phòng chat của user" })
   listRooms(@CurrentUser() user: AuthUserPayload) {
-    return this.groupChat.listRoomsForUser(user.id);
+    return this.chat.request("GET", "/api/community/rooms", { user });
   }
 
   @Get("rooms/:id")
@@ -45,7 +43,7 @@ export class CommunityController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.groupChat.getRoomDetail(id, user.id);
+    return this.chat.request("GET", `/api/community/rooms/${id}`, { user });
   }
 
   @Post("rooms/group")
@@ -54,12 +52,10 @@ export class CommunityController {
     @CurrentUser() user: AuthUserPayload,
     @Body() body: CreateGroupDto,
   ) {
-    const room = await this.groupChat.createGroup(
-      user.id,
-      body.name,
-      body.memberIds ?? [],
-    );
-    return this.groupChat.getRoomDetail(room.id, user.id);
+    return this.chat.request("POST", "/api/community/rooms/group", {
+      user,
+      body,
+    });
   }
 
   @Post("rooms/direct")
@@ -68,8 +64,10 @@ export class CommunityController {
     @CurrentUser() user: AuthUserPayload,
     @Body() body: DirectChatDto,
   ) {
-    const room = await this.groupChat.findOrCreateDirect(user.id, body.userId);
-    return this.groupChat.getRoomDetail(room.id, user.id);
+    return this.chat.request("POST", "/api/community/rooms/direct", {
+      user,
+      body,
+    });
   }
 
   @Post("rooms/:id/members")
@@ -79,20 +77,25 @@ export class CommunityController {
     @Param("id", ParseIntPipe) id: number,
     @Body() body: AddMembersDto,
   ) {
-    return this.groupChat.addMembers(id, user.id, body.memberIds ?? []);
+    return this.chat.request("POST", `/api/community/rooms/${id}/members`, {
+      user,
+      body,
+    });
   }
 
   @Get("users")
   @ApiOperation({ summary: "Tìm học viên để chat" })
   searchUsers(@CurrentUser() user: AuthUserPayload, @Query("q") q = "") {
-    return this.groupChat.searchUsers(q, user.id);
+    return this.chat.request("GET", "/api/community/users", {
+      user,
+      query: { q },
+    });
   }
 
   @Get("online")
   @ApiOperation({ summary: "Học viên đang online (video call)" })
   async listOnline(@CurrentUser() user: AuthUserPayload) {
-    const onlineIds = await this.presence.listOnlineUserIds();
-    return this.groupChat.getOnlineUsers(user.id, onlineIds);
+    return this.chat.request("GET", "/api/community/online", { user });
   }
 
   @Post("rooms/:id/messages")
@@ -102,14 +105,10 @@ export class CommunityController {
     @Param("id", ParseIntPipe) id: number,
     @Body() body: { content: string; fileUrl?: string; fileType?: string },
   ) {
-    const message = await this.groupChat.saveMessage(
-      id,
-      user.id,
-      body.content.trim(),
-      body.fileUrl,
-      body.fileType,
-    );
-    return { message };
+    return this.chat.request("POST", `/api/community/rooms/${id}/messages`, {
+      user,
+      body,
+    });
   }
 
   @Patch("rooms/:id/read")
@@ -118,8 +117,7 @@ export class CommunityController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    await this.groupChat.markRead(id, user.id);
-    return { ok: true };
+    return this.chat.request("PATCH", `/api/community/rooms/${id}/read`, { user });
   }
 
   @Sse("rooms/:id/stream")
@@ -131,7 +129,7 @@ export class CommunityController {
   ): Promise<Observable<MessageEvent>> {
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("X-Accel-Buffering", "no");
-    await this.groupChat.assertMember(id, user.id);
+    await this.chat.request("GET", `/api/community/rooms/${id}`, { user });
     return this.chatEvents.observe("community", id);
   }
 }

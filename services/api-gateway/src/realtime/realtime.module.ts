@@ -6,9 +6,10 @@ import { SupportChatService } from "./support-chat.service";
 import { VideoPresenceService } from "./video-presence.service";
 import { ChatEventsService } from "./chat-events.service";
 import { MqttBus } from "./mqtt.bus";
+import { RedisModule } from "@app/common";
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, RedisModule],
   providers: [
     MqttBus,
     ChatEventsService,

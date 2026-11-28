@@ -1,24 +1,24 @@
 import { Controller, Delete, Get, Param, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, type AuthUserPayload } from "@app/common";
-import { PaymentMethodService } from "../../../payment-service/src/payment-method/payment-method.service";
+import { PaymentClientService } from "../payment/payment-client.service";
 
 @ApiTags("Payment methods")
 @ApiBearerAuth()
 @Controller("api/payment-methods")
 export class PaymentMethodsController {
-  constructor(private readonly paymentMethodService: PaymentMethodService) {}
+  constructor(private readonly payments: PaymentClientService) {}
 
   @Get()
   @ApiOperation({ summary: "Danh sách thẻ đã lưu" })
   listCards(@CurrentUser() user: AuthUserPayload) {
-    return this.paymentMethodService.listCards(user.id);
+    return this.payments.request("GET", "/api/payment-methods", { user });
   }
 
   @Post("setup")
   @ApiOperation({ summary: "Tạo SetupIntent để thêm thẻ mới" })
   createSetup(@CurrentUser() user: AuthUserPayload) {
-    return this.paymentMethodService.createSetupIntent(user.id);
+    return this.payments.request("POST", "/api/payment-methods/setup", { user });
   }
 
   @Post(":id/default")
@@ -27,7 +27,11 @@ export class PaymentMethodsController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id") paymentMethodId: string,
   ) {
-    return this.paymentMethodService.setDefaultCard(user.id, paymentMethodId);
+    return this.payments.request(
+      "POST",
+      `/api/payment-methods/${paymentMethodId}/default`,
+      { user },
+    );
   }
 
   @Delete(":id")
@@ -36,7 +40,9 @@ export class PaymentMethodsController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id") paymentMethodId: string,
   ) {
-    await this.paymentMethodService.detachCard(user.id, paymentMethodId);
+    await this.payments.request("DELETE", `/api/payment-methods/${paymentMethodId}`, {
+      user,
+    });
     return { message: "Đã xóa thẻ" };
   }
 }

@@ -98,6 +98,16 @@ spec:
                 secretKeyRef:
                   name: edu-app-secrets
                   key: MQTT_PASSWORD
+            - name: INTERNAL_PAYMENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: edu-app-secrets
+                  key: INTERNAL_PAYMENT_TOKEN
+            - name: INTERNAL_CHAT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: edu-app-secrets
+                  key: INTERNAL_CHAT_TOKEN
           resources:
             requests:
               cpu: 100m

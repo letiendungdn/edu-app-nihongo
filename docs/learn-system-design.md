@@ -32,7 +32,7 @@ Option B: 2 DB riêng (đã chọn)
 → 10/2026 đi tiếp một bước: app tiếng Anh tách hẳn sang repo `edu-app-english`; repo này chỉ còn DB `nihongo`
 ```
 
-### Tại sao gRPC cho content/exam nhưng in-process cho payment?
+### Tại sao gRPC cho content/exam nhưng HTTP cho payment/chat?
 
 ```
 Tiến trình riêng, gọi qua gRPC (content-service, exam-service):
@@ -41,7 +41,7 @@ Tiến trình riêng, gọi qua gRPC (content-service, exam-service):
   → Scale riêng: HPA tối thiểu 2 pod cho content/exam (infra/k8s/grpc-services-autoscaling.yaml)
   → KHÔNG nhanh hơn nhờ Protobuf: chỉ có một RPC Dispatch, payload vẫn là chuỗi JSON
 
-Module chạy chung trong gateway (payment-service):
+Payment/chat chạy process riêng và gateway proxy HTTP:
   → Thanh toán cần transaction DB chắc chắn cùng dữ liệu khác
   → Tải thấp, không cần scale riêng
   → Không thêm một chỗ có thể lỗi mạng giữa "trừ tiền" và "kích hoạt gói"

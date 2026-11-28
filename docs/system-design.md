@@ -23,11 +23,11 @@ Frontend là **thin client** (Next.js, mobile). Không Route Handler gọi DB tr
                     │  REST + Swagger /api/docs    │
                     │  JWT + Keycloak OIDC verify  │
                     └──┬──────────┬──────────┬───┘
-                       │ gRPC     │          │
+                       │ gRPC     │ HTTP     │
            ┌───────────▼──┐  ┌────▼────┐ ┌───▼──────────┐
-           │ content :50051│  │exam:50052│ │ in-process:  │
-           │ exam :50052   │  │          │ │ payment,     │
-           └───────────────┘  └──────────┘ │ chat REST    │
+           │ content :50051│  │exam:50052│ │ payment:3001 │
+           │ exam :50052   │  │          │ │ chat:3003    │
+           └───────────────┘  └──────────┘ │              │
                                            └──────────────┘
 
    Auth: Keycloak (realm edu-app) ←→ postgres-keycloak
@@ -53,12 +53,12 @@ Entry point HTTP. Chat hỗ trợ/community là REST (không Socket.io gateway c
 |-------------|----------|
 | Auth | JWT Bearer + refresh + Google OAuth + **Keycloak OIDC** |
 | gRPC dispatch | → content-service, exam-service |
-| Payment | Stripe, marketplace, webhook |
+| Payment | Proxy nội bộ tới payment-service :3001 |
 | Live | LiveKit token / session (`/api/live/*`) |
 | Upload | S3 pre-signed URL |
 | Audit | `AuditInterceptor` → MongoDB |
 | Rate limit | Redis sliding window trên auth |
-| Chat | support, community, notifications (REST) |
+| Chat | Proxy nội bộ tới chat-service :3003; SSE/MQTT fan-out |
 
 #### Route map — Nihongo (`/api/*`)
 
@@ -88,13 +88,13 @@ Nội dung tiếng Nhật: Lesson, Vocabulary, Grammar, Kanji, Kana, JLPT, Readi
 
 Mock exam JLPT, SRS, progress, study streak.
 
-### payment-service (in-process)
+### payment-service (:3001)
 
 Stripe subscription, marketplace booking, webhook idempotent, Stripe Connect payout.
 
-### realtime-module (in-process)
+### chat-service (:3003)
 
-Support / community / notifications — **REST + poll**, không Socket.io chat gateway.
+Support / community / notifications — REST qua HTTP proxy; MQTT/SSE realtime fan-out.
 
 ### keycloak
 
@@ -265,11 +265,12 @@ CI/CD: `.github/workflows/`
 | | Nhận xét |
 |---|---|
 | ✅ Unified gateway | Web + mobile qua 1 entry (nginx/API) |
-| ✅ gRPC + in-process | Microservices content/exam; payment in-process |
+| ✅ gRPC + HTTP internal | Microservices content/exam/payment/chat; vẫn có shared database |
 | ✅ Stripe + Connect | Subscription; coach payout hằng tuần (mỗi buổi gắn `payoutId`, không trả trùng; xem [core-flows.md](./core-flows.md) 2e) |
 | ✅ LiveKit + Keycloak | Livestream SFU + OIDC IdP |
 | ✅ REST chat | Support + community, polling nhẹ |
 | ✅ Google OAuth + OIDC | Gmail + Keycloak |
+| ✅ Startup resilience | Prisma retry khi DB khởi động chậm; Redis có reconnect/error handling |
 | ✅ Audit + rate limit | MongoDB audit, Redis sliding window |
 | ✅ Chat hỗ trợ file/image | Presign S3 upload → `fileUrl`/`fileType` trong `SupportMessage`, `LearnerChatMessage`, `ChatMessage` |
 | ✅ Realtime chat | SSE (`/api/support/stream`, `/api/community/rooms/:id/stream`) — poll fallback 30s |

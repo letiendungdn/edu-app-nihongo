@@ -18,7 +18,7 @@ import {
   RolesGuard,
   type AuthUserPayload,
 } from "@app/common";
-import { RefundService } from "../../../payment-service/src/refund/refund.service";
+import { PaymentClientService } from "../payment/payment-client.service";
 import { RequestRefundDto } from "../http/dto/refund.dto";
 import { AdminService } from "./admin.service";
 import { SupportChatService } from "../realtime/support-chat.service";
@@ -42,7 +42,7 @@ import {
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
-    private readonly refundService: RefundService,
+    private readonly payments: PaymentClientService,
     private readonly supportChat: SupportChatService,
     private readonly emailTemplate: EmailTemplateService,
   ) {}
@@ -89,23 +89,22 @@ export class AdminController {
   @Get("payments")
   @ApiOperation({ summary: "Danh sách thanh toán / hoàn tiền (admin)" })
   listPayments(
+    @CurrentUser() user: AuthUserPayload,
     @Query("userId") userId?: string,
     @Query("status") status?: PaymentStatus,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
   ) {
-    return this.refundService.listPaymentsForAdmin({
-      userId: userId ? Number(userId) : undefined,
-      status,
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
+    return this.payments.request("GET", "/api/payments/admin", {
+      user,
+      query: { userId, status, page, limit },
     });
   }
 
   @Get("users/:userId/payments")
   @ApiOperation({ summary: "Lịch sử thanh toán của một user (admin)" })
   listUserPayments(@Param("userId", ParseIntPipe) userId: number) {
-    return this.refundService.listUserPayments(userId);
+    return this.payments.request("GET", `/api/payments/admin/users/${userId}`);
   }
 
   @Post("payments/:id/refund")
@@ -117,11 +116,9 @@ export class AdminController {
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: RequestRefundDto,
   ) {
-    return this.refundService.refundPayment(id, {
-      requestedByUserId: user.id,
-      role: Role.ADMIN,
-      reason: dto.reason,
-      amountCents: dto.amountCents,
+    return this.payments.request("POST", `/api/payments/admin/${id}/refund`, {
+      user,
+      body: dto,
     });
   }
 

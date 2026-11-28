@@ -35,6 +35,24 @@
         "tsConfigPath": "exam-service/tsconfig.app.json"
       }
     },
+    "chat-service": {
+      "type": "application",
+      "root": "chat-service",
+      "sourceRoot": "chat-service/src",
+      "entryFile": "main",
+      "compilerOptions": {
+        "tsConfigPath": "chat-service/tsconfig.app.json"
+      }
+    },
+    "payment-service": {
+      "type": "application",
+      "root": "payment-service",
+      "sourceRoot": "payment-service/src",
+      "entryFile": "main",
+      "compilerOptions": {
+        "tsConfigPath": "payment-service/tsconfig.app.json"
+      }
+    },
     "contracts": {
       "type": "library",
       "root": "../packages/nest-contracts",

@@ -7,7 +7,7 @@ import {
   RolesGuard,
   type AuthUserPayload,
 } from "@app/common";
-import { CoachService } from "../../../payment-service/src/coach/coach.service";
+import { PaymentClientService } from "../payment/payment-client.service";
 import {
   DateRangeDto,
   GetSessionsDto,
@@ -22,7 +22,7 @@ import {
 @Roles(Role.TEACHER, Role.ADMIN)
 @Controller("api/coach")
 export class CoachController {
-  constructor(private readonly coachService: CoachService) {}
+  constructor(private readonly payments: PaymentClientService) {}
 
   @Post("profile")
   @ApiOperation({ summary: "Tạo hoặc cập nhật coach profile" })
@@ -30,7 +30,7 @@ export class CoachController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: UpsertCoachProfileDto,
   ) {
-    return this.coachService.upsertProfile(user.id, dto);
+    return this.payments.request("POST", "/api/coach/profile", { user, body: dto });
   }
 
   @Post("availability")
@@ -39,7 +39,10 @@ export class CoachController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: SetAvailabilityDto,
   ) {
-    return this.coachService.setAvailability(user.id, dto.slots);
+    return this.payments.request("POST", "/api/coach/availability", {
+      user,
+      body: dto,
+    });
   }
 
   @Get("sessions")
@@ -48,7 +51,10 @@ export class CoachController {
     @CurrentUser() user: AuthUserPayload,
     @Query() query: GetSessionsDto,
   ) {
-    return this.coachService.getSessions(user.id, query.status);
+    return this.payments.request("GET", "/api/coach/sessions", {
+      user,
+      query: { status: query.status },
+    });
   }
 
   @Get("earnings")
@@ -57,11 +63,10 @@ export class CoachController {
     @CurrentUser() user: AuthUserPayload,
     @Query() query: DateRangeDto,
   ) {
-    return this.coachService.getEarnings(
-      user.id,
-      new Date(query.startDate),
-      new Date(query.endDate),
-    );
+    return this.payments.request("GET", "/api/coach/earnings", {
+      user,
+      query: query as unknown as Record<string, unknown>,
+    });
   }
 
   @Post("stripe/onboard")
@@ -70,10 +75,9 @@ export class CoachController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: StripeOnboardDto,
   ) {
-    return this.coachService.startStripeOnboarding(
-      user.id,
-      dto.refreshUrl,
-      dto.returnUrl,
-    );
+    return this.payments.request("POST", "/api/coach/stripe/onboard", {
+      user,
+      body: dto,
+    });
   }
 }

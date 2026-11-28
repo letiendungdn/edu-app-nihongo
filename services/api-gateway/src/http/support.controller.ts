@@ -12,7 +12,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { Observable } from "rxjs";
 import { CurrentUser, type AuthUserPayload } from "@app/common";
-import { SupportChatService } from "../realtime/support-chat.service";
+import { ChatClientService } from "../chat/chat-client.service";
 import { ChatEventsService } from "../realtime/chat-events.service";
 
 class SendMessageDto {
@@ -26,14 +26,14 @@ class SendMessageDto {
 @Controller("api/support")
 export class SupportController {
   constructor(
-    private readonly support: SupportChatService,
+    private readonly chat: ChatClientService,
     private readonly chatEvents: ChatEventsService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: "Hội thoại hỗ trợ của user hiện tại" })
   getMyThread(@CurrentUser() user: AuthUserPayload) {
-    return this.support.getUserThread(user.id);
+    return this.chat.request("GET", "/api/support", { user });
   }
 
   @Post("messages")
@@ -42,23 +42,16 @@ export class SupportController {
     @CurrentUser() user: AuthUserPayload,
     @Body() body: SendMessageDto,
   ) {
-    const thread = await this.support.getOrCreateThread(user.id);
-    const { message } = await this.support.saveMessage(
-      thread.id,
-      user.id,
-      body.content.trim(),
-      body.fileUrl,
-      body.fileType,
-    );
-    return { threadId: thread.id, message };
+    return this.chat.request("POST", "/api/support/messages", {
+      user,
+      body,
+    });
   }
 
   @Patch("read")
   @ApiOperation({ summary: "Đánh dấu đã đọc hội thoại hỗ trợ" })
   async markRead(@CurrentUser() user: AuthUserPayload) {
-    const thread = await this.support.getOrCreateThread(user.id);
-    await this.support.markRead(thread.id, user.id, user.role);
-    return { ok: true };
+    return this.chat.request("PATCH", "/api/support/read", { user });
   }
 
   @Sse("stream")
@@ -69,7 +62,17 @@ export class SupportController {
   ): Promise<Observable<MessageEvent>> {
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("X-Accel-Buffering", "no");
-    const thread = await this.support.getOrCreateThread(user.id);
-    return this.chatEvents.observe("support", thread.id);
+    const result = await this.chat.request("GET", "/api/support", { user });
+    const threadId =
+      typeof result === "object" &&
+      result !== null &&
+      "thread" in result &&
+      typeof result.thread === "object" &&
+      result.thread !== null &&
+      "id" in result.thread
+        ? Number(result.thread.id)
+        : 0;
+    if (!threadId) throw new Error("Cannot resolve support thread");
+    return this.chatEvents.observe("support", threadId);
   }
 }

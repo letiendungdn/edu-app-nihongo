@@ -217,7 +217,6 @@ services:
     build:
       context: .
       dockerfile: services/api-gateway/Dockerfile
-    container_name: edu-gateway
     restart: unless-stopped
     ports:
       - '3000:3000'
@@ -227,6 +226,8 @@ services:
       EXAM_GRPC_URL: exam-service:50052
       DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET chua dat - xem .env (api-gateway khong chay voi secret mac dinh)}
+      PAYMENT_SERVICE_URL: http://payment-service:3001
+      INTERNAL_PAYMENT_TOKEN: ${INTERNAL_PAYMENT_TOKEN:-payment-dev-token-change-me}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-http://keycloak:8080}
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://auth.localhost:8080/realms/edu-app}
@@ -247,6 +248,8 @@ services:
       MQTT_URL: mqtt://mosquitto:1883
       MQTT_USERNAME: gateway
       MQTT_PASSWORD: ${MQTT_GATEWAY_PASSWORD:-gateway-dev}
+      CHAT_SERVICE_URL: http://chat-service:3003
+      INTERNAL_CHAT_TOKEN: ${INTERNAL_CHAT_TOKEN:-chat-dev-token-change-me}
       MONGODB_URL: mongodb://mongodb:27017/nihongo_audit
       KAFKA_BROKERS: kafka:9092
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_placeholder}
@@ -326,6 +329,38 @@ services:
     volumes:
       - ./infra/livekit.yaml:/etc/livekit.yaml:ro
 
+  chat-service:
+    build:
+      context: .
+      dockerfile: services/chat-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '3003:3003'
+    environment:
+      NODE_ENV: production
+      CHAT_HTTP_PORT: 3003
+      DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
+      REDIS_URL: redis://redis:6379
+      MQTT_URL: mqtt://mosquitto:1883
+      MQTT_USERNAME: gateway
+      MQTT_PASSWORD: ${MQTT_GATEWAY_PASSWORD:-gateway-dev}
+      INTERNAL_CHAT_TOKEN: ${INTERNAL_CHAT_TOKEN:-chat-dev-token-change-me}
+      SERVICE_NAME: chat-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO /dev/null http://127.0.0.1:3003/health/live || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres-nihongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+
   signaling-service:
     build:
       context: .
@@ -342,6 +377,40 @@ services:
       CORS_ORIGIN: ${SIGNALING_CORS_ORIGIN:-http://localhost:8080,http://localhost:5173,http://nihongo.localhost:8080}
     depends_on:
       redis:
+        condition: service_healthy
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '3001:3001'
+    environment:
+      NODE_ENV: production
+      PAYMENT_HTTP_PORT: 3001
+      DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET chua dat}
+      INTERNAL_PAYMENT_TOKEN: ${INTERNAL_PAYMENT_TOKEN:-payment-dev-token-change-me}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_placeholder}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      SERVICE_NAME: payment-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO /dev/null http://127.0.0.1:3001/health/live || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres-nihongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   # ── Airflow: pipeline dữ liệu hằng đêm (infra/airflow) ───────────────────────

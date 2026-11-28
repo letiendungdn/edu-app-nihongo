@@ -71,6 +71,10 @@ jobs:
             dockerfile: services/exam-service/Dockerfile
           - name: signaling-service
             dockerfile: services/signaling-service/Dockerfile
+          - name: payment-service
+            dockerfile: services/payment-service/Dockerfile
+          - name: chat-service
+            dockerfile: services/chat-service/Dockerfile
           - name: nihongo-web
             dockerfile: apps/nihongo-web/Dockerfile
           - name: migrator

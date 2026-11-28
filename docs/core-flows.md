@@ -39,7 +39,9 @@ flowchart LR
     MOB[5 app mobile<br/>iOS · Android · Flutter · Expo · RN CLI]
   end
   NGINX[nginx :8080]
-  GW[api-gateway :3000<br/>NestJS · HTTP + SSE<br/>+ payment-service gộp vào]
+  GW[api-gateway :3000<br/>NestJS · HTTP + SSE]
+  PS[payment-service :3001<br/>Stripe · booking · payout]
+  CSvc[chat-service :3003<br/>support · community · notifications]
   SIG[signaling-service :3002<br/>Socket.IO /signal]
   CS[content-service<br/>gRPC :50051]
   ES[exam-service<br/>gRPC :50052]
@@ -58,6 +60,7 @@ flowchart LR
   WEB & MOB -. WebSocket .-> SIG
   WEB & MOB -. WebRTC media .-> LK
   GW -- gRPC Dispatch --> CS & ES
+  GW -- HTTP internal + timeout/circuit breaker --> PS & CSvc
   GW --> PG & RD
   CS & ES --> PG & RD
   ES <--> KF
@@ -65,10 +68,10 @@ flowchart LR
   GW <--> MQ
   SIG --> RD
   GW --> KC & ST & LK & AI & APNS
-  ST -- webhook --> GW
+  ST -- webhook --> GW -- internal --> PS
 ```
 
-- **api-gateway là cổng duy nhất của HTTP.** `payment-service` không chạy thành process riêng: gateway import thẳng các service của nó (`services/api-gateway/src/http/subscription.controller.ts` import `../../../payment-service/src/...`). "Microservice" ở đây là thư mục tách module, không phải process tách rời.
+- **api-gateway là cổng HTTP duy nhất cho client.** Payment và chat chạy process riêng. Gateway proxy request qua HTTP nội bộ, truyền `x-user-id`/`x-user-role` và internal token; timeout/circuit breaker chống upstream hỏng làm gateway treo.
 - **Gọi nội bộ:** gateway → content/exam qua gRPC với một method chung `Dispatch` (pattern + payload). Xem `services/api-gateway/src/microservices/grpc-clients.ts`.
 - **Event bất đồng bộ:** Kafka (`packages/nest-contracts/src/kafka-topics.ts`). Realtime giữa các pod gateway: MQTT.
 - **Response luôn bọc** `{ success, data, timestamp }`. Client nào quên mở lớp này sẽ đọc ra `undefined`, và lỗi này từng gặp ở nhiều app.

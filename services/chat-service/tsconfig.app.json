@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../dist/apps/chat-service"
+  },
+  "include": [
+    "src/**/*",
+    "../api-gateway/src/realtime/**/*",
+    "../../packages/nest-common/src/**/*",
+    "../../packages/nest-contracts/src/**/*",
+    "../../packages/nest-prisma/src/**/*"
+  ],
+  "exclude": ["**/*.spec.ts"]
+}

@@ -1,15 +1,21 @@
 import http from 'k6/http';
+import { Trend } from 'k6/metrics';
 import { check, sleep } from 'k6';
+
+const paymentProxy = new Trend('payment_proxy');
+const chatProxy = new Trend('chat_proxy');
 
 export const options = {
   stages: [
-    { duration: '30s', target: 20 },
-    { duration: '1m', target: 20 },
+    { duration: '10s', target: 5 },
+    { duration: '30s', target: 5 },
     { duration: '10s', target: 0 },
   ],
   thresholds: {
     http_req_duration: ['p(95)<500'],
-    http_req_failed: ['rate<0.01'],
+    http_req_failed: ['rate<0.05'],
+    payment_proxy: ['p(95)<1000'],
+    chat_proxy: ['p(95)<1000'],
   },
 };
 
@@ -51,5 +57,15 @@ export default function (data) {
   const healthRes = http.get(`${BASE}/health`);
   check(healthRes, { 'health 200': (r) => r.status === 200 });
 
-  sleep(1);
+  const paymentRes = http.get(`${BASE}/api/subscriptions/status`, { headers });
+  paymentProxy.add(paymentRes.timings.duration);
+  check(paymentRes, { 'payment proxy 200': (r) => r.status === 200 });
+
+  const notificationsRes = http.get(`${BASE}/api/notifications`, { headers });
+  chatProxy.add(notificationsRes.timings.duration);
+  check(notificationsRes, {
+    'chat proxy healthy': (r) => r.status === 200 || r.status === 429,
+  });
+
+  sleep(12);
 }

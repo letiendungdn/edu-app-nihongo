@@ -321,7 +321,7 @@ flowchart TB
     GW[api-gateway :3000]
     CS[content-service :50051 gRPC]
     ES[exam-service :50052 gRPC]
-    PS[payment-service<br/>in-process]
+    PS[payment-service<br/>HTTP :3001]
     SIG[signaling-service :3002]
   end
 

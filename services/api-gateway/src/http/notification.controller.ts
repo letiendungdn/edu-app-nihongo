@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Patch } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, type AuthUserPayload } from "@app/common";
-import { NotificationService } from "../realtime/notification.service";
+import { ChatClientService } from "../chat/chat-client.service";
 
 class MarkNotificationsReadDto {
   ids!: number[];
@@ -11,12 +11,12 @@ class MarkNotificationsReadDto {
 @ApiBearerAuth()
 @Controller("api/notifications")
 export class NotificationController {
-  constructor(private readonly notificationService: NotificationService) {}
+  constructor(private readonly chat: ChatClientService) {}
 
   @Get()
   @ApiOperation({ summary: "Lấy notifications chưa đọc" })
   getUnread(@CurrentUser() user: AuthUserPayload) {
-    return this.notificationService.getUnread(user.id);
+    return this.chat.request("GET", "/api/notifications", { user });
   }
 
   @Patch("read")
@@ -25,6 +25,9 @@ export class NotificationController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: MarkNotificationsReadDto,
   ) {
-    return this.notificationService.markRead(user.id, dto.ids);
+    return this.chat.request("PATCH", "/api/notifications/read", {
+      user,
+      body: dto,
+    });
   }
 }

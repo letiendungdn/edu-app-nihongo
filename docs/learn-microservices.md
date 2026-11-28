@@ -2,7 +2,7 @@
 
 > **Mục tiêu:** Học xong bài này bạn:
 > - giải thích được monolith và microservice bằng chính các tiến trình đang chạy trong project;
-> - kể được project tách những service nào, vì sao, và vì sao **không** tách payment;
+> - kể được project tách những service nào, vì sao payment/chat giờ chạy riêng;
 > - liệt kê được cái giá phải trả khi tách: mạng chập chờn, timeout, lỗi lan truyền, khó debug, nhiều thứ phải vận hành;
 > - nhìn ra chỗ kiến trúc hiện tại **chưa** đúng nghĩa microservice, và biết vì sao;
 > - tự trả lời được câu "tính năng mới này có nên thành service riêng không?".
@@ -53,7 +53,7 @@ Trong phần mềm:
 Xem tận mắt:
 
 ```bash
-docker ps --format '{{.Names}}' | grep -E 'gateway|content|exam|signaling|web'
+docker ps --format '{{.Names}}' | grep -E 'gateway|content|exam|payment|chat|signaling|web'
 ```
 
 ```
@@ -61,6 +61,8 @@ edu-gateway
 edu-signaling
 edu-exam
 edu-content
+edu-payment
+edu-chat
 edu-nihongo-web
 ```
 
@@ -70,9 +72,9 @@ Sơ đồ (chỉ phần backend của project, bỏ qua database và công cụ 
                         nginx :8080
                  ┌──────────┴───────────┐
                  ▼                      ▼
-          nihongo-web              api-gateway :3000  ◀── payment-service (KHÔNG chạy riêng:
-          (Next.js)                 HTTP, đăng nhập,       gateway import thẳng code của nó)
-                                     chat, thanh toán…
+          nihongo-web              api-gateway :3000
+          (Next.js)                 HTTP, đăng nhập,
+                                     proxy payment/chat…
                                   gRPC │        │ gRPC
                                        ▼        ▼
                           content-service    exam-service ──▶ Kafka ──▶ (chính exam-service đọc lại)
@@ -81,16 +83,19 @@ Sơ đồ (chỉ phần backend của project, bỏ qua database và công cụ 
                                         ▼
                                 PostgreSQL "nihongo"  ◀── cả gateway, content, exam dùng CHUNG
 
+  payment-service :3001 (Stripe, booking, payout) ── HTTP internal từ gateway
+  chat-service :3003 (support, community, notification) ── HTTP internal từ gateway
   signaling-service :3002 (WebSocket, gọi video 1-1) — chỉ dùng Redis, không đụng Postgres
 ```
 
 | Tiến trình | Lo việc gì | Nói chuyện qua |
 |---|---|---|
-| `api-gateway` | Cửa vào HTTP của mọi client: kiểm token, kiểm dữ liệu, chat, thanh toán, thông báo… | HTTP với client; gRPC với content/exam |
+| `api-gateway` | Cửa vào HTTP của mọi client: kiểm token, kiểm dữ liệu, proxy nội bộ | HTTP với client; gRPC với content/exam; HTTP với payment/chat |
 | `content-service` | Nội dung học: bài, từ vựng, ngữ pháp, kanji, bài đọc, bài nghe | gRPC (chỉ gateway gọi) |
 | `exam-service` | Đề thi thử, chấm điểm, tiến độ học | gRPC; Kafka |
 | `signaling-service` | Bắt tay WebRTC cho cuộc gọi video 1-1, trạng thái online | WebSocket với trình duyệt; Redis |
-| `payment-service` | Stripe, gói học, đặt lịch coach, payout | **Không phải tiến trình riêng.** Là một thư mục code mà gateway import |
+| `payment-service` | Stripe, gói học, đặt lịch coach, payout | HTTP nội bộ qua gateway; DB; Kafka |
+| `chat-service` | Support, community, notification | HTTP nội bộ qua gateway; DB; Redis; MQTT |
 
 Chi tiết từng giao thức (gRPC, Kafka, WebSocket, Redis Pub/Sub): [microservices-communication.md](./microservices-communication.md).
 
@@ -126,24 +131,11 @@ Kết nối giữ mở tốn tài nguyên theo cách khác. Deploy lại gateway
 
 signaling-service cũng là service "sạch" nhất: không dùng Postgres, chỉ cần `JWT_SECRET` để kiểm token và Redis để lưu ai đang online ([docker-compose.yml](../docker-compose.yml), mục `signaling-service`).
 
-### 3.4 Vì sao payment **không** tách
+### 3.4 Vì sao payment và chat chạy tiến trình riêng
 
-`payment-service` có thư mục riêng nhưng **không chạy riêng**. Gateway import thẳng code của nó:
+`payment-service :3001` tách Stripe, subscription, booking, refund và payout khỏi gateway. `chat-service :3003` tách support, community và notification. Gateway vẫn là HTTP BFF: xác thực, phân quyền, rate limit rồi proxy qua HTTP nội bộ.
 
-```ts
-// services/api-gateway/src/http/subscription.controller.ts
-import { SubscriptionService } from "../../../payment-service/src/subscription/subscription.service";
-```
-
-Lý do:
-
-- **Thanh toán cần giao dịch DB chắc chắn.** Ví dụ: "trừ tiền xong thì kích hoạt gói". Cùng một tiến trình, cùng một database thì gói vào một transaction được. Tách ra thì phải lo trường hợp "trừ tiền thành công nhưng gọi service kích hoạt bị timeout" ([learn-stripe-idempotency.md](./learn-stripe-idempotency.md)).
-- Lượng request thanh toán nhỏ, không cần scale riêng.
-- Thêm một service là thêm một container, một cấu hình, một chỗ có thể chết.
-
-Thư mục riêng vẫn có ích: ranh giới code rõ ràng. Nếu sau này thật sự cần tách, việc chuyển thành tiến trình riêng dễ hơn nhiều so với gỡ code thanh toán nằm rải rác trong gateway.
-
-Đây là bài học quan trọng nhất của mục này: **tách code thành module trước, tách tiến trình sau, và chỉ tách khi có lý do cụ thể.**
+Hai proxy dùng timeout và circuit breaker. Internal token bảo vệ traffic service-to-service; `x-user-id`/`x-user-role` truyền context người dùng. Trade-off là thêm 1 network hop, retry/idempotency và observability xuyên tiến trình.
 
 ---
 

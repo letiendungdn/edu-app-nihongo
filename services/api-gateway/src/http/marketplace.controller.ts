@@ -10,10 +10,7 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Public, type AuthUserPayload } from "@app/common";
-import { BookingService } from "../../../payment-service/src/booking/booking.service";
-import { MarketplaceService } from "../../../payment-service/src/marketplace/marketplace.service";
-import { SessionChatService } from "../../../payment-service/src/booking/session-chat.service";
-import { CallTokenService } from "../../../payment-service/src/booking/call-token.service";
+import { PaymentClientService } from "../payment/payment-client.service";
 import {
   BookSessionDto,
   CancelSessionDto,
@@ -25,24 +22,23 @@ import {
 @Controller("api/marketplace")
 export class MarketplaceController {
   constructor(
-    private readonly marketplaceService: MarketplaceService,
-    private readonly bookingService: BookingService,
-    private readonly sessionChat: SessionChatService,
-    private readonly callTokens: CallTokenService,
+    private readonly payments: PaymentClientService,
   ) {}
 
   @Public()
   @Get("coaches")
   @ApiOperation({ summary: "Tìm kiếm coaches" })
   searchCoaches(@Query() query: SearchCoachesDto) {
-    return this.marketplaceService.searchCoaches(query);
+    return this.payments.request("GET", "/api/marketplace/coaches", {
+      query: query as unknown as Record<string, unknown>,
+    });
   }
 
   @Public()
   @Get("coaches/:id")
   @ApiOperation({ summary: "Chi tiết coach" })
   getCoach(@Param("id", ParseIntPipe) id: number) {
-    return this.marketplaceService.getCoach(id);
+    return this.payments.request("GET", `/api/marketplace/coaches/${id}`);
   }
 
   @Public()
@@ -52,7 +48,9 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Query("date") date: string,
   ) {
-    return this.marketplaceService.getAvailability(id, date);
+    return this.payments.request("GET", `/api/marketplace/coaches/${id}/availability`, {
+      query: { date },
+    });
   }
 
   @Post("sessions")
@@ -62,11 +60,9 @@ export class MarketplaceController {
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: BookSessionDto,
   ) {
-    return this.bookingService.bookSession({
-      learnerId: user.id,
-      coachId: dto.coachId,
-      scheduledAt: new Date(dto.scheduledAt),
-      topic: dto.topic,
+    return this.payments.request("POST", "/api/marketplace/sessions", {
+      user,
+      body: dto,
     });
   }
 
@@ -80,7 +76,9 @@ export class MarketplaceController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.callTokens.issue(id, user.id);
+    return this.payments.request("POST", `/api/marketplace/sessions/${id}/call-token`, {
+      user,
+    });
   }
 
   @Post("sessions/:id/cancel")
@@ -91,7 +89,10 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: CancelSessionDto,
   ) {
-    return this.bookingService.cancelSession(id, user.id, dto.reason);
+    return this.payments.request("POST", `/api/marketplace/sessions/${id}/cancel`, {
+      user,
+      body: dto,
+    });
   }
 
   @Post("sessions/:id/review")
@@ -102,12 +103,10 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Body() dto: CreateReviewDto,
   ) {
-    return this.marketplaceService.createReview(
-      id,
-      user.id,
-      dto.rating,
-      dto.comment,
-    );
+    return this.payments.request("POST", `/api/marketplace/sessions/${id}/review`, {
+      user,
+      body: dto,
+    });
   }
 
   @Get("sessions/:id/messages")
@@ -117,7 +116,9 @@ export class MarketplaceController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    return this.sessionChat.getMessages(id, user.id);
+    return this.payments.request("GET", `/api/marketplace/sessions/${id}/messages`, {
+      user,
+    });
   }
 
   @Post("sessions/:id/messages")
@@ -128,13 +129,10 @@ export class MarketplaceController {
     @Param("id", ParseIntPipe) id: number,
     @Body() body: { content: string; fileUrl?: string; fileType?: string },
   ) {
-    return this.sessionChat.sendMessage(
-      id,
-      user.id,
-      body.content.trim(),
-      body.fileUrl,
-      body.fileType,
-    );
+    return this.payments.request("POST", `/api/marketplace/sessions/${id}/messages`, {
+      user,
+      body,
+    });
   }
 
   @Patch("sessions/:id/messages/read")
@@ -144,7 +142,11 @@ export class MarketplaceController {
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
   ) {
-    await this.sessionChat.markRead(id, user.id);
+    await this.payments.request(
+      "PATCH",
+      `/api/marketplace/sessions/${id}/messages/read`,
+      { user },
+    );
     return { ok: true };
   }
 }

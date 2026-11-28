@@ -27,6 +27,8 @@ data:
 
   # nihongo-web
   API_URL: http://api-gateway:3000
+  PAYMENT_SERVICE_URL: http://payment-service:3001
+  CHAT_SERVICE_URL: http://chat-service:3003
 
   # postgres (non-secret)
   POSTGRES_USER: nihongo
