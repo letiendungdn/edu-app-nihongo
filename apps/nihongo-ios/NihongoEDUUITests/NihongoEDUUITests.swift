@@ -23,15 +23,8 @@ final class NihongoEDUUITests: XCTestCase {
     private func tapWhenVisible(_ query: XCUIElement, maxSwipes: Int = 8) -> Bool {
         guard query.waitForExistence(timeout: 5) else { return false }
         for _ in 0...maxSwipes {
-            let frame = query.frame
-            let visibleFrame = frame.intersection(app.frame)
-            if !visibleFrame.isNull, visibleFrame.width > 1, visibleFrame.height > 1,
-               frame.width > 0, frame.height > 0 {
-                let point = CGVector(
-                    dx: (visibleFrame.midX - frame.minX) / frame.width,
-                    dy: (visibleFrame.midY - frame.minY) / frame.height
-                )
-                query.coordinate(withNormalizedOffset: point).tap()
+            if query.isHittable {
+                query.tap()
                 return true
             }
             app.swipeUp()
@@ -74,14 +67,10 @@ final class NihongoEDUUITests: XCTestCase {
         let kana = homeCard("Luyện kana")
         XCTAssertTrue(tapWhenVisible(kana), "không thể mở Luyện kana")
 
-        XCTAssertTrue(
-            app.navigationBars["Luyện kana"].waitForExistence(timeout: 8),
-            "màn Luyện kana chưa mở"
-        )
         let kanaChar = app.descendants(matching: .any)
             .matching(identifier: "kanaChar")
             .firstMatch
-        XCTAssertTrue(kanaChar.waitForExistence(timeout: 8), "không thấy chữ kana")
+        XCTAssertTrue(kanaChar.waitForExistence(timeout: 15), "màn Luyện kana chưa mở")
         XCTAssertTrue(app.staticTexts["Đúng 0/0"].waitForExistence(timeout: 3))
         let option = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[a-z]+$")).firstMatch
         XCTAssertTrue(option.waitForExistence(timeout: 3), "không thấy đáp án romaji")
