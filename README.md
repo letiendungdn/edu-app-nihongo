@@ -189,6 +189,10 @@ npm run db:backup
 
 Dump vào `infra/backups/` — xem [infra/backups/README.md](infra/backups/README.md).
 
+### Dùng PostgreSQL online (Supabase)
+
+Project Supabase của ứng dụng và hướng dẫn kết nối/migrate: [docs/supabase-database.md](docs/supabase-database.md).
+
 ### Sơ đồ DB (ERD)
 
 ```powershell

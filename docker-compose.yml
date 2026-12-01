@@ -107,9 +107,9 @@ services:
     container_name: edu-flyway
     command: -connectRetries=60 migrate
     environment:
-      FLYWAY_URL: jdbc:postgresql://postgres-nihongo:5432/nihongo
-      FLYWAY_USER: nihongo
-      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:-nihongo}
+      FLYWAY_URL: ${FLYWAY_URL:-jdbc:postgresql://postgres-nihongo:5432/nihongo}
+      FLYWAY_USER: ${FLYWAY_USER:-nihongo}
+      FLYWAY_PASSWORD: ${FLYWAY_PASSWORD:-${POSTGRES_PASSWORD:-nihongo}}
       # Bảng lịch sử nằm schema riêng để Prisma không thấy drift trong public.
       # Schema flyway mới tạo nên trống, không cần baseline.
       FLYWAY_DEFAULT_SCHEMA: flyway
@@ -179,7 +179,7 @@ services:
     ports:
       - '50051:50051'
     environment:
-      DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
+      DATABASE_URL: ${DATABASE_URL:-postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo}
       REDIS_URL: redis://redis:6379
       CONTENT_GRPC_PORT: 50051
       SERVICE_NAME: content-service
@@ -199,7 +199,7 @@ services:
     ports:
       - '50052:50052'
     environment:
-      DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
+      DATABASE_URL: ${DATABASE_URL:-postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo}
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:9092
       EXAM_GRPC_PORT: 50052
@@ -224,7 +224,7 @@ services:
       PORT: 3000
       CONTENT_GRPC_URL: content-service:50051
       EXAM_GRPC_URL: exam-service:50052
-      DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
+      DATABASE_URL: ${DATABASE_URL:-postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET chua dat - xem .env (api-gateway khong chay voi secret mac dinh)}
       PAYMENT_SERVICE_URL: http://payment-service:3001
       INTERNAL_PAYMENT_TOKEN: ${INTERNAL_PAYMENT_TOKEN:-payment-dev-token-change-me}
@@ -339,7 +339,7 @@ services:
     environment:
       NODE_ENV: production
       CHAT_HTTP_PORT: 3003
-      DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
+      DATABASE_URL: ${DATABASE_URL:-postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo}
       REDIS_URL: redis://redis:6379
       MQTT_URL: mqtt://mosquitto:1883
       MQTT_USERNAME: gateway
@@ -389,7 +389,7 @@ services:
     environment:
       NODE_ENV: production
       PAYMENT_HTTP_PORT: 3001
-      DATABASE_URL: postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo
+      DATABASE_URL: ${DATABASE_URL:-postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo}
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:9092
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET chua dat}
