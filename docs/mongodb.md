@@ -10,9 +10,9 @@ Trong EDU APP, **MongoDB** (`edu-mongodb`, port **27017**, DB `nihongo_audit`) *
 
 Ứng dụng có thể ghi audit log mới vào MongoDB Atlas mà không đổi schema:
 
-1. Tạo cluster Atlas, database user chỉ có quyền `readWrite` trên
-   `nihongo_audit`, và chỉ cho phép IP máy chạy backend hoặc egress IP của
-   server triển khai. Không mở access từ mọi IP.
+1. Tạo cluster Atlas và user riêng cho ứng dụng (ví dụ `edu_app_audit`) chỉ có
+   quyền `readWrite` trên `nihongo_audit`. Chỉ cho phép IP máy chạy backend
+   hoặc egress IP của server triển khai; không mở access từ mọi IP.
 2. Trong **Connect → Drivers**, lấy URI `mongodb+srv://...`, chọn database
    `nihongo_audit`, rồi URL-encode password nếu có ký tự đặc biệt.
 3. Với Docker Compose, đặt URI vào `MONGODB_URL` trong file `.env` ở repo root.
@@ -24,8 +24,11 @@ Trong EDU APP, **MongoDB** (`edu-mongodb`, port **27017**, DB `nihongo_audit`) *
    ```
 
    Khi chạy service trực tiếp ngoài Docker, đặt URI trong `services/.env`.
-4. Không commit URI hoặc gửi nó qua chat. Đây là credential có thể đọc/ghi dữ
-   liệu; chỉ backend được dùng, không đưa vào web/mobile bundle.
+4. Không dùng lại password mặc định dành cho môi trường dev hoặc tài khoản
+   Atlas có quyền rộng. Tạo password riêng, mạnh cho user ứng dụng; lưu URI
+   trong `.env` local hoặc password manager. Không ghi password/URI trong docs,
+   source control, hay gửi qua chat. Chỉ backend được dùng URI này, không đưa
+   vào web/mobile bundle.
 
 MongoDB Atlas chỉ nhận audit log được tạo sau khi cấu hình này có hiệu lực.
 Không tự động sao chép audit log local; log cũ có thể chứa user ID, IP,
