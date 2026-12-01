@@ -402,6 +402,15 @@ export default function VocabExampleLine({
                 </div>
                 <button
                   type="button"
+                  className={`vocab-examples__copy-btn${copiedExample ? ' is-copied' : ''}`}
+                  title={copiedExample ? 'Đã sao chép' : 'Sao chép câu ví dụ'}
+                  aria-label={copiedExample ? 'Đã sao chép câu ví dụ' : 'Sao chép câu ví dụ'}
+                  onClick={() => void copyExample()}
+                >
+                  {copiedExample ? '✓ Đã copy' : 'Copy'}
+                </button>
+                <button
+                  type="button"
                   className="vocab-round-btn vocab-round-btn--sm"
                   title="Nghe câu ví dụ tiếng Nhật"
                   aria-label={`Nghe câu ví dụ tiếng Nhật: ${example.ja}`}
