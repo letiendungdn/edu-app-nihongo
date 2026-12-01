@@ -250,7 +250,7 @@ services:
       MQTT_PASSWORD: ${MQTT_GATEWAY_PASSWORD:-gateway-dev}
       CHAT_SERVICE_URL: http://chat-service:3003
       INTERNAL_CHAT_TOKEN: ${INTERNAL_CHAT_TOKEN:-chat-dev-token-change-me}
-      MONGODB_URL: mongodb://mongodb:27017/nihongo_audit
+      MONGODB_URL: ${MONGODB_URL:-mongodb://mongodb:27017/nihongo_audit}
       KAFKA_BROKERS: kafka:9092
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_placeholder}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder}

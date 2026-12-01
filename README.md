@@ -193,6 +193,10 @@ Dump vào `infra/backups/` — xem [infra/backups/README.md](infra/backups/READM
 
 Project Supabase của ứng dụng và hướng dẫn kết nối/migrate: [docs/supabase-database.md](docs/supabase-database.md).
 
+### Dùng MongoDB online (Atlas)
+
+MongoDB chỉ lưu audit log; hướng dẫn cấu hình Atlas: [docs/mongodb.md](docs/mongodb.md#dùng-mongodb-atlas-online).
+
 ### Sơ đồ DB (ERD)
 
 ```powershell
