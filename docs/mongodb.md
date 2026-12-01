@@ -15,7 +15,14 @@ Trong EDU APP, **MongoDB** (`edu-mongodb`, port **27017**, DB `nihongo_audit`) *
    hoặc egress IP của server triển khai; không mở access từ mọi IP.
 2. Trong **Connect → Drivers**, lấy URI `mongodb+srv://...`, chọn database
    `nihongo_audit`, rồi URL-encode password nếu có ký tự đặc biệt.
-3. Với Docker Compose, đặt URI vào `MONGODB_URL` trong file `.env` ở repo root.
+3. Với Docker Compose, điền URI vào `MONGODB_URL` trong file `.env` ở repo
+   root. Dùng mẫu dưới đây và thay các phần trong `<...>` bằng thông tin Atlas:
+
+   ```dotenv
+   MONGODB_URL=mongodb+srv://<ATLAS_USER>:<URL_ENCODED_PASSWORD>@<CLUSTER_HOST>/nihongo_audit?retryWrites=true&w=majority
+   ```
+
+   Không để nguyên dấu `<...>`; giữ `.env` ở local, không commit.
    Compose truyền URI đó cho API gateway; để trống thì vẫn dùng MongoDB local.
    Khởi động lại gateway:
 
