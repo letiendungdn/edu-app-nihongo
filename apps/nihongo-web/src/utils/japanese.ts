@@ -175,7 +175,7 @@ export function flashcardStrokeText(
     .map((segment) => segment.text)
     .join('');
   if (uniqueKanji(writtenText)) return getStrokeText(writtenText);
-  return [...getStrokeText(kana)].slice(0, 4).join('');
+  return getStrokeText(kana);
 }
 
 export type FlashcardStrokeRow = { label?: string; text: string };

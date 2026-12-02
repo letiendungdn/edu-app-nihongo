@@ -45,7 +45,17 @@ describe('flashcardStrokeText', () => {
   it('excludes optional notes and falls back to kana when the spelling has no kanji', () => {
     expect(flashcardStrokeText('食べます［朝食を～］', 'たべます')).toBe('食べます');
     expect(flashcardStrokeText('あいます［事故に～］', 'あいます')).toBe('あいます');
-    expect(flashcardStrokeText(null, 'テレビです')).toBe('テレビで');
+    expect(flashcardStrokeText(null, 'テレビです')).toBe('テレビです');
+    expect(flashcardStrokeText(null, 'こちらは～さんです。')).toBe('こちらはさんです');
+  });
+
+  it('keeps the full reading for optional-bracket phrases', () => {
+    expect(
+      flashcardStrokeText(
+        '［どうぞ］よろしく［お願いします］。',
+        '［どうぞ］よろしく［おねがいします］。',
+      ),
+    ).toBe('どうぞよろしくおねがいします');
   });
 });
 

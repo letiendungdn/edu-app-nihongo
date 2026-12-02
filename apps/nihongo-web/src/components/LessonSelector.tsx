@@ -9,6 +9,7 @@ interface LessonSelectorProps {
   value: number;
   onChange: (lessonNumber: number) => void;
   id?: string;
+  showLabel?: boolean;
   filterWithContent?: boolean;
   /** Loại số lượng hiển thị cạnh tên bài trong dropdown */
   countKind?: LessonCountKind;
@@ -36,6 +37,7 @@ export default function LessonSelector({
   value,
   onChange,
   id = 'lesson-select',
+  showLabel = true,
   filterWithContent = true,
   countKind,
   showVocabCount = true,
@@ -70,7 +72,7 @@ export default function LessonSelector({
   if (isLoading) {
     return (
       <div className="lesson-selector">
-        <label>Chọn bài học: </label>
+        {showLabel && <label htmlFor={id}>Chọn bài học: </label>}
         <span className="select-loading">Đang tải...</span>
       </div>
     );
@@ -79,7 +81,7 @@ export default function LessonSelector({
   if (isError || lessons.length === 0) {
     return (
       <div className="lesson-selector">
-        <label>Chọn bài học: </label>
+        {showLabel && <label htmlFor={id}>Chọn bài học: </label>}
         <span className="select-loading">Chưa có dữ liệu</span>
       </div>
     );
@@ -87,7 +89,7 @@ export default function LessonSelector({
 
   return (
     <div className="lesson-selector">
-      <label htmlFor={id}>Chọn bài học: </label>
+      {showLabel && <label htmlFor={id}>Chọn bài học: </label>}
       <select
         id={id}
         value={value}
