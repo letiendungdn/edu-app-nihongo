@@ -171,7 +171,8 @@ Viết test, đọc test có sẵn, đo tải.
 | 2 | [learn-aws.md](./learn-aws.md) | AWS: S3 (đang dùng), ECS Fargate, RDS, SQS/SNS, IAM |
 | 3 | [learn-terraform.md](./learn-terraform.md) | Terraform: plan/apply, state, phụ thuộc, drift — học trên bộ S3 + Lambda chạy thật |
 | 4 | [learn-aws-serverless.md](./learn-aws-serverless.md) | Thực hành serverless: S3 + Lambda + IAM bằng Terraform, chạy trên LocalStack hoặc AWS |
-| 5 | [learn-google-cloud.md](./learn-google-cloud.md) | Google Cloud: Cloud Run, Cloud SQL, GCS, Pub/Sub, GKE |
+| 5 | [aws-deployment-cost.md](./aws-deployment-cost.md) | So sánh AWS/Azure: kiến trúc, service mapping, ngân sách và link bảng giá |
+| 6 | [learn-google-cloud.md](./learn-google-cloud.md) | Google Cloud: Cloud Run, Cloud SQL, GCS, Pub/Sub, GKE |
 
 ---
 
