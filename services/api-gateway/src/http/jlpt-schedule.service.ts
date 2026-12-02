@@ -117,9 +117,9 @@ export class JlptScheduleService {
       announcements = await this.fetchUflAnnouncements();
       source = "live";
     } catch (error) {
-      this.logger.warn(
-        `Không lấy được thông báo UFL: ${error instanceof Error ? error.message : error}`,
-      );
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Không lấy được thông báo UFL: ${errorMessage}`);
     }
 
     const data: JlptDaNangScheduleResponse = {
@@ -159,7 +159,7 @@ export class JlptScheduleService {
     while ((match = blockPattern.exec(html)) !== null) {
       const [, href, rawTitle, rawUpdated] = match;
       const title = this.decodeHtmlEntities(
-        rawTitle.replace(/\s+/g, " ").trim(),
+        rawTitle.replace(/\s+/g, " ").trim()
       );
 
       if (!/JLPT/i.test(title)) continue;
@@ -190,12 +190,12 @@ export class JlptScheduleService {
 
   private extractExamDate(title: string): string | null {
     const jlptMatch = title.match(
-      /JLPT\s+ngày\s+(\d{1,2}[./]\d{1,2}[./]\d{4})/i,
+      /JLPT\s+ngày\s+(\d{1,2}[./]\d{1,2}[./]\d{4})/i
     );
     if (jlptMatch) return jlptMatch[1].replace(/\./g, "/");
 
     const reverseMatch = title.match(
-      /ngày\s+(\d{1,2}[./]\d{1,2}[./]\d{4}).*JLPT/i,
+      /ngày\s+(\d{1,2}[./]\d{1,2}[./]\d{4}).*JLPT/i
     );
     return reverseMatch ? reverseMatch[1].replace(/\./g, "/") : null;
   }
