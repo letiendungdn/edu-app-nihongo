@@ -133,9 +133,13 @@ signaling-service cũng là service "sạch" nhất: không dùng Postgres, ch�
 
 ### 3.4 Vì sao payment và chat chạy tiến trình riêng
 
-`payment-service :3001` tách Stripe, subscription, booking, refund và payout khỏi gateway. `chat-service :3003` tách support, community và notification. Gateway vẫn là HTTP BFF: xác thực, phân quyền, rate limit rồi proxy qua HTTP nội bộ.
+`payment-service :3001` tách Stripe, subscription, booking, refund và payout khỏi gateway. Payment đáng có ranh giới riêng vì đây là luồng nghiệp vụ nhạy cảm: xử lý tiền, trạng thái đơn/gói và tích hợp với Stripe. Webhook có thể gửi lặp hoặc gửi lại sau khi server timeout; payment cần xác minh chữ ký, idempotency, retry và đối soát để tránh kích hoạt gói hoặc ghi nhận khoản tiền hai lần. Xem [luồng idempotency của Stripe](./learn-stripe-idempotency.md).
 
-Hai proxy dùng timeout và circuit breaker. Internal token bảo vệ traffic service-to-service; `x-user-id`/`x-user-role` truyền context người dùng. Trade-off là thêm 1 network hop, retry/idempotency và observability xuyên tiến trình.
+Một ranh giới riêng cho phép chỉ cấp Stripe secret và quyền gọi Stripe cho payment, thu hẹp số thành phần có thể dùng credential đó **nếu cấu hình secret/IAM đúng**. Lợi ích này chưa được áp dụng triệt để trong Compose hiện tại: [docker-compose.yml](../docker-compose.yml) truyền `STRIPE_SECRET_KEY` và `STRIPE_WEBHOOK_SECRET` vào cả gateway lẫn payment, dù code dùng các secret này nằm trong [StripeService](../services/payment-service/src/stripe/stripe.service.ts) và [webhook.service.ts](../services/payment-service/src/webhook/webhook.service.ts). Trước production, bỏ các secret không cần khỏi gateway; chỉ giữ publishable key nếu gateway thực sự cần trả cấu hình ví cho client. Việc tách service **không tự làm hệ thống đạt PCI compliance**; phạm vi tuân thủ còn phụ thuộc dữ liệu thẻ app tự xử lý và cách tích hợp cổng thanh toán.
+
+Trong project, gateway vẫn là HTTP BFF: xác thực, phân quyền, rate limit rồi proxy yêu cầu tới payment qua HTTP nội bộ. Đây là lợi ích về ranh giới tiến trình và deploy; **chưa phải cô lập dữ liệu hoàn toàn** vì payment vẫn dùng cùng PostgreSQL với các service khác. Database-per-service và đồng bộ qua API/event là bước kiến trúc riêng, không tự có chỉ vì tách container; xem [ADR về quyền sở hữu database](./adr/0010-shared-database-ownership.md).
+
+`chat-service :3003` cũng chạy riêng để tách support, community và notification khỏi gateway. Hai proxy dùng timeout và circuit breaker. Internal token bảo vệ traffic service-to-service; `x-user-id`/`x-user-role` truyền context người dùng. Đổi lại, request có thêm network hop và hệ thống phải xử lý timeout, retry, idempotency và observability xuyên tiến trình.
 
 ---
 
@@ -273,7 +277,7 @@ Ví dụ: tính năng "dịch câu bằng AI" gọi một mô hình chạy trên
 ## Tự kiểm tra
 
 1. Gọi hàm trong cùng tiến trình và gọi qua gRPC khác nhau ở những điểm nào?
-2. Vì sao `payment-service` không chạy thành tiến trình riêng?
+2. Vì sao `payment-service` được tách khỏi gateway? Lợi ích nào đã có trong project, lợi ích nào chưa có vì vẫn dùng chung database?
 3. Vì sao signaling-service đáng được tách nhất trong project?
 4. Cả ba service dùng chung database thì mất lợi ích nào của microservice?
 5. Kể ba đoạn code trong project **chỉ tồn tại vì đã tách service**.
@@ -283,7 +287,7 @@ Ví dụ: tính năng "dịch câu bằng AI" gọi một mô hình chạy trên
 <summary>Đáp án</summary>
 
 1. Gọi qua gRPC chậm hơn (qua mạng, phải đóng gói dữ liệu), có thể lỗi hoặc treo, phải có timeout và xử lý lỗi. Gọi hàm thì không bao giờ "mất mạng" và dùng chung transaction DB được.
-2. Thanh toán cần transaction DB chắc chắn cùng với dữ liệu khác, tải thấp, và tách ra chỉ thêm rủi ro (timeout giữa lúc trừ tiền và kích hoạt gói).
+2. Payment gom nghiệp vụ tiền, Stripe và xử lý webhook vào một ranh giới riêng; có thể deploy/scale độc lập và giới hạn secret cho service đó nếu cấu hình quyền đúng. Trong project hiện tại, gateway gọi payment qua HTTP nội bộ, nhưng các service vẫn dùng chung PostgreSQL nên chưa cô lập tranh chấp tải hay quyền sở hữu dữ liệu ở tầng database. Compose hiện còn truyền Stripe secret vào gateway dù code dùng secret nằm trong payment-service. Tách process không loại bỏ lỗi mạng: cần timeout, retry có kiểm soát và idempotency để tránh tạo giao dịch hoặc kích hoạt gói hai lần. Việc này cũng không tự đảm bảo PCI compliance.
 3. Nó giữ kết nối WebSocket lâu dài. Nằm chung gateway thì mỗi lần deploy gateway cắt mọi cuộc gọi đang diễn ra. Nó cũng không dùng chung database với ai.
 4. Deploy độc lập (đổi bảng có thể hỏng cả ba) và cô lập lỗi ở tầng dữ liệu (database chậm thì tất cả chậm).
 5. Timeout gRPC + trả 504, circuit breaker trả 503, chuyển lỗi microservice thành HTTP (`resolveMicroserviceError`). Ngoài ra: outbox, tracing.
