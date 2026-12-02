@@ -96,9 +96,9 @@ describe('VocabExampleLine pronunciation cards', () => {
     const heCard = [...document.querySelectorAll('.vocab-example__word')].find(
       (item) => item.querySelector('.vocab-example__word-ja')?.textContent === 'へ',
     );
-    expect(heCard?.querySelector('.vocab-example__word-reading')).toHaveTextContent(
-      'he; khi là trợ từ đọc là e',
-    );
+    expect(
+      heCard?.querySelector('.vocab-example__word-reading')?.textContent,
+    ).toContain('he; khi là trợ từ đọc là e');
     expect(
       heCard?.querySelector('a.vocab-example__word-action')?.getAttribute('href'),
     ).toBe('/grammar?lesson=5&g=7647');
@@ -178,8 +178,8 @@ describe('VocabExampleLine pronunciation cards', () => {
       />,
     );
 
-    expect(screen.getByText('Lời chào buổi sáng lịch sự.')).toBeInTheDocument();
-    expect(screen.queryByText('Good morning.')).not.toBeInTheDocument();
+    expect(screen.getByText('Lời chào buổi sáng lịch sự.')).toBeTruthy();
+    expect(screen.queryByText('Good morning.')).toBeNull();
   });
 
   it('shows Vietnamese card meanings instead of English metadata details', () => {
@@ -200,15 +200,15 @@ describe('VocabExampleLine pronunciation cards', () => {
       />,
     );
 
-    expect(screen.getByText('người')).toBeInTheDocument();
-    expect(screen.getByText('Ai? Người nào?')).toBeInTheDocument();
+    expect(screen.getByText('người')).toBeTruthy();
+    expect(screen.getByText('Ai? Người nào?')).toBeTruthy();
     const whoCard = [...container.querySelectorAll('.vocab-example__word')].find(
       (item) => item.querySelector('.vocab-example__word-ja')?.textContent === '誰',
     );
     expect(
-      whoCard?.querySelector('.vocab-example__word-reading'),
-    ).toHaveTextContent('だれ');
-    expect(screen.queryByText('Person / people')).not.toBeInTheDocument();
+      whoCard?.querySelector('.vocab-example__word-reading')?.textContent,
+    ).toContain('だれ');
+    expect(screen.queryByText('Person / people')).toBeNull();
   });
 
   it('speaks the reading from the analysis card speaker button', () => {
