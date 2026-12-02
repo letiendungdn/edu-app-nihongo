@@ -592,36 +592,31 @@ export default function VocabView({
               <div className="vocab-examples__head">
                 <span className="vocab-card__examples-label">Ví dụ</span>
                 <div className="vocab-examples__head-actions">
+                  <span className="vocab-examples__hint">
+                    Chạm câu để nghe · 筆 để xem nét viết
+                  </span>
                   <KanjiStructureButton text={patternExamples[0].ja} className="ks-open-btn--sm" />
                 </div>
               </div>
-              <div className="vocab-examples__body vocab-examples__body--stack">
-                <div className="vocab-examples__copy">
-                  <ul className="vocab-examples__list">
-                    {patternExamples.map((example) => (
-                      <VocabExampleLine
-                        key={`ex-${example.ja}`}
-                        example={example}
-                        focusKanji={currentVocab.kanji}
-                        focusMeaning={currentVocab.meaning}
-                        focusKana={currentVocab.kana}
-                        focusRomaji={currentVocab.romaji}
-                        imageUrl={currentVocab.imageUrl}
-                        lessonNumber={currentLesson}
-                        lessonGrammars={lessonGrammarLinks}
-                        grammarLessonNumberById={grammarLessonNumberById}
-                        onSpeakJa={handleExampleJapanese}
-                        onSpeakVi={handleExampleVietnamese}
-                        onSpeakBoth={handleExamplePronounce}
-                      />
-                    ))}
-                  </ul>
-                  <p className="vocab-examples__note">
-                    Bấm câu Nhật để nghe JA · bấm bản Việt để nghe VI · tab Detailed / Clean typography ·
-                    EN: dịch máy
-                  </p>
-                </div>
-              </div>
+              <ul className="vocab-examples__list">
+                {patternExamples.map((example) => (
+                  <VocabExampleLine
+                    key={`ex-${example.ja}`}
+                    example={example}
+                    focusKanji={currentVocab.kanji}
+                    focusMeaning={currentVocab.meaning}
+                    focusKana={currentVocab.kana}
+                    focusRomaji={currentVocab.romaji}
+                    imageUrl={currentVocab.imageUrl}
+                    lessonNumber={currentLesson}
+                    lessonGrammars={lessonGrammarLinks}
+                    grammarLessonNumberById={grammarLessonNumberById}
+                    onSpeakJa={handleExampleJapanese}
+                    onSpeakVi={handleExampleVietnamese}
+                    onSpeakBoth={handleExamplePronounce}
+                  />
+                ))}
+              </ul>
             </section>
           ) : null}
           </>

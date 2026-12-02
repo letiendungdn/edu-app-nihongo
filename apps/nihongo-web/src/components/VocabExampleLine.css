@@ -1,520 +1,392 @@
-.vocab-examples__item-main {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-}
+/* Câu ví dụ — một khối phẳng: câu · bảng từ · ngữ pháp.
+   Trước đây là 4 lớp nền hồng lồng nhau (câu, ngữ pháp, tab, thẻ từ), câu tiếng Nhật
+   bị vẽ 2 lần và mỗi từ bị lặp 3 lần. Giờ câu chỉ một lần, bảng từ giữ nghĩa nhìn thấy ngay. */
 
-.vocab-examples__actions {
+.vocab-example {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  flex-shrink: 0;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--text-primary);
 }
 
-.vocab-examples__kana {
+.vocab-example + .vocab-example {
+  margin-top: 0.95rem;
+  padding-top: 0.95rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+/* ── Câu + bản dịch ───────────────────────────────────────────── */
+
+.vocab-example__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.vocab-example__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.vocab-example__ja {
+  appearance: none;
   display: block;
   width: 100%;
-  font-size: 0.88rem;
-  font-weight: 500;
-  opacity: 0.75;
-}
-
-.vocab-examples__ja {
-  appearance: none;
+  margin: 0;
+  padding: 0;
   border: 0;
   background: transparent;
-  padding: 0;
-  margin: 0;
   font: inherit;
-  color: inherit;
+  font-size: 1.28rem;
+  font-weight: 650;
+  line-height: 1.85;
   text-align: left;
+  color: inherit;
   cursor: pointer;
+  border-radius: 6px;
 }
 
-.vocab-examples__ja ruby,
-.vocab-example-analysis__clean-ja ruby {
+.vocab-example__ja ruby {
   ruby-position: over;
   ruby-align: center;
 }
 
-.vocab-examples__ja rt,
-.vocab-example-analysis__clean-ja rt {
-  font-size: 0.48em;
+.vocab-example__ja rt {
+  font-size: 0.46em;
   font-weight: 500;
   letter-spacing: 0;
-  color: var(--vc-example-muted, var(--text-secondary, #5a6570));
+  color: var(--text-secondary);
 }
 
-.vocab-examples__grammar-jump {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--primary-color, #e11d48) 55%, transparent);
-  background: var(--primary-color, #e11d48);
-  color: #fff;
-  font: inherit;
-  font-size: 0.72rem;
+.vocab-example__ja:hover,
+.vocab-example__ja:focus-visible {
+  color: var(--primary-color);
+}
+
+.vocab-example__hl {
+  background: none;
+  color: var(--primary-color);
   font-weight: 800;
-  padding: 0.28rem 0.55rem;
-  border-radius: 6px;
-  text-decoration: none;
-  white-space: nowrap;
 }
 
-.vocab-examples__grammar-jump:hover,
-.vocab-examples__grammar-jump:focus-visible {
-  filter: brightness(1.06);
+.vocab-example__kana {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
 }
 
-.vocab-examples__analyze {
-  appearance: none;
-  border: 1px solid color-mix(in srgb, var(--primary-color, #e11d48) 40%, transparent);
-  background: color-mix(in srgb, var(--primary-color, #e11d48) 10%, transparent);
-  color: var(--primary-color, #e11d48);
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.28rem 0.55rem;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.vocab-examples__analyze:hover,
-.vocab-examples__analyze:focus-visible {
-  background: color-mix(in srgb, var(--primary-color, #e11d48) 18%, transparent);
-}
-
-.vocab-examples__analyze.is-open {
-  background: color-mix(in srgb, var(--primary-color, #e11d48) 22%, transparent);
-}
-
-.vocab-examples__copy-btn {
-  appearance: none;
-  border: 1px solid color-mix(in srgb, var(--primary-color, #e11d48) 40%, transparent);
-  background: transparent;
-  color: var(--primary-color, #e11d48);
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.28rem 0.55rem;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.vocab-examples__copy-btn:hover,
-.vocab-examples__copy-btn:focus-visible {
-  background: color-mix(in srgb, var(--primary-color, #e11d48) 10%, transparent);
-}
-
-.vocab-examples__copy-btn.is-copied {
-  border-color: #2e9b67;
-  background: color-mix(in srgb, #2e9b67 10%, transparent);
-  color: #2e9b67;
-}
-
-.vocab-example-analysis {
-  margin: 0.55rem 0 0.2rem;
-  padding: 0.75rem 0.9rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--vc-example-border, var(--border-color, #d8dee6)) 80%, transparent);
-  background: color-mix(in srgb, var(--surface-color, #1a1d23) 88%, var(--primary-color, #e11d48) 12%);
-  color: var(--vc-example-text, var(--text-primary));
-}
-
-.vocab-example-analysis__grammar-links {
-  margin: 0 0 0.9rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px dashed color-mix(in srgb, var(--primary-color, #e11d48) 45%, transparent);
-  background: color-mix(in srgb, var(--primary-color, #e11d48) 10%, transparent);
-}
-
-.vocab-example-analysis__grammar-links--outside {
-  margin: 0.55rem 0 0.35rem;
-  color: var(--vc-example-text, var(--text-primary));
-}
-
-.vocab-example-analysis__grammar-list {
-  list-style: none;
-  margin: 0.45rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.vocab-example-analysis__grammar-link {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
-  gap: 0.35rem 0.65rem;
-  align-items: baseline;
-  padding: 0.45rem 0.55rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--primary-color, #e11d48) 35%, transparent);
-  background: color-mix(in srgb, var(--vc-example-text, #fff) 6%, transparent);
-  color: inherit;
-  text-decoration: none;
-}
-
-.vocab-example-analysis__grammar-link:hover,
-.vocab-example-analysis__grammar-link:focus-visible {
-  border-color: var(--primary-color, #e11d48);
-  background: color-mix(in srgb, var(--primary-color, #e11d48) 16%, transparent);
-}
-
-.vocab-example-analysis__grammar-pattern {
-  font-weight: 800;
-  font-size: 0.95rem;
-}
-
-.vocab-example-analysis__grammar-meaning {
-  font-size: 0.82rem;
-  color: var(--vc-example-muted, var(--text-secondary));
-}
-
-.vocab-example-analysis__grammar-cta {
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: var(--primary-color, #e11d48);
-  white-space: nowrap;
-}
-
-.vocab-example-analysis__grammar-empty {
-  margin: 0.35rem 0 0;
-  font-size: 0.82rem;
-  color: var(--vc-example-muted, var(--text-secondary));
-}
-
-.vocab-example-analysis__grammar-actions {
+.vocab-example__translation {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.55rem;
+  align-items: baseline;
+  gap: 0.1rem 0.7rem;
+  margin-top: 0.05rem;
 }
 
-.vocab-example-analysis__grammar-lesson {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--primary-color, #e11d48);
+.vocab-example__vi {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.vocab-example__vi:hover,
+.vocab-example__vi:focus-visible {
+  color: var(--text-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-@media (max-width: 720px) {
-  .vocab-example-analysis__grammar-link {
-    grid-template-columns: 1fr;
-  }
-}
-
-[data-theme='light'] .vocab-example-analysis {
-  background: color-mix(in srgb, #fff 92%, var(--primary-color, #e11d48) 8%);
-  color: var(--vc-example-text, #1e1b17);
-}
-
-.vocab-example-analysis__tabs {
+.vocab-example__head-side {
   display: flex;
-  gap: 0.15rem;
-  margin-bottom: 0.85rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color, #d8dee6) 70%, transparent);
-}
-
-.vocab-example-analysis__meta-error {
-  margin: 0 0 0.6rem;
-  color: #b42318;
-  font-size: 0.82rem;
-}
-
-.vocab-example-analysis__tab {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 0.45rem 0.7rem 0.55rem;
-  margin-bottom: -1px;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 650;
-  color: var(--text-secondary);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-}
-
-.vocab-example-analysis__tab.is-active {
-  color: var(--primary-color, #e11d48);
-  border-bottom-color: var(--primary-color, #e11d48);
-}
-
-.vocab-example-analysis__panel {
-  min-width: 0;
-}
-
-.vocab-example-analysis__detailed-row,
-.vocab-example-analysis__clean-body {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-}
-
-.vocab-example-analysis__detailed-copy {
-  flex: 1;
-  min-width: 0;
-}
-
-.vocab-example-analysis__picture {
-  width: 5.5rem;
-  height: 5.5rem;
+  align-items: center;
+  gap: 0.4rem;
   flex-shrink: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 2px solid color-mix(in srgb, #fff 70%, transparent);
-  background: #fff;
 }
 
-.vocab-example-analysis__section {
-  margin: 0 0 0.75rem;
-}
-
-.vocab-example-analysis__title {
-  margin: 0 0 0.4rem;
-  font-size: 0.88rem;
-  font-weight: 800;
-  color: inherit;
-}
-
-.vocab-example-analysis__list {
-  margin: 0;
-  padding-left: 1.15rem;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: inherit;
-}
-
-.vocab-example-analysis__list li + li {
-  margin-top: 0.32rem;
-}
-
-.vocab-example-analysis__surface {
-  font-weight: 800;
-  color: inherit;
-}
-
-.vocab-example-analysis__reading {
-  opacity: 0.88;
-  color: inherit;
-}
-
-.vocab-example-analysis__gloss {
-  color: var(--vc-example-muted, var(--text-secondary, #5a6570));
-}
-
-.vocab-example-analysis__kanji {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.vocab-example-analysis__kanji-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.45rem;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--vc-example-text, #fff) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--vc-example-border, var(--border-color, #d8dee6)) 70%, transparent);
-  color: inherit;
-}
-
-.vocab-example-analysis__kanji-char {
-  font-size: 1.2rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.vocab-example-analysis__clean-lead {
-  margin: 0 0 0.55rem;
-  font-size: 0.82rem;
-  color: var(--vc-example-muted, var(--text-secondary));
-}
-
-.vocab-example-analysis__clean-ja-row {
+.vocab-example__tools {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.35rem;
-}
-
-.vocab-example-analysis__clean-ja {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.9;
-  color: inherit;
-}
-
-.vocab-example-analysis__typed-romaji {
-  margin: 0 0 0.9rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--vc-example-muted, var(--text-secondary));
-  letter-spacing: 0.01em;
-}
-
-.vocab-example-analysis__cards {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.vocab-example-analysis__card-item {
-  min-width: 0;
-}
-
-.vocab-example-analysis__card {
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.65rem;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--vc-example-border, var(--border-color, #d8dee6)) 75%, transparent);
-  background: color-mix(in srgb, var(--vc-example-text, #fff) 6%, transparent);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.vocab-example-analysis__card-content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.vocab-example-analysis__card-actions {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
   gap: 0.3rem;
 }
 
-.vocab-example-analysis__card-action {
-  display: inline-flex;
+.vocab-example__copy-btn {
   width: 2rem;
   height: 2rem;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--vc-example-border, var(--border-color, #d8dee6));
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--vc-example-text, #fff) 5%, transparent);
-  color: var(--vc-example-muted, var(--text-secondary));
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-color);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vocab-example__copy-btn:hover,
+.vocab-example__copy-btn:focus-visible {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.vocab-example__copy-btn.is-copied {
+  border-color: #2e9b67;
+  color: #2e9b67;
+}
+
+.vocab-example__picture {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+/* ── Bảng từ: mỗi từ 2 dòng, không còn thẻ to 2 cột ────────────── */
+
+.vocab-example__words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color-light);
+  overflow: hidden;
+}
+
+.vocab-example__word {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    'ja reading actions'
+    'ja gloss actions';
+  align-items: start;
+  column-gap: 0.7rem;
+  padding: 0.42rem 0.7rem;
+}
+
+.vocab-example__word + .vocab-example__word {
+  border-top: 1px solid var(--border-color);
+}
+
+.vocab-example__word.is-open {
+  background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+}
+
+.vocab-example__word-ja {
+  grid-area: ja;
+  align-self: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vocab-example__word-reading {
+  grid-area: reading;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.vocab-example__word-note,
+.vocab-example__word-romaji {
+  color: var(--text-secondary);
+}
+
+.vocab-example__word-gloss {
+  grid-area: gloss;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.05rem 0.4rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.vocab-example__word-pos {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.04rem 0.36rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 28%, var(--border-color));
+  color: var(--primary-color);
+  white-space: nowrap;
+}
+
+.vocab-example__word-meaning {
+  color: var(--text-primary);
+}
+
+.vocab-example__word-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  align-self: center;
+}
+
+.vocab-example__word-action {
+  display: inline-flex;
+  width: 1.65rem;
+  height: 1.65rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--text-secondary);
   font-family: var(--font-jp, sans-serif);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   line-height: 1;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.vocab-example-analysis__card-action:hover,
-.vocab-example-analysis__card-action:focus-visible {
-  border-color: var(--primary-color, #e11d48);
-  background: color-mix(in srgb, var(--primary-color, #e11d48) 10%, transparent);
-  color: var(--primary-color, #e11d48);
+.vocab-example__word-action:hover,
+.vocab-example__word-action:focus-visible {
+  border-color: color-mix(in srgb, var(--primary-color) 40%, var(--border-color));
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  color: var(--primary-color);
 }
 
-.vocab-example-analysis__card-action:focus-visible {
-  outline: 2px solid var(--primary-color, #e11d48);
-  outline-offset: 2px;
-}
+/* ── Cách viết mở ra dưới bảng ─────────────────────────────────── */
 
-[data-theme='light'] .vocab-example-analysis__card {
-  background: color-mix(in srgb, #fff 88%, var(--primary-color, #e11d48) 12%);
-}
-
-.vocab-example-analysis__card-ja {
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: inherit;
-  line-height: 1.2;
-}
-
-.vocab-example-analysis__card-reading {
-  font-size: 0.78rem;
-  color: var(--vc-example-muted, var(--text-secondary));
-}
-
-.vocab-example-analysis__card-pos {
-  margin-top: 0.15rem;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--primary-color, #e11d48);
-  text-transform: none;
-}
-
-.vocab-example-analysis__card-detail {
-  font-size: 0.78rem;
-  line-height: 1.35;
-  color: var(--vc-example-muted, var(--text-secondary));
-}
-
-.vocab-example-analysis__stroke-preview {
+.vocab-example__stroke {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-color);
+}
+
+.vocab-example__stroke-label {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ── Ngữ pháp: một dòng chip, không còn khối riêng + footer lặp ── */
+
+.vocab-example__grammar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
-  margin-top: 0.4rem;
-  padding: 0.55rem;
-  border: 1px dashed var(--vc-example-border, var(--border-color, #d8dee6));
-  border-radius: 0.65rem;
-  background: color-mix(in srgb, var(--vc-example-text, #fff) 4%, transparent);
 }
 
-.vocab-example-analysis__stroke-label {
-  margin: 0;
-  color: var(--vc-example-muted, var(--text-secondary));
-  font-size: 0.75rem;
+.vocab-example__grammar-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
-.vocab-example-analysis__footer {
-  margin: 0.75rem 0 0;
-  font-size: 0.8rem;
-  color: var(--vc-example-muted, var(--text-secondary, #5a6570));
-  line-height: 1.4;
+.vocab-example__grammar-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 30%, var(--border-color));
+  background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 
-.vocab-example-analysis__footer a {
-  color: var(--primary-color, #e11d48);
+.vocab-example__grammar-chip:hover,
+.vocab-example__grammar-chip:focus-visible {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+}
+
+.vocab-example__grammar-pattern {
   font-weight: 700;
+}
+
+.vocab-example__grammar-meaning {
+  color: var(--text-secondary);
+}
+
+.vocab-example__grammar-empty {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.vocab-example__grammar-more {
+  display: inline-flex;
+  gap: 0.6rem;
+  margin-left: auto;
+  font-size: 0.76rem;
+}
+
+.vocab-example__grammar-more a {
+  color: var(--primary-color);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.vocab-example__grammar-more a:hover,
+.vocab-example__grammar-more a:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
+.vocab-example__meta-error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #b42318;
+}
+
+.vocab-example__ja:focus-visible,
+.vocab-example__vi:focus-visible,
+.vocab-example__copy-btn:focus-visible,
+.vocab-example__word-action:focus-visible,
+.vocab-example__grammar-chip:focus-visible,
+.vocab-example__grammar-more a:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary-color) 60%, transparent);
+  outline-offset: 2px;
+}
+
 @media (max-width: 720px) {
-  .vocab-example-analysis__detailed-row,
-  .vocab-example-analysis__clean-body {
-    flex-direction: column;
+  .vocab-example__ja {
+    font-size: 1.14rem;
   }
 
-  .vocab-example-analysis__cards {
-    grid-template-columns: 1fr;
+  .vocab-example__picture {
+    display: none;
   }
 
-  .vocab-example-analysis__picture {
-    align-self: flex-end;
+  .vocab-example__word {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .vocab-example__word-ja {
+    font-size: 0.98rem;
+  }
+
+  .vocab-example__grammar-more {
+    margin-left: 0;
   }
 }

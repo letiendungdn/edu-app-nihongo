@@ -82,22 +82,26 @@ describe('VocabExampleLine pronunciation cards', () => {
       />,
     );
 
-    expect(screen.getByRole('link', { name: 'Ngữ pháp →' })).toHaveAttribute(
-      'href',
+    expect(
+      screen
+        .getByRole('link', {
+          name: 'N（địa điểm）へ 行きます／来ます／帰ります đi / đến / về N',
+        })
+        .getAttribute('href'),
+    ).toBe('/grammar?lesson=5&g=7647');
+    expect(screen.getByRole('link', { name: 'Bài 5 →' }).getAttribute('href')).toBe(
       '/grammar?lesson=5&g=7647',
     );
-    expect(screen.getByText('N（địa điểm）へ 行きます／来ます／帰ります')).toBeInTheDocument();
 
-    const heCard = [...document.querySelectorAll('.vocab-example-analysis__card-item')].find(
-      (item) => item.querySelector('.vocab-example-analysis__card-ja')?.textContent === 'へ',
+    const heCard = [...document.querySelectorAll('.vocab-example__word')].find(
+      (item) => item.querySelector('.vocab-example__word-ja')?.textContent === 'へ',
     );
-    expect(heCard?.querySelector('.vocab-example-analysis__card-reading')).toHaveTextContent(
+    expect(heCard?.querySelector('.vocab-example__word-reading')).toHaveTextContent(
       'he; khi là trợ từ đọc là e',
     );
-    expect(heCard?.querySelector('a.vocab-example-analysis__card-action')).toHaveAttribute(
-      'href',
-      '/grammar?lesson=5&g=7647',
-    );
+    expect(
+      heCard?.querySelector('a.vocab-example__word-action')?.getAttribute('href'),
+    ).toBe('/grammar?lesson=5&g=7647');
 
     fireEvent.click(screen.getByRole('button', { name: 'Nghe phát âm trợ từ へ: e' }));
     expect(onSpeakJa).toHaveBeenCalledWith(expect.anything(), 'え');
@@ -198,11 +202,11 @@ describe('VocabExampleLine pronunciation cards', () => {
 
     expect(screen.getByText('người')).toBeInTheDocument();
     expect(screen.getByText('Ai? Người nào?')).toBeInTheDocument();
-    const whoCard = [...container.querySelectorAll('.vocab-example-analysis__card-item')].find(
-      (item) => item.querySelector('.vocab-example-analysis__card-ja')?.textContent === '誰',
+    const whoCard = [...container.querySelectorAll('.vocab-example__word')].find(
+      (item) => item.querySelector('.vocab-example__word-ja')?.textContent === '誰',
     );
     expect(
-      whoCard?.querySelector('.vocab-example-analysis__card-reading'),
+      whoCard?.querySelector('.vocab-example__word-reading'),
     ).toHaveTextContent('だれ');
     expect(screen.queryByText('Person / people')).not.toBeInTheDocument();
   });
@@ -270,9 +274,53 @@ describe('VocabExampleLine pronunciation cards', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Nghe câu ví dụ tiếng Nhật: 私は学生です。' }),
+      screen.getByRole('button', { name: 'Nghe tiếng Nhật: 私は学生です。' }),
     );
 
     expect(onSpeakJa).toHaveBeenCalledWith(expect.anything(), 'わたしわがくせいです');
+  });
+
+  it('renders the sentence once and keeps no duplicated analysis tabs', () => {
+    const { container } = render(
+      <VocabExampleLine
+        example={{
+          ja: '私は学生です。',
+          kana: 'わたしはがくせいです。',
+          vi: 'Tôi là học sinh.',
+          en: '',
+          speak: 'わたしはがくせいです。',
+        }}
+        onSpeakJa={vi.fn()}
+        onSpeakVi={vi.fn()}
+        onSpeakBoth={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole('button', { name: 'Nghe tiếng Nhật: 私は学生です。' }),
+    ).toHaveLength(1);
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(container.querySelectorAll('.vocab-example__word').length).toBeGreaterThan(1);
+  });
+
+  it('prints the part of speech once instead of repeating it inside the gloss', () => {
+    const { container } = render(
+      <VocabExampleLine
+        example={{
+          ja: '私は学生です。',
+          kana: 'わたしはがくせいです。',
+          vi: 'Tôi là học sinh.',
+          en: '',
+          speak: 'わたしはがくせいです。',
+        }}
+        onSpeakJa={vi.fn()}
+        onSpeakVi={vi.fn()}
+        onSpeakBoth={vi.fn()}
+      />,
+    );
+
+    // Nghĩa trùng y với nhãn từ loại → chỉ in một lần (không có chip + câu lặp chữ)
+    expect(screen.getAllByText(/Trợ từ chủ đề/)).toHaveLength(1);
+    expect(container.querySelector('.vocab-example__word-pos')).toBeNull();
   });
 });

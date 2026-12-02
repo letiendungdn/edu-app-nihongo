@@ -2624,10 +2624,11 @@
   --vc-row-bg: rgba(255 255 255 / 0.04);
   --vc-row-border: rgba(255 255 255 / 0.08);
   --vc-row-active-bg: linear-gradient(135deg, rgba(150 36 52 / 0.5), rgba(46 30 40 / 0.85));
-  --vc-example-bg: linear-gradient(135deg, rgba(120 28 40 / 0.55), rgba(46 30 40 / 0.92));
-  --vc-example-border: rgba(232 64 72 / 0.45);
-  --vc-example-text: #f4ecea;
-  --vc-example-muted: rgba(244 236 234 / 0.78);
+  /* Ví dụ: nền phẳng như thẻ từ, không còn gradient hồng + 4 lớp lồng nhau */
+  --vc-example-bg: var(--surface-color);
+  --vc-example-border: var(--border-color);
+  --vc-example-text: var(--text-primary);
+  --vc-example-muted: var(--text-secondary);
   --vc-watermark: rgba(255 255 255 / 0.07);
 }
 
@@ -2635,10 +2636,10 @@
   --vc-row-bg: #ffffff;
   --vc-row-border: rgba(60 40 20 / 0.07);
   --vc-row-active-bg: linear-gradient(135deg, #fff1f1, #ffe4e4);
-  --vc-example-bg: linear-gradient(135deg, #fde4e2 0%, #fbcfcd 100%);
-  --vc-example-border: rgba(232 64 72 / 0.35);
-  --vc-example-text: #1e1b17;
-  --vc-example-muted: #5a4a48;
+  --vc-example-bg: var(--surface-color);
+  --vc-example-border: var(--border-color);
+  --vc-example-text: var(--text-primary);
+  --vc-example-muted: var(--text-secondary);
   --vc-watermark: rgba(0 0 0 / 0.05);
 }
 
@@ -3172,14 +3173,14 @@
   font-size: 0.78rem;
 }
 
-/* Ví dụ: khối riêng dưới thẻ */
+/* Ví dụ: khối riêng dưới thẻ — phẳng, cùng ngôn ngữ với thẻ từ và bảng danh sách */
 .vocab-examples {
   width: 100%;
-  padding: 0.85rem 1.1rem;
+  padding: 0.9rem 1.05rem 1rem;
   border-radius: 16px;
   background: var(--vc-example-bg);
   border: 1px solid var(--vc-example-border);
-  box-shadow: 0 8px 22px rgba(200 50 50 / 0.12);
+  box-shadow: var(--shadow-sm, 0 4px 14px rgba(0 0 0 / 0.06));
   color: var(--vc-example-text);
 }
 
@@ -3187,36 +3188,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.45rem;
+  gap: 0.6rem;
+  margin-bottom: 0.55rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .vocab-examples__head .vocab-card__examples-label {
   color: var(--vc-example-text);
 }
 
-.vocab-examples__body {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.75rem;
-}
-
-.vocab-examples__body--stack {
-  flex-direction: column;
-  align-items: stretch;
-}
-
 .vocab-examples__head-actions {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
-.vocab-examples__copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+.vocab-examples__hint {
+  font-size: 0.74rem;
+  color: var(--vc-example-muted);
 }
 
 .vocab-examples__list {
@@ -3227,78 +3217,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-}
-
-.vocab-examples__item {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-}
-
-.vocab-examples__item-main .vocab-examples__line {
-  flex: 1;
-}
-
-.vocab-examples__line {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.6rem;
-}
-
-.vocab-examples__ja,
-.vocab-examples__vi {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 4px;
-}
-
-.vocab-examples__ja {
-  font-size: 1.15rem;
-  font-weight: 600;
-  /* Chừa chỗ cho furigana (ruby) phía trên */
-  line-height: 1.85;
-}
-
-.vocab-examples__ja:hover,
-.vocab-examples__ja:focus-visible {
-  color: var(--accent, #1a6bb5);
-}
-
-.vocab-examples__ja:focus-visible,
-.vocab-examples__vi:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent, #1a6bb5) 55%, transparent);
-  outline-offset: 2px;
-}
-
-.vocab-examples__hl {
-  background: none;
-  color: #d4294a;
-  font-weight: 700;
-}
-
-.vocab-examples__vi {
-  font-size: 0.92rem;
-  opacity: 0.85;
-}
-
-.vocab-examples__vi:hover,
-.vocab-examples__vi:focus-visible {
-  opacity: 1;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .vocab-round-btn--sm {
@@ -3306,21 +3224,10 @@
   height: 2rem;
 }
 
-.vocab-examples__note {
-  margin: 0.15rem 0 0;
-  font-size: 0.78rem;
-  color: var(--vc-example-muted, var(--text-secondary));
-}
-
-.vocab-examples__picture {
-  width: 4.5rem;
-  height: 4.5rem;
-  flex-shrink: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 2px solid #fff;
-  background: #fff;
-  box-shadow: 0 4px 12px rgba(0 0 0 / 0.12);
+@media (max-width: 720px) {
+  .vocab-examples__hint {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
