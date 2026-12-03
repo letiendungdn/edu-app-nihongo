@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { CacheModule } from "@nestjs/cache-manager";
 import { CqrsModule } from "@nestjs/cqrs";
-import { redisStore } from "cache-manager-redis-yet";
+import { createKeyv } from "@keyv/redis";
 import { configuration, RedisModule } from "@app/common";
 import { PrismaModule } from "@app/prisma";
 import { MockExamsModule } from "./modules/mock-exams/mock-exams.module";
@@ -17,10 +17,8 @@ import { KafkaModule } from "./kafka/kafka.module";
     CacheModule.registerAsync({
       isGlobal: true,
       inject: [ConfigService],
-      useFactory: async (config: ConfigService) => ({
-        store: await redisStore({
-          url: config.get<string>("redis.url"),
-        }),
+      useFactory: (config: ConfigService) => ({
+        stores: [createKeyv(config.getOrThrow<string>("redis.url"))],
         ttl: 3 * 60 * 60 * 1000,
       }),
     }),

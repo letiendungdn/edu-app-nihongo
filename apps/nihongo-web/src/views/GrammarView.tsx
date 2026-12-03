@@ -46,6 +46,7 @@ import {
   unpinGrammar,
 } from '../utils/grammarSrs';
 import { exampleMatchesGrammar } from '../utils/matchGrammarsInExample';
+import { useVocabAnalysisMeta } from '../api/hooks/use-vocab';
 import SpeakerIcon from '../components/SpeakerIcon';
 import { ExampleEnglish } from '../components/VocabReading';
 import './GrammarView.css';
@@ -222,6 +223,7 @@ export default function GrammarView({
   const { data: grammarLessons = [] } = useLessons({ has: 'grammar' });
   const { data: lessonGrammar = [], isLoading: loading } = useGrammar(currentLesson);
   const { data: lessonVocab = [] } = useVocab(currentLesson);
+  const { data: analysisMeta = [] } = useVocabAnalysisMeta();
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
   const [editMode, setEditMode] = useState(Boolean(startInEditMode));
 
@@ -263,7 +265,7 @@ export default function GrammarView({
                 ]
               : [];
         for (const ex of rows) {
-          if (!ex.ja?.trim() || !exampleMatchesGrammar(ex.ja, grammar.pattern)) continue;
+          if (!ex.ja?.trim() || !exampleMatchesGrammar(ex.ja, grammar.pattern, analysisMeta)) continue;
           const key = `${vocab.id}:${ex.ja}`;
           if (seen.has(key)) continue;
           seen.add(key);

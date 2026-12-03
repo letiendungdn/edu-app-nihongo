@@ -52,6 +52,7 @@ type Props = {
   currentIndex: number;
   expectedCount: number | null;
   onSelectWord: (index: number) => void;
+  onHide?: () => void;
   /** Admin content: mở sẵn chế độ sửa */
   startInEditMode?: boolean;
 };
@@ -63,6 +64,7 @@ export default function VocabWordList({
   currentIndex,
   expectedCount,
   onSelectWord,
+  onHide,
   startInEditMode = false,
 }: Props) {
   const { isAdmin, token } = useAuth();
@@ -561,7 +563,7 @@ export default function VocabWordList({
   }
 
   return (
-    <aside className="vocab-word-list glass-panel">
+    <aside id="vocab-word-list" className="vocab-word-list glass-panel">
       <div className="vocab-word-list-head">
         <h3 className="vocab-word-list-title">
           Danh sách từ
@@ -569,6 +571,17 @@ export default function VocabWordList({
             ? ` (${filteredVocab.length}/${vocabularies.length})`
             : ` (${vocabularies.length})`}
         </h3>
+        {onHide && (
+          <button
+            type="button"
+            className="vocab-word-list-hide"
+            onClick={onHide}
+            aria-label="Ẩn danh sách từ"
+            title="Ẩn danh sách từ"
+          >
+            ‹
+          </button>
+        )}
         {isAdmin && (
           <div className="vocab-admin-toolbar">
             <button

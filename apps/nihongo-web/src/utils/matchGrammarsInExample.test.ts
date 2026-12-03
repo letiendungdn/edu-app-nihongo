@@ -42,4 +42,27 @@ describe('matchGrammarsInExample', () => {
     ]);
     expect(hits.map((h) => h.id).sort()).toEqual([1, 3]);
   });
+
+  it('không khớp mẫu ～さん xuyên qua hậu tố ちゃん hoặc mẫu danh từ với tính từ i', () => {
+    const metadata = [{ surface: 'かわいい', pos: 'tính từ i' }];
+    const hits = matchGrammarsInExample(
+      'さくらちゃんはかわいいです。',
+      [
+        { id: 1, pattern: 'N1 は N2 です', meaning: 'N1 là N2' },
+        { id: 2, pattern: '～さん', meaning: 'anh / chị' },
+      ],
+      metadata,
+    );
+
+    expect(hits).toEqual([]);
+  });
+
+  it('vẫn khớp mẫu danh từ và hậu tố さん khi cấu trúc câu phù hợp', () => {
+    const hits = matchGrammarsInExample('あの方は木村さんです。', [
+      { id: 1, pattern: 'N1 は N2 です', meaning: 'N1 là N2' },
+      { id: 2, pattern: '～さん', meaning: 'anh / chị' },
+    ]);
+
+    expect(hits.map((hit) => hit.id)).toEqual([1, 2]);
+  });
 });

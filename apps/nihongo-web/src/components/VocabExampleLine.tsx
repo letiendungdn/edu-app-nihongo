@@ -177,8 +177,13 @@ export default function VocabExampleLine({
     [searchedGrammars, grammarLessonNumberById],
   );
   const grammarHits = useMemo(
-    () => matchGrammarsInExample(example.ja, [...lessonGrammars, ...grammarLessonLinks]),
-    [example.ja, lessonGrammars, grammarLessonLinks],
+    () =>
+      matchGrammarsInExample(
+        example.ja,
+        [...lessonGrammars, ...grammarLessonLinks],
+        analysisMeta,
+      ),
+    [example.ja, lessonGrammars, grammarLessonLinks, analysisMeta],
   );
   const grammarHrefForHit = (hit?: GrammarExampleMatch) => {
     const targetLesson = hit?.lessonNumber ?? lessonNumber;

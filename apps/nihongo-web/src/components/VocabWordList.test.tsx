@@ -27,7 +27,7 @@ const word: Vocabulary = {
   meaningEnSource: 'ai',
 };
 
-function renderList() {
+function renderList(onHide = vi.fn()) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <VocabWordList
@@ -37,6 +37,7 @@ function renderList() {
         currentIndex={0}
         expectedCount={null}
         onSelectWord={() => {}}
+        onHide={onHide}
         startInEditMode
       />
     </QueryClientProvider>,
@@ -45,6 +46,15 @@ function renderList() {
 
 describe('VocabWordList (admin) — nghĩa tiếng Anh', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('gọi callback khi ẩn danh sách từ', () => {
+    const onHide = vi.fn();
+    renderList(onHide);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ẩn danh sách từ' }));
+
+    expect(onHide).toHaveBeenCalledOnce();
+  });
 
   it('sửa ô nghĩa tiếng Anh thì gửi meaningEn khi lưu', async () => {
     renderList();

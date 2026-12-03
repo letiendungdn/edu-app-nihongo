@@ -8,6 +8,10 @@ import {
   flashcardStrokeText,
   parseOptionalBracketSegments,
   hasOptionalBracketParts,
+  findStrokePlaceholder,
+  getStrokePlaceholderIndex,
+  uniqueKanji,
+  flashcardPhraseStrokeText,
 } from './japanese';
 
 describe('getStrokeText', () => {
@@ -37,6 +41,14 @@ describe('getStrokeText', () => {
   });
 });
 
+describe('stroke placeholders', () => {
+  it('recognizes fullwidth hyphen placeholders and finds their stroke position', () => {
+    expect(findStrokePlaceholder('－歳')).toBe('－');
+    expect(getStrokePlaceholderIndex('－歳')).toBe(0);
+    expect(getStrokePlaceholderIndex('社員～')).toBe(2);
+  });
+});
+
 describe('flashcardStrokeText', () => {
   it('keeps kana that is part of a mixed kanji spelling', () => {
     expect(flashcardStrokeText('此れ', 'これ')).toBe('此れ');
@@ -50,12 +62,24 @@ describe('flashcardStrokeText', () => {
   });
 
   it('keeps the full reading for optional-bracket phrases', () => {
+    const strokeText = flashcardStrokeText(
+      '［どうぞ］よろしく［お願いします］。',
+      '［どうぞ］よろしく［おねがいします］。',
+    );
+    expect(strokeText).toBe('どうぞよろしくおねがいします');
+    expect(uniqueKanji('［どうぞ］よろしく［お願いします］。')).toBe('願');
+    expect(uniqueKanji('よろしく')).toBe('');
+    expect(uniqueKanji('失礼ですが')).toBe('失礼');
+  });
+
+  it('keeps the full written phrase with kanji in its original position', () => {
     expect(
-      flashcardStrokeText(
+      flashcardPhraseStrokeText(
         '［どうぞ］よろしく［お願いします］。',
         '［どうぞ］よろしく［おねがいします］。',
       ),
-    ).toBe('どうぞよろしくおねがいします');
+    ).toBe('どうぞよろしくお願いします');
+    expect(flashcardPhraseStrokeText('よろしく', 'よろしく')).toBe('よろしく');
   });
 });
 

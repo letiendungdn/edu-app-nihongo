@@ -144,6 +144,18 @@ export function getStrokeText(text: string): string {
     .join('');
 }
 
+const STROKE_PLACEHOLDER_RE = /[～〜~－]/;
+
+export function findStrokePlaceholder(text: string | null | undefined): string {
+  return text?.match(STROKE_PLACEHOLDER_RE)?.[0] ?? '';
+}
+
+export function getStrokePlaceholderIndex(text: string | null | undefined): number {
+  if (!text) return 0;
+  const index = text.search(STROKE_PLACEHOLDER_RE);
+  return index < 0 ? 0 : [...getStrokeText(text.slice(0, index))].length;
+}
+
 /** Kanji và kana khác nhau (vd. 私 vs わたし) → cần vẽ cả hai */
 export function shouldShowKanaStroke(
   kanji: string | null | undefined,
@@ -176,6 +188,15 @@ export function flashcardStrokeText(
     .join('');
   if (uniqueKanji(writtenText)) return getStrokeText(writtenText);
   return getStrokeText(kana);
+}
+
+/** Chữ cần vẽ cho cụm dài: giữ nguyên cách viết đầy đủ nếu có kanji. */
+export function flashcardPhraseStrokeText(
+  kanji: string | null | undefined,
+  kana: string,
+): string {
+  const writtenText = getStrokeText(kanji ?? '');
+  return uniqueKanji(writtenText) ? writtenText : getStrokeText(kana);
 }
 
 export type FlashcardStrokeRow = { label?: string; text: string };

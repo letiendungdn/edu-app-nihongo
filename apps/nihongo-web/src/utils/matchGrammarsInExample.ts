@@ -9,6 +9,11 @@ export type GrammarExampleMatch = GrammarMatchInput & {
   skeleton: string;
 };
 
+export type GrammarAnalysisToken = {
+  surface: string;
+  pos: string;
+};
+
 /**
  * Rút khung chữ Nhật từ mẫu (bỏ N1/N2/S/～), bung dạng （では） thành vài biến thể.
  * Ví dụ: "N1 は N2 です" → ["はです"]; "じゃ（では）ありません" → ["じゃありません","ではあります"…]
@@ -67,21 +72,59 @@ export function skeletonInSentence(skeleton: string, ja: string): boolean {
   return true;
 }
 
+function isNounCopulaPattern(pattern: string): boolean {
+  const compact = pattern.replace(/[\s　]/g, '');
+  return /^N\d*はN\d*です$/i.test(compact);
+}
+
+function hasIAdjectivePredicate(ja: string, metadata: GrammarAnalysisToken[]): boolean {
+  const hay = ja.replace(/[\s　]/g, '');
+  const desuIndex = hay.indexOf('です');
+  if (desuIndex < 0) return false;
+  const topicIndex = hay.lastIndexOf('は', desuIndex);
+  if (topicIndex < 0) return false;
+  const predicate = hay.slice(topicIndex + 1, desuIndex);
+  return metadata.some((token) => {
+    const pos = token.pos.toLocaleLowerCase();
+    const isIAdjective =
+      pos.includes('tính từ i') || pos.includes('i-adjective') || pos.includes('い形容詞');
+    return isIAdjective && predicate.endsWith(token.surface);
+  });
+}
+
+function grammarMatchesExample(
+  ja: string,
+  pattern: string,
+  metadata: GrammarAnalysisToken[],
+): string | undefined {
+  const hay = ja.replace(/[\s　]/g, '');
+  const compactPattern = pattern.replace(/[\s　]/g, '');
+  const suffix = compactPattern.match(/^[～〜~](.+)$/)?.[1];
+  if (suffix) return hay.includes(suffix) ? suffix : undefined;
+
+  if (isNounCopulaPattern(pattern) && hasIAdjectivePredicate(ja, metadata)) return undefined;
+  return patternSkeletons(pattern).find((skeleton) => skeletonInSentence(skeleton, ja));
+}
+
 /** Câu ví dụ có dùng mẫu ngữ pháp này không. */
-export function exampleMatchesGrammar(ja: string, pattern: string): boolean {
-  return patternSkeletons(pattern).some((sk) => skeletonInSentence(sk, ja));
+export function exampleMatchesGrammar(
+  ja: string,
+  pattern: string,
+  metadata: GrammarAnalysisToken[] = [],
+): boolean {
+  return Boolean(grammarMatchesExample(ja, pattern, metadata));
 }
 
 /** Các mẫu ngữ pháp của bài khớp câu ví dụ — mẫu dài / cụ thể hơn đứng trước. */
 export function matchGrammarsInExample(
   ja: string,
   grammars: GrammarMatchInput[],
+  metadata: GrammarAnalysisToken[] = [],
 ): GrammarExampleMatch[] {
   if (!ja.trim() || !grammars.length) return [];
   const hits: GrammarExampleMatch[] = [];
   for (const g of grammars) {
-    const skeletons = patternSkeletons(g.pattern);
-    const hit = skeletons.find((sk) => skeletonInSentence(sk, ja));
+    const hit = grammarMatchesExample(ja, g.pattern, metadata);
     if (!hit) continue;
     hits.push({ ...g, skeleton: hit });
   }

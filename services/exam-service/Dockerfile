@@ -21,8 +21,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app/services
 ENV NODE_ENV=production
+ENV NODE_PATH=/app/node_modules
 COPY --from=builder /app/services/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/node_modules /app/node_modules
+COPY --from=builder /app/services/node_modules ./node_modules
 COPY --from=builder /app/packages ./packages
 RUN rm -rf node_modules/@prisma/client \
     && mkdir -p node_modules/@prisma \

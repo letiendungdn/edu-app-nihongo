@@ -119,6 +119,36 @@
   margin: 0;
 }
 
+.vocab-word-list-hide,
+.vocab-word-list-show {
+  border: 1px solid var(--border-color);
+  background: var(--surface-elevated, var(--surface-color));
+  color: var(--text-primary);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.vocab-word-list-hide {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.vocab-word-list-show {
+  align-self: flex-start;
+  padding: 0.35rem 0.7rem;
+}
+
+.vocab-word-list-hide:hover,
+.vocab-word-list-show:hover {
+  border-color: var(--accent-color);
+}
+
 .vocab-admin-toolbar {
   display: flex;
   align-items: center;
@@ -2435,6 +2465,10 @@
   min-width: 0;
 }
 
+.vocab-view--study .vocab-body-layout--list-hidden > .vocab-main-layout {
+  margin-left: 0;
+}
+
 /* Mặt sau: bớt khoảng trống trên (chỉ chừa chỗ cho nút nghe ở góc) */
 .vocab-view--study .flashcard-back {
   padding-top: 2.5rem;
@@ -3513,6 +3547,28 @@
   font-size: 0.72rem;
 }
 
+@container vocab-header (min-width: 1280px) {
+  .vocab-view--study .vocab-header__tools {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+  }
+
+  .vocab-view--study .vocab-topbar__links {
+    flex: 1 1 39rem;
+    width: auto;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+
+  .vocab-view--study .vocab-lesson-row {
+    flex: 1 1 39rem;
+    width: auto;
+    grid-template-columns: max-content minmax(8.5rem, 9.5rem) minmax(8.5rem, 1fr) max-content max-content max-content;
+  }
+}
+
 @container vocab-header (max-width: 760px) {
   .vocab-view--study .vocab-topbar__links {
     flex-wrap: wrap;
@@ -3597,25 +3653,26 @@
 
 .vocab-card__stroke-sequence {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
+  gap: 0.1rem;
+  row-gap: 0;
   width: 100%;
 }
 
 .vocab-card__stroke-sequence .stroke-order-wrapper {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
-  width: auto;
+  width: max-content;
+  max-width: 100%;
 }
 
 .vocab-card__stroke-placeholder {
   flex: 0 0 auto;
-  color: var(--text-secondary);
-  font-family: var(--font-jp);
-  font-size: clamp(1.75rem, 3vw, 2.4rem);
-  font-weight: 600;
-  line-height: 1;
+  width: clamp(1.75rem, 3vw, 2.4rem);
+  height: clamp(1.75rem, 3vw, 2.4rem);
+  overflow: visible;
 }
 
 /* Nhiều chữ: sát nhau hơn (ô KanjiVG đã có lề trong) */
@@ -3709,7 +3766,7 @@
 
 .vocab-view--study .vocab-card__hero {
   display: grid;
-  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) auto;
   align-items: center;
   gap: 1.1rem;
   width: 100%;
@@ -3724,6 +3781,11 @@
 .vocab-view--study .vocab-card__strokes--hero .stroke-order-wrapper {
   width: 100%;
   min-width: 0;
+}
+
+.vocab-view--study .vocab-card__strokes--hero .vocab-card__stroke-sequence .stroke-order-wrapper {
+  width: max-content;
+  max-width: 100%;
 }
 
 .vocab-card__word {
@@ -3885,7 +3947,9 @@
   grid-column: 1 / -1;
   grid-row: 2;
   align-items: center;
-  width: 100%;
+  justify-self: center;
+  width: fit-content;
+  max-width: 100%;
   margin-top: 0.4rem;
   padding-top: 0.75rem;
   border-top: 1px dashed var(--border-color);
@@ -3897,7 +3961,8 @@
   align-items: center;
   justify-content: center;
   gap: 1.25rem 2rem;
-  width: min(100%, 56rem);
+  width: fit-content;
+  max-width: 100%;
 }
 
 .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group {
@@ -3908,28 +3973,38 @@
 }
 
 .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kanji {
-  flex: 0 0 7rem;
+  flex: 0 1 auto;
 }
 
 .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kana {
-  flex: 1 1 35rem;
+  flex: 0 1 auto;
+  max-width: 35rem;
+}
+
+.vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--sequence {
+  flex: 0 1 auto;
   max-width: 35rem;
 }
 
 .vocab-view--study .vocab-card--phrase .vocab-card__stroke-caption {
+  width: 100%;
   margin-bottom: 0.35rem;
   color: var(--text-secondary);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-align: center;
 }
 
 .vocab-view--study .vocab-card--phrase .stroke-order-wrapper {
-  width: min(100%, 35rem);
+  width: max-content;
+  max-width: 100%;
 }
 
 .vocab-view--study .vocab-card--phrase .vocab-card__stroke-sequence .stroke-order-wrapper {
-  width: auto;
+  width: max-content;
+  max-width: 100%;
 }
 
 @media (max-width: 640px) {
@@ -3965,8 +4040,8 @@
   }
 
   .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kanji,
-  .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kana {
-    flex: 0 0 auto;
-    width: 100%;
+  .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kana,
+  .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--sequence {
+    flex: 0 1 auto;
   }
 }
