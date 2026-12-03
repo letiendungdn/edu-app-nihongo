@@ -92,13 +92,18 @@ jobs:
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
           cache-from: type=gha,scope=scan-${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=scan-${{ matrix.name }}
+      # Dùng GHCR thay GCR (có thể trả 429), cache DB cho cả hai mức quét trong cùng job.
       # Quét file tar (không mount docker.sock vào container Trivy). Chỉ chặn CVE đã có bản vá (--ignore-unfixed).
       - name: Trivy image scan (${{ matrix.name }})
         run: |
-          docker run --rm -v "${{ runner.temp }}:/scan" -v "$PWD/.trivyignore.yaml:/.trivyignore.yaml:ro" \
+          docker run --rm -v "${{ runner.temp }}:/scan" -v "${{ runner.temp }}/trivy-cache:/root/.cache/trivy" \
+            -v "$PWD/.trivyignore.yaml:/.trivyignore.yaml:ro" \
             aquasec/trivy:0.69.3 image --input /scan/image.tar --ignorefile /.trivyignore.yaml \
+            --db-repository ghcr.io/aquasecurity/trivy-db:2 \
             --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress
-          docker run --rm -v "${{ runner.temp }}:/scan" aquasec/trivy:0.69.3 image --input /scan/image.tar \
+          docker run --rm -v "${{ runner.temp }}:/scan" -v "${{ runner.temp }}/trivy-cache:/root/.cache/trivy" \
+            aquasec/trivy:0.69.3 image --input /scan/image.tar \
+            --db-repository ghcr.io/aquasecurity/trivy-db:2 \
             --severity HIGH --ignore-unfixed --exit-code 0 --no-progress --quiet
 
   backend:
