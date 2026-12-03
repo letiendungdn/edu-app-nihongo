@@ -29,7 +29,7 @@ ENV NEXT_PUBLIC_MAPBOX_TOKEN=$NEXT_PUBLIC_MAPBOX_TOKEN
 RUN npm run build
 
 FROM node:22-alpine AS runner
-RUN apk add --no-cache libc6-compat ffmpeg
+RUN apk add --no-cache libc6-compat 'ffmpeg>=8.1.4-r0'
 # Bảo mật: không cần npm lúc chạy (server.js chạy bằng node); npm đi kèm image gốc mang theo lỗ hổng.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
@@ -40,6 +40,8 @@ ENV API_URL=http://api-gateway:3000
 COPY --from=builder /app/apps/nihongo-web/.next/standalone ./
 COPY --from=builder /app/apps/nihongo-web/.next/static ./apps/nihongo-web/.next/static
 COPY --from=builder /app/apps/nihongo-web/public ./apps/nihongo-web/public
+# esbuild is only used by build-time tooling; don't ship its Go binary in the runtime image.
+RUN rm -rf /app/node_modules/esbuild /app/node_modules/@esbuild
 # Bảo mật: chạy bằng user `node` (uid 1000), không phải root (Trivy DS-0002).
 # Chỉ hai chỗ app cần ghi lúc chạy: cache của Next.js và cache HLS của video Mori (volume mori_hls_cache).
 RUN mkdir -p /app/apps/nihongo-web/.next/cache /tmp/mori-hls \
