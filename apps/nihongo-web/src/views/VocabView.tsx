@@ -17,13 +17,10 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import StrokeOrder from '../components/StrokeOrder';
 import {
   parseReadingVariants,
-  flashcardTextTier,
   flashcardStrokeText,
-  flashcardPhraseStrokeText,
   findStrokePlaceholder,
   getStrokePlaceholderIndex,
   getStrokeText,
-  hasOptionalBracketParts,
 } from '../utils/japanese';
 import FlashcardJapaneseText from '../components/FlashcardJapaneseText';
 import KanjiStructureButton from '../components/KanjiStructureButton';
@@ -253,16 +250,11 @@ export default function VocabView({
 
   const currentVocab = lessonVocab[currentIndex];
   const patternExamples = currentVocab ? getVocabExamples(currentVocab) : [];
-  // Vẽ đủ cách viết chính (kể cả kana xen trong kanji), không vẽ chú thích tùy chọn.
+  // Giữ cả kana trong cách viết có kanji; nếu chỉ có kana thì dùng cách đọc.
   const strokeText = currentVocab
     ? flashcardStrokeText(currentVocab.kanji, currentVocab.kana)
     : '';
   const strokeChars = [...strokeText];
-  const phraseKanaText = currentVocab ? getStrokeText(currentVocab.kana) : '';
-  const phraseKanaChars = [...phraseKanaText];
-  const phraseStrokeText = currentVocab
-    ? flashcardPhraseStrokeText(currentVocab.kanji, currentVocab.kana)
-    : '';
   const kanjiPlaceholder = findStrokePlaceholder(currentVocab?.kanji);
   const kanaPlaceholder = findStrokePlaceholder(currentVocab?.kana);
   const meaningPlaceholder = findStrokePlaceholder(currentVocab?.meaning);
@@ -280,29 +272,7 @@ export default function VocabView({
     currentVocab != null &&
     parseReadingVariants(currentVocab.kana, currentVocab.romaji).length > 1;
 
-  const frontTextTier =
-    currentVocab != null
-      ? flashcardTextTier(currentVocab.kanji, currentVocab.kana)
-      : 'sm';
-  const hasOptionalBrackets =
-    currentVocab != null &&
-    (hasOptionalBracketParts(currentVocab.kanji) ||
-      hasOptionalBracketParts(currentVocab.kana) ||
-      hasOptionalBracketParts(currentVocab.romaji));
-  const isLongPhrase = Math.max(strokeChars.length, phraseKanaChars.length) > 6;
-  const phraseStrokePlaceholder = strokePlaceholder;
-  const phraseStrokePlaceholderIndex =
-    meaningPlaceholder && !kanjiPlaceholder && !kanaPlaceholder
-      ? phraseStrokeText.length
-      : getStrokePlaceholderIndex(strokePlaceholderSource);
-  const isLongWord = frontTextTier === 'lg' || frontTextTier === 'xl' || hasOptionalBrackets;
-  // Hero: ô nét viết là tâm thẻ — vẽ to hơn bố cục 3 cột cũ.
-  const strokeSize = isLongPhrase
-    ? Math.max(56, Math.min(80, Math.floor(1040 / Math.max([...phraseStrokeText].length, 1))))
-    : Math.max(
-        24,
-        Math.min(strokePlaceholder ? 96 : 104, Math.floor(240 / Math.max(strokeChars.length, 1))),
-      );
+  const strokeSize = strokePlaceholder ? 96 : 104;
 
   useEffect(() => {
     if (!currentVocab || vocabLoggedRef.current) return;
@@ -666,7 +636,7 @@ export default function VocabView({
             <div
               className={`flashcard${hasMultipleReadings ? ' flashcard--multi-reading' : ''}`}
             >
-              <div className={`flashcard-face flashcard-front vocab-card vocab-card--hero${isLongWord ? ' vocab-card--long' : ''}${isLongPhrase ? ' vocab-card--phrase' : ''}`}>
+              <div className="flashcard-face flashcard-front vocab-card vocab-card--hero">
                 <span className="vocab-card__watermark" aria-hidden="true">
                   {String(currentIndex + 1).padStart(2, '0')}
                 </span>
@@ -676,32 +646,14 @@ export default function VocabView({
                       className="vocab-card__strokes vocab-card__strokes--hero"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {isLongPhrase ? (
-                        <div className="vocab-card__phrase-strokes">
-                          <div className="vocab-card__phrase-stroke-group vocab-card__phrase-stroke-group--sequence">
-                            <span className="vocab-card__stroke-caption">
-                              Cách viết · <span className="japanese-text">{phraseStrokeText}</span>
-                            </span>
-                            <VocabStrokeSequence
-                              key={`phrase-${currentVocab.id}`}
-                              text={phraseStrokeText}
-                              placeholder={phraseStrokePlaceholder}
-                              placeholderIndex={phraseStrokePlaceholderIndex}
-                              width={strokeSize}
-                              onCharClick={handleStrokeCharClick}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <VocabStrokeSequence
-                          key={`front-${currentVocab.id}`}
-                          text={strokeText}
-                          placeholder={strokePlaceholder}
-                          placeholderIndex={strokePlaceholderIndex}
-                          width={strokeSize}
-                          onCharClick={handleStrokeCharClick}
-                        />
-                      )}
+                      <VocabStrokeSequence
+                        key={`front-${currentVocab.id}`}
+                        text={strokeText}
+                        placeholder={strokePlaceholder}
+                        placeholderIndex={strokePlaceholderIndex}
+                        width={strokeSize}
+                        onCharClick={handleStrokeCharClick}
+                      />
                       <span className="sr-only">Nhấp vào chữ để tập viết</span>
                     </div>
                     <div className="vocab-card__word">

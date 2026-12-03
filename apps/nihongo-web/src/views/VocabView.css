@@ -3643,7 +3643,7 @@
   max-width: 100%;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0;
+  gap: 0.25rem;
 }
 
 .vocab-card__strokes .stroke-order-container > div {
@@ -3684,64 +3684,6 @@
   column-gap: 1.5rem;
 }
 
-/* Từ/cụm dài: KANJI và KANA mỗi thứ một hàng, ô nét viết xuống dưới, bỏ dòng tiêu đề
-   (đã có đủ ở các hàng dưới) — tránh chữ ngắt dòng lung tung và đè lên nét viết */
-.vocab-view--study .vocab-card--long .vocab-card__title {
-  display: none;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__top {
-  justify-content: flex-end;
-  margin-bottom: -2.25rem;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__cols {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.85rem;
-  max-width: none;
-  margin: 0;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__cols .flashcard-text-col,
-.vocab-view--study .vocab-card--long .vocab-card__cols .flashcard-text-col--kana {
-  width: 100%;
-  align-items: flex-start;
-  text-align: left;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__cols .flashcard-text-col--kana {
-  padding-top: 0.75rem !important;
-  border-top: 1px dashed var(--border-color) !important;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__cols .vocab-kanji,
-.vocab-view--study .vocab-card--long .vocab-card__cols .vocab-kana {
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-  line-height: 1.45;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__col-actions {
-  align-self: flex-end;
-  margin-top: 0.25rem;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__strokes {
-  order: 3;
-  align-self: center;
-  max-width: none;
-  padding-top: 0.5rem;
-  border-top: 1px dashed var(--border-color);
-  width: 100%;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__headline {
-  font-size: clamp(1.05rem, 1.9vw, 1.3rem);
-}
-
 /* Ô nét viết to hơn: cho cột giữa đủ rộng, không giới hạn 17rem */
 .vocab-card__strokes {
   max-width: none;
@@ -3775,7 +3717,7 @@
 
 .vocab-view--study .vocab-card__strokes--hero {
   width: auto;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .vocab-view--study .vocab-card__strokes--hero .stroke-order-wrapper {
@@ -3866,18 +3808,6 @@
   margin: 0;
 }
 
-.vocab-view--study .vocab-card--long .vocab-card__strokes {
-  order: initial;
-  align-self: center;
-  width: auto;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.vocab-view--study .vocab-card--long .vocab-card__headline {
-  font-size: clamp(0.9rem, 1.5vw, 1.05rem);
-}
-
 @media (max-width: 640px) {
   .vocab-view--study .vocab-card__hero {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -3903,145 +3833,323 @@
   }
 }
 
-.vocab-view--study .vocab-card--phrase .vocab-card__hero {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 1rem 1.25rem;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__watermark {
-  display: none;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__word {
-  grid-column: 1;
-  grid-row: 1;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 1.25rem;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__spelling {
-  font-size: clamp(0.9rem, 1.15vw, 1.05rem);
-  line-height: 1.5;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__spelling span {
-  display: block;
-  margin-left: 0;
-  font-size: 0.8em;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__reading {
-  font-size: clamp(1.2rem, 2vw, 1.65rem);
-  letter-spacing: 0;
-  line-height: 1.4;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__hero-actions {
-  grid-column: 2;
-  grid-row: 1;
-  margin-right: 0;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__strokes--hero {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  align-items: center;
-  justify-self: center;
-  width: fit-content;
-  max-width: 100%;
-  margin-top: 0.4rem;
-  padding-top: 0.75rem;
-  border-top: 1px dashed var(--border-color);
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__phrase-strokes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 1.25rem 2rem;
-  width: fit-content;
-  max-width: 100%;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kanji {
-  flex: 0 1 auto;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kana {
-  flex: 0 1 auto;
-  max-width: 35rem;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--sequence {
-  flex: 0 1 auto;
-  max-width: 35rem;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__stroke-caption {
-  width: 100%;
-  margin-bottom: 0.35rem;
-  color: var(--text-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.35;
-  text-align: center;
-}
-
-.vocab-view--study .vocab-card--phrase .stroke-order-wrapper {
-  width: max-content;
-  max-width: 100%;
-}
-
-.vocab-view--study .vocab-card--phrase .vocab-card__stroke-sequence .stroke-order-wrapper {
-  width: max-content;
-  max-width: 100%;
-}
-
-@media (max-width: 640px) {
-  .vocab-view--study .vocab-card--phrase .vocab-card__hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.9rem;
-  }
-
-  .vocab-view--study .vocab-card--phrase .vocab-card__word {
-    grid-column: 1;
-    grid-row: 1;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-
-  .vocab-view--study .vocab-card--phrase .vocab-card__hero-actions {
-    grid-column: 1;
-    grid-row: 2;
-    flex-direction: row;
-    justify-content: center;
-    margin-top: 0;
-  }
-
-  .vocab-view--study .vocab-card--phrase .vocab-card__strokes--hero {
-    grid-column: 1;
-    grid-row: 3;
-    margin-top: 0;
-  }
-
-  .vocab-view--study .vocab-card--phrase .vocab-card__phrase-strokes {
-    flex-direction: column;
+/* Responsive study layout: keep the header, flashcard and word list usable on small screens. */
+@media (max-width: 860px) {
+  .vocab-view--study {
     gap: 0.75rem;
   }
 
-  .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kanji,
-  .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--kana,
-  .vocab-view--study .vocab-card--phrase .vocab-card__phrase-stroke-group--sequence {
-    flex: 0 1 auto;
+  .vocab-view--study.vocab-view {
+    padding-inline: 0.75rem;
+  }
+
+  .vocab-view--study .vocab-body-layout {
+    gap: 0.75rem;
+  }
+
+  .vocab-view--study .vocab-main-layout {
+    gap: 0.65rem;
+  }
+
+  .vocab-view--study .vocab-header--compact {
+    width: 100%;
+  }
+
+  .vocab-view--study .vocab-topbar__links {
+    justify-content: flex-start;
+  }
+
+  .vocab-view--study .flashcard-container {
+    max-width: 100%;
+  }
+
+  .vocab-view--study .vocab-word-list {
+    max-height: 38vh;
+  }
+}
+
+@media (max-width: 640px) {
+  .vocab-view--study.vocab-view {
+    padding-inline: 0.5rem;
+  }
+
+  .vocab-view--study .vocab-topbar__title {
+    font-size: 1.25rem;
+  }
+
+  .vocab-view--study .vocab-topbar__links {
+    width: 100%;
+  }
+
+  .vocab-view--study .vocab-chip {
+    min-height: 2rem;
+  }
+
+  .vocab-view--study .vocab-header__tools,
+  .vocab-view--study .vocab-lesson-row {
+    width: 100%;
+  }
+
+  .vocab-view--study .vocab-search__form {
+    width: 100%;
+  }
+
+  .vocab-view--study .vocab-search__input {
+    min-width: 0;
+  }
+
+  .vocab-view--study .vocab-card__hero-actions {
+    margin-right: 0;
+  }
+
+  .vocab-view--study .flashcard-face {
+    padding: 1rem 0.85rem 1.1rem;
+  }
+
+  .vocab-view--study .flashcard {
+    min-height: 0;
+  }
+
+  .vocab-view--study .vocab-card__strokes--hero {
+    max-width: 100%;
+  }
+
+  .vocab-view--study .vocab-card__word {
+    align-items: start;
+  }
+
+  .vocab-view--study .vocab-card__reading {
+    font-size: clamp(1.65rem, 9vw, 2.2rem);
+  }
+
+  .vocab-view--study .vocab-card__headline {
+    flex-wrap: wrap;
+  }
+
+  .vocab-view--study .vocab-examples {
+    padding-inline: 0.75rem;
+  }
+
+  .vocab-view--study .vocab-examples__head {
+    gap: 0.35rem;
+  }
+
+  .vocab-view--study .vocab-examples__head-actions {
+    flex-shrink: 0;
+  }
+
+  .vocab-view--study .vocab-word-list {
+    max-height: 32vh;
+  }
+}
+
+@media (max-width: 420px) {
+  .vocab-view--study .vocab-topbar__links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vocab-view--study .vocab-chip {
+    width: 100%;
+    justify-content: center;
+    font-size: 0.66rem;
+  }
+
+  .vocab-view--study .vocab-lesson-row .lesson-selector {
+    min-width: 0;
+  }
+
+  .vocab-view--study .vocab-lesson-row .select-input {
+    width: 8.5rem;
+  }
+
+  .vocab-view--study .vocab-search__submit {
+    padding-inline: 0.55rem !important;
+  }
+
+  .vocab-view--study .vocab-card__hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vocab-view--study .vocab-card__strokes--hero {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .vocab-view--study .vocab-card__hero-actions {
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: row;
+    justify-self: center;
+  }
+
+  .vocab-view--study .vocab-card__word {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .vocab-view--study .vocab-card__reading {
+    text-align: center;
+  }
+
+  .vocab-view--study .vocab-card__meta,
+  .vocab-view--study .vocab-card__headline {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vocab-view--study .vocab-card__headline {
+    text-align: center;
+  }
+
+  .vocab-view--study .vocab-card__tags,
+  .vocab-view--study .also-in-books {
+    justify-content: center;
+  }
+
+  .vocab-view--study .vocab-playbar__controls {
+    width: 100%;
+  }
+
+  .vocab-view--study .vocab-playbar__controls .btn {
+    flex: 1 1 0;
+  }
+}
+
+@media (min-width: 861px) {
+  .vocab-view--study .vocab-card__tags {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    justify-content: flex-start;
+    align-items: start;
+    gap: 0.15rem 0.5rem;
+  }
+
+  .vocab-view--study .vocab-card__tags .vocab-extra {
+    display: contents;
+  }
+
+  .vocab-view--study .vocab-card__tags .vocab-card__type-tag {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .vocab-view--study .vocab-card__tags .vocab-extra__hanviet {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    white-space: nowrap;
+  }
+
+  .vocab-view--study .vocab-card__tags .vocab-extra__en {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+    align-items: center;
+  }
+
+  .vocab-view--study .vocab-card__hero {
+    grid-template-columns: minmax(21rem, 21rem) minmax(0, 1fr) auto;
+  }
+
+  .vocab-view--study .vocab-card__headline {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+  }
+
+  .vocab-view--study .vocab-card__headline .vocab-card__sep {
+    display: none;
+  }
+
+  .vocab-view--study .vocab-card__strokes--hero {
+    max-width: 21rem;
+  }
+
+  .vocab-view--study .vocab-card__stroke-sequence {
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: 100%;
+  }
+
+}
+
+@media (min-width: 1100px) {
+  .vocab-view--study .vocab-card__hero {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  }
+
+  .vocab-view--study .vocab-card__strokes--hero {
+    max-width: none;
+  }
+
+  .vocab-view--study .vocab-card__word {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem;
+  }
+
+  .vocab-view--study .vocab-card__word-forms {
+    display: contents;
+  }
+
+  .vocab-view--study .vocab-card__spelling {
+    grid-column: 1;
+  }
+
+  .vocab-view--study .vocab-card__reading {
+    grid-column: 1;
+    margin: 0;
+    font-size: clamp(1.25rem, 1.75vw, 1.8rem);
+    line-height: 1.25;
+  }
+
+  .vocab-view--study .vocab-card__word:not(:has(.vocab-card__spelling)) .vocab-card__reading {
+    grid-column: 1;
+  }
+
+  .vocab-view--study .vocab-card__meta {
+    display: flex;
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .vocab-view--study .vocab-card__headline {
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+
+  .vocab-view--study .vocab-card__tags {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vocab-view--study .vocab-card__tags .vocab-extra__en {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-self: stretch;
+    gap: 0.2rem;
+  }
+
+  .vocab-view--study .vocab-card__tags .speak-en {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 0.86em;
+    line-height: 1.25;
+  }
+
+  .vocab-view--study .vocab-card__tags .speak-en__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .vocab-view--study .vocab-card__hero-actions {
+    margin-right: 0;
   }
 }

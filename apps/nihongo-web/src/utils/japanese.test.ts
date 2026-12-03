@@ -50,23 +50,23 @@ describe('stroke placeholders', () => {
 });
 
 describe('flashcardStrokeText', () => {
-  it('keeps kana that is part of a mixed kanji spelling', () => {
+  it('keeps kana that is part of mixed kanji spellings', () => {
     expect(flashcardStrokeText('此れ', 'これ')).toBe('此れ');
+    expect(flashcardStrokeText('食べます［朝食を～］', 'たべます')).toBe('食べます');
   });
 
   it('excludes optional notes and falls back to kana when the spelling has no kanji', () => {
-    expect(flashcardStrokeText('食べます［朝食を～］', 'たべます')).toBe('食べます');
     expect(flashcardStrokeText('あいます［事故に～］', 'あいます')).toBe('あいます');
     expect(flashcardStrokeText(null, 'テレビです')).toBe('テレビです');
     expect(flashcardStrokeText(null, 'こちらは～さんです。')).toBe('こちらはさんです');
   });
 
-  it('keeps the full reading for optional-bracket phrases', () => {
+  it('keeps the complete phrase when kana preserves optional-bracket notation', () => {
     const strokeText = flashcardStrokeText(
       '［どうぞ］よろしく［お願いします］。',
       '［どうぞ］よろしく［おねがいします］。',
     );
-    expect(strokeText).toBe('どうぞよろしくおねがいします');
+    expect(strokeText).toBe('どうぞよろしくお願いします');
     expect(uniqueKanji('［どうぞ］よろしく［お願いします］。')).toBe('願');
     expect(uniqueKanji('よろしく')).toBe('');
     expect(uniqueKanji('失礼ですが')).toBe('失礼');
