@@ -52,8 +52,8 @@ export default function JapanMapView() {
 
     let map: MapboxMap;
 
-    import('mapbox-gl').then((mapboxgl) => {
-      (mapboxgl as typeof mapboxgl & { accessToken: string }).accessToken = MAPBOX_TOKEN;
+    import('mapbox-gl').then(({ default: mapboxgl }) => {
+      mapboxgl.accessToken = MAPBOX_TOKEN;
 
       map = new mapboxgl.Map({
         container: mapContainerRef.current!,
