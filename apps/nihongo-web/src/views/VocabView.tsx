@@ -298,7 +298,7 @@ export default function VocabView({
   const isLongWord = frontTextTier === 'lg' || frontTextTier === 'xl' || hasOptionalBrackets;
   // Hero: ô nét viết là tâm thẻ — vẽ to hơn bố cục 3 cột cũ.
   const strokeSize = isLongPhrase
-    ? Math.max(28, Math.min(40, Math.floor(560 / Math.max([...phraseStrokeText].length, 1))))
+    ? Math.max(56, Math.min(80, Math.floor(1040 / Math.max([...phraseStrokeText].length, 1))))
     : Math.max(
         24,
         Math.min(strokePlaceholder ? 96 : 104, Math.floor(240 / Math.max(strokeChars.length, 1))),
