@@ -52,6 +52,40 @@ function hasKanji(text: string): boolean {
   return /[一-龯]/.test(text);
 }
 
+function readingFromFurigana(
+  raw: string | null,
+  surface: string
+): string | null {
+  if (!raw) return null;
+
+  try {
+    const segments: unknown = JSON.parse(raw);
+    if (!Array.isArray(segments)) return null;
+
+    let matchedSurface = "";
+    let reading = "";
+    for (const segment of segments) {
+      if (
+        !Array.isArray(segment) ||
+        segment.length !== 2 ||
+        typeof segment[0] !== "string" ||
+        typeof segment[1] !== "string"
+      ) {
+        return null;
+      }
+
+      matchedSurface += segment[0];
+      reading += segment[1];
+      if (matchedSurface === surface) return normalizeKana(reading) || null;
+      if (!surface.startsWith(matchedSurface)) return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
 @Injectable()
 export class KanaRomajiService implements OnModuleInit {
   private readonly logger = new Logger(KanaRomajiService.name);
@@ -463,6 +497,33 @@ export class KanaRomajiService implements OnModuleInit {
             kana: normalizeKana(kanjiVocab.reading),
             romaji: this.toRomaji(kanjiVocab.reading),
             meaning: kanjiVocab.meaningVi,
+          };
+        }
+      }
+
+      if ([...trimmed].length > 1) {
+        const prefixCandidates = await this.prisma.vocabulary.findMany({
+          where: { kanji: { startsWith: trimmed } },
+          select: { id: true, kanji: true, furigana: true, meaning: true },
+          take: 50,
+          orderBy: { id: "asc" },
+        });
+        prefixCandidates.sort((a, b) => {
+          const lengthDifference =
+            (a.kanji?.length ?? Number.POSITIVE_INFINITY) -
+            (b.kanji?.length ?? Number.POSITIVE_INFINITY);
+          return lengthDifference || a.id - b.id;
+        });
+
+        for (const candidate of prefixCandidates) {
+          if (!candidate.kanji) continue;
+          const kana = readingFromFurigana(candidate.furigana, trimmed);
+          if (!kana) continue;
+          return {
+            kanji: candidate.kanji,
+            kana,
+            romaji: this.toRomaji(kana),
+            meaning: candidate.meaning,
           };
         }
       }
