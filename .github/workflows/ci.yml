@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        id: checkout
         with:
           fetch-depth: 0 # gitleaks cần lịch sử để quét đúng khoảng commit
       # Quét secret trong các commit MỚI của push/PR (lịch sử cũ đã soát; ngoại lệ có lý do trong .gitleaks.toml)
@@ -28,13 +29,16 @@ jobs:
           echo "Quét khoảng commit: $RANGE"
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1             git /repo --config /repo/.gitleaks.toml --log-opts="$RANGE" --redact --no-banner --exit-code 1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         with:
           node-version: '22'
       # Chặn khi có lỗ hổng HIGH/CRITICAL ở dependency production (ngoại lệ có lý do trong audit-ci.jsonc)
       - name: Dependency audit (high+ blocks)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: npx --yes audit-ci@7 --config audit-ci.jsonc
       # Quét cấu hình (Dockerfile, K8s, Helm, Terraform): chặn HIGH/CRITICAL. Ngoại lệ có lý do trong .trivyignore.yaml
       - name: IaC / Dockerfile scan (trivy config)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo aquasec/trivy:0.69.3 config . \
             --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL --exit-code 1 \
@@ -44,6 +48,7 @@ jobs:
       #  - dynamic-proxy-host, missing-internal: proxy_pass dùng biến nhưng giá trị gán cứng (để Docker DNS cập nhật IP)
       #  - exported_activity: activity mở app và activity nhận redirect OAuth bắt buộc exported
       - name: SAST (semgrep)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.140.0 semgrep scan \
             --config p/default --config p/typescript --config p/nodejs --config p/secrets \
@@ -53,6 +58,7 @@ jobs:
             --exclude-rule java.android.security.exported_activity.exported_activity
       # Chính sách cluster (Kyverno) chạy offline trên manifest: workload thật phải qua, pod root cố ý phải bị chặn
       - name: K8s policy check (kyverno)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: bash infra/k8s/policies/test.sh
 
   # Quét image thật sẽ chạy production. Deploy chỉ chạy khi CI xanh nên image có CVE CRITICAL đã có bản vá sẽ không lên.
