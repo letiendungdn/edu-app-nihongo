@@ -1,0 +1,136 @@
+.japan-map-view {
+  color: var(--text-primary);
+  background: var(--bg-color) !important;
+  height: 100% !important;
+  min-height: 0;
+}
+
+.app-content:has(.japan-map-view) {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-main:has(.japan-map-view) {
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.app-content:has(.japan-map-view) > .app-footer {
+  display: none;
+}
+
+.japan-map-surface,
+.japan-map-side-panel {
+  color: var(--text-primary);
+  background: var(--surface-color) !important;
+}
+
+.japan-map-side-panel {
+  border-left-color: var(--border-color) !important;
+}
+
+.japan-map-panel-header {
+  border-bottom-color: var(--border-color) !important;
+}
+
+.japan-map-muted {
+  color: var(--text-muted) !important;
+}
+
+.japan-map-primary-text {
+  color: var(--text-primary) !important;
+}
+
+.japan-map-highlight {
+  color: var(--text-primary);
+  background: var(--primary-subtle) !important;
+}
+
+.japan-map-vocab-card {
+  background: var(--surface-color-light) !important;
+}
+
+.japan-map-secondary-button {
+  color: var(--text-primary);
+  background: var(--surface-color-light) !important;
+  border-color: var(--border-strong) !important;
+}
+
+.japan-map-prefecture {
+  color: var(--text-primary);
+  background: transparent !important;
+  border-left: 3px solid transparent !important;
+}
+
+.japan-map-prefecture:hover {
+  background: var(--surface-hover) !important;
+}
+
+.japan-map-prefecture.is-selected {
+  background: var(--primary-subtle) !important;
+  border-left-color: var(--primary-color) !important;
+}
+
+.japan-map-quiz-option:not(.has-feedback) {
+  color: var(--text-primary) !important;
+  background: var(--surface-color-light) !important;
+  border-color: var(--border-color) !important;
+}
+
+.japan-map-question-clue {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.japan-map-answer-option {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+.japan-map-quiz-option {
+  flex: 1;
+  min-width: 0;
+}
+
+.japan-map-audio-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  background: var(--surface-color-light);
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.japan-map-audio-button:hover {
+  background: var(--surface-hover);
+}
+
+.japan-map-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.japan-map-highlight.japan-map-audio-row {
+  justify-content: space-between;
+}
+
+.japan-map-vocab-word {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
