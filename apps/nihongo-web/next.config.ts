@@ -12,9 +12,12 @@ const withPWA = withPWAInit({
     runtimeCaching: [
       {
         urlPattern: /^https?:\/\/.*\/api\/vocabularies.*/i,
-        handler: 'StaleWhileRevalidate',
+        handler: 'NetworkFirst',
         options: {
           cacheName: 'vocab-api-cache',
+          fetchOptions: {
+            cache: 'no-store',
+          },
           expiration: {
             maxEntries: 50,
             maxAgeSeconds: 24 * 60 * 60,
