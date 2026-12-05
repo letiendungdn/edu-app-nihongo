@@ -152,7 +152,11 @@ export default function VocabExampleLine({
             const nextReading = next?.reading || next?.surface;
             return `わ${nextReading?.startsWith('は') ? '、' : ''}`;
           }
-          if (particle === 'へ') return 'え';
+          if (particle === 'へ') {
+            const next = analysis.parts[index + 1];
+            const nextReading = next?.reading || next?.surface;
+            return `え${nextReading?.startsWith('い') ? '、' : ''}`;
+          }
           if (particle === 'を') return 'お';
         }
         return part.reading || part.surface;

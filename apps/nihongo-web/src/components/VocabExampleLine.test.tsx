@@ -107,7 +107,33 @@ describe('VocabExampleLine pronunciation cards', () => {
     expect(onSpeakJa).toHaveBeenCalledWith(expect.anything(), 'え');
 
     fireEvent.click(screen.getByRole('button', { name: 'Nghe tiếng Nhật: 大学へ行きます。' }));
-    expect(onSpeakJa).toHaveBeenLastCalledWith(expect.anything(), 'だいがくえいきます');
+    expect(onSpeakJa).toHaveBeenLastCalledWith(expect.anything(), 'だいがくえ、いきます');
+  });
+
+  it('pauses between the へ particle and a following い so TTS keeps both sounds', () => {
+    const onSpeakBoth = vi.fn();
+    render(
+      <VocabExampleLine
+        example={{
+          ja: '病院へ行きます。',
+          kana: 'びょういんへいきます。',
+          vi: 'Tôi đi đến bệnh viện.',
+          en: '',
+          speak: 'びょういんへいきます。',
+        }}
+        onSpeakJa={vi.fn()}
+        onSpeakVi={vi.fn()}
+        onSpeakBoth={onSpeakBoth}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nghe ví dụ (Nhật rồi Việt)' }));
+
+    expect(onSpeakBoth).toHaveBeenCalledWith(
+      expect.anything(),
+      'びょういんえ、いきます',
+      'Tôi đi đến bệnh viện.',
+    );
   });
 
   it('separates the は particle from はたち so speech reads it as one wa and hatachi', () => {
