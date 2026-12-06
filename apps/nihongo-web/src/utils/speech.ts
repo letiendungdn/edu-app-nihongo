@@ -418,10 +418,16 @@ export function meaningForSpeech(meaning: string): string {
     .trim();
 }
 
+export function splitJapaneseSpeech(text: string): string[] {
+  return text.includes('、')
+    ? text.split('、').map((part) => part.trim()).filter(Boolean)
+    : [text];
+}
+
 /** Đọc cách đọc tiếng Nhật, xong rồi đọc nghĩa tiếng Việt. */
 export function speakJapaneseThenMeaning(japanese: string, vietnamese: string): void {
   playAudioParts([
-    { text: japanese, lang: 'ja-JP' },
+    ...splitJapaneseSpeech(japanese).map((text) => ({ text, lang: 'ja-JP' })),
     { text: meaningForSpeech(vietnamese), lang: 'vi-VN' },
   ]);
 }
@@ -539,6 +545,16 @@ export interface PlayAudioOptions {
 export const playAudio = (text: string, lang = 'ja-JP', options: PlayAudioOptions = {}): void => {
   if (!text || typeof window === 'undefined') return;
 
+  const segments = lang === 'ja-JP' ? splitJapaneseSpeech(text) : [text];
+  if (segments.length > 1) {
+    playAudioParts(
+      segments.map((segment) => ({ text: segment, lang })),
+      250,
+      options,
+    );
+    return;
+  }
+
   stopAudio();
 
   const rate = options.rate ?? speechRateForLang(lang);
@@ -551,6 +567,7 @@ export const playAudio = (text: string, lang = 'ja-JP', options: PlayAudioOption
 export function playAudioParts(
   parts: { text: string; lang: string }[],
   pauseMs = 400,
+  options: PlayAudioOptions = {},
 ): void {
   const items = parts.filter((part) => part.text.trim());
   if (!items.length || typeof window === 'undefined') return;
@@ -564,7 +581,13 @@ export function playAudioParts(
       const speakAt = (index: number) => {
         if (sessionId !== playSessionId || index >= items.length) return;
         const item = items[index];
-        void speakText(item.text, item.lang, voices, speechRateForLang(item.lang))
+        void speakText(
+          item.text,
+          item.lang,
+          voices,
+          options.rate ?? speechRateForLang(item.lang),
+          options.forceServer,
+        )
           .catch((err) => console.warn('[TTS]', err))
           .finally(() => {
             if (sessionId !== playSessionId) return;
