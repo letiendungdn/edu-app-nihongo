@@ -206,14 +206,26 @@ describe('buildExampleAnalysis', () => {
     expect(who?.reading).toBe('だれ');
   });
 
-  it('dùng nghĩa của từ đang học khi câu chỉ chứa phần gốc kanji', () => {
-    const analysis = analyze(
-      '面白いですね。',
-      'おもしろいですね。',
-      'Thật thú vị nhỉ.',
-      { kanji: '面白い', meaning: 'thú vị, hay' },
+  it('dùng nghĩa từ điển khi segment kanji không bao gồm đuôi kana của từ', () => {
+    const analysis = buildExampleAnalysis(
+      'この本は面白いです。',
+      'このほんはおもしろいです。',
+      'Quyển sách này thú vị.',
+      { kanji: '本', meaning: 'sách' },
+      [
+        ...ANALYSIS_META,
+        {
+          surface: '面白い',
+          kind: 'common',
+          reading: 'おもしろい',
+          romaji: 'omoshiroi',
+          gloss: 'thú vị',
+          pos: 'Tính từ',
+          detail: 'thú vị',
+        },
+      ],
     );
 
-    expect(analysis.cards.find((part) => part.surface === '面白')?.gloss).toBe('thú vị, hay');
+    expect(analysis.cards.find((part) => part.surface === '面白')?.gloss).toBe('thú vị');
   });
 });

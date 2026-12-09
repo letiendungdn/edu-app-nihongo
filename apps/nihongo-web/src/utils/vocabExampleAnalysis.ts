@@ -168,7 +168,17 @@ function metaForKanji(
   focusMeaning: string | null | undefined,
   metadata: Record<string, VocabAnalysisTokenMeta>,
 ): Pick<ExampleAnalysisPart, 'gloss' | 'pos' | 'detail'> {
-  const known = metadata[surface];
+  const known =
+    metadata[surface] ||
+    (reading
+      ? Object.values(metadata).find(
+          (token) =>
+            token.kind === 'common' &&
+            token.surface.startsWith(surface) &&
+            /^[ぁ-んァ-ンー]+$/.test(token.surface.slice(surface.length)) &&
+            token.reading?.startsWith(reading),
+        )
+      : undefined);
   const focusMatchesSurface =
     Boolean(focusKanji) &&
     (surface === focusKanji ||
