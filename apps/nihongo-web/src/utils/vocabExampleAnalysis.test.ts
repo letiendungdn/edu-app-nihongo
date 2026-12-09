@@ -205,4 +205,15 @@ describe('buildExampleAnalysis', () => {
     expect(who?.gloss).toBe('Ai? Người nào?');
     expect(who?.reading).toBe('だれ');
   });
+
+  it('dùng nghĩa của từ đang học khi câu chỉ chứa phần gốc kanji', () => {
+    const analysis = analyze(
+      '面白いですね。',
+      'おもしろいですね。',
+      'Thật thú vị nhỉ.',
+      { kanji: '面白い', meaning: 'thú vị, hay' },
+    );
+
+    expect(analysis.cards.find((part) => part.surface === '面白')?.gloss).toBe('thú vị, hay');
+  });
 });

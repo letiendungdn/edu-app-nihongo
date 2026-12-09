@@ -169,7 +169,13 @@ function metaForKanji(
   metadata: Record<string, VocabAnalysisTokenMeta>,
 ): Pick<ExampleAnalysisPart, 'gloss' | 'pos' | 'detail'> {
   const known = metadata[surface];
-  if (focusKanji && surface.includes(focusKanji) && focusMeaning?.trim()) {
+  const focusMatchesSurface =
+    Boolean(focusKanji) &&
+    (surface === focusKanji ||
+      surface.includes(focusKanji || '') ||
+      (focusKanji || '').includes(surface) ||
+      (focusKanji || '').startsWith(surface));
+  if (focusMatchesSurface && focusMeaning?.trim()) {
     return {
       gloss: focusMeaning.trim(),
       pos: known?.pos || 'Từ vựng',
