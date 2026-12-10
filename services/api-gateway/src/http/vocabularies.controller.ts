@@ -81,7 +81,7 @@ export class VocabulariesController {
       if (!surface || !meaning || reservedSurfaces.has(surface) || vocabularyTokens.has(surface)) {
         continue;
       }
-      vocabularyTokens.set(surface, {
+      const token = {
         id: vocabulary.id,
         surface,
         kind: "common",
@@ -91,7 +91,21 @@ export class VocabulariesController {
         pos: vocabulary.partOfSpeech || "Từ vựng",
         detail: meaning,
         sortOrder: vocabulary.sortOrder,
-      });
+      } as const;
+      vocabularyTokens.set(surface, token);
+
+      const kanaSurface = vocabulary.kana.trim();
+      if (
+        kanaSurface &&
+        kanaSurface !== surface &&
+        !reservedSurfaces.has(kanaSurface) &&
+        !vocabularyTokens.has(kanaSurface)
+      ) {
+        vocabularyTokens.set(kanaSurface, {
+          ...token,
+          surface: kanaSurface,
+        });
+      }
     }
 
     const databaseSurfaces = new Set(vocabularyTokens.keys());

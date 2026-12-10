@@ -113,6 +113,30 @@ function analyze(
 }
 
 describe('buildExampleAnalysis', () => {
+  it('giữ cụm kana あれ là một thẻ thay vì tách thành あ và れ', () => {
+    const analysis = buildExampleAnalysis(
+      'あれは銀行です。',
+      'あれは ぎんこう です。',
+      'Kia là ngân hàng.',
+      undefined,
+      [
+        ...ANALYSIS_META,
+        {
+          surface: 'あれ',
+          kind: 'common',
+          reading: 'あれ',
+          romaji: 'are',
+          gloss: 'Cái kia.',
+          pos: 'Đại từ',
+          detail: 'Cái kia.',
+        },
+      ],
+    );
+
+    expect(analysis.cards.map((card) => card.surface)).toContain('あれ');
+    expect(analysis.cards.find((card) => card.surface === 'あれ')?.romaji).toBe('are');
+  });
+
   it('tạo lede + cấu trúc cho 私は学生です。', () => {
     const analysis = analyze(
       '私は学生です。',
