@@ -6,6 +6,7 @@ import { ExampleEnglish } from './VocabReading';
 import SpeakerIcon from './SpeakerIcon';
 import StrokeOrder from './StrokeOrder';
 import VocabPicture from './VocabPicture';
+import PronunciationAssessmentControl from './PronunciationAssessmentControl';
 import { highlightKeys } from '../utils/grammarHighlight';
 import { getStrokeText } from '../utils/japanese';
 import { useGrammarSearch } from '../api/hooks/use-grammar';
@@ -250,6 +251,12 @@ export default function VocabExampleLine({
         <div className="vocab-example__head-side">
           {picture}
           <div className="vocab-example__tools">
+            <PronunciationAssessmentControl
+              key={`example-pronunciation-${example.ja}`}
+              target={example.ja}
+              ariaLabel={`Ghi âm và chấm câu: ${example.ja}`}
+              buttonClassName="vocab-round-btn vocab-round-btn--sm"
+            />
             <button
               type="button"
               className="vocab-round-btn vocab-round-btn--sm"

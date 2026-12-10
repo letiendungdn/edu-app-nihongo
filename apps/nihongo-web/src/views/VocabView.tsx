@@ -10,6 +10,7 @@ import TextbookFrameworkNote from '../components/TextbookFrameworkNote';
 import PlayAllButton from '../components/PlayAllButton';
 import VocabWordList from '../components/VocabWordList';
 import VocabExampleLine from '../components/VocabExampleLine';
+import PronunciationAssessmentControl from '../components/PronunciationAssessmentControl';
 import { usePlayAll } from '../hooks/usePlayAll';
 import { useAuth } from '../hooks/useAuth';
 import { useFeatureFlag, useGrammar, useLessons, useVocab, useVocabSearchQuery } from '../hooks/queries';
@@ -690,6 +691,12 @@ export default function VocabView({
                       </div>
                     </div>
                     <div className="vocab-card__hero-actions" onClick={(e) => e.stopPropagation()}>
+                      <PronunciationAssessmentControl
+                        key={`vocab-pronunciation-${currentVocab.id}`}
+                        target={currentVocab.kanji || currentVocab.kana}
+                        ariaLabel={`Ghi âm và chấm phát âm ${currentVocab.kanji || currentVocab.kana}`}
+                        buttonClassName="vocab-round-btn vocab-round-btn--soft"
+                      />
                       <KanjiStructureButton
                         text={currentVocab.kanji}
                         withLabel
@@ -724,7 +731,7 @@ export default function VocabView({
                 <span className="vocab-card__examples-label">Ví dụ</span>
                 <div className="vocab-examples__head-actions">
                   <span className="vocab-examples__hint">
-                    Chạm câu để nghe · 筆 để xem nét viết
+                    Chạm câu để nghe · 🎤 để tự chấm · 筆 để xem nét viết
                   </span>
                   <KanjiStructureButton text={patternExamples[0].ja} className="ks-open-btn--sm" />
                 </div>

@@ -6,7 +6,7 @@ Muốn học theo từng tuần và thực hành trên dự án này? Xem [lộ 
 
 - **Xếp hạng thẻ SRS thích ứng:** Lịch SM-2 hiện tại vẫn quyết định thẻ nào đến hạn. Mô hình hồi quy logistic có phiên bản ước tính nguy cơ quên và sắp xếp các thẻ đến hạn; giao diện hiển thị mức nguy cơ cùng lý do ngắn.
 - **Chuyển sang lịch SM-2 khi ML lỗi:** Nếu dịch vụ xếp hạng ML không hoạt động, trang SRS báo rõ tình trạng và dùng thứ tự thẻ SM-2 hiện có.
-- **Luyện phát âm:** Mô hình tiếng Nhật `faster-whisper` tự host chuyển bản ghi ngắn thành văn bản. Giao diện hiển thị mức khớp ký tự, không chấm âm vị, giọng vùng miền hay cao độ.
+- **Luyện phát âm:** Mô hình tiếng Nhật `faster-whisper` tự host chuyển bản ghi ngắn thành văn bản. Giao diện hiển thị phần trăm khớp và tô ký tự thiếu, thừa hoặc khác với câu mẫu; hiragana và katakana được quy về cùng cách đọc khi so sánh. Ghi âm tự dừng sau 1,2 giây im lặng sau khi phát hiện tiếng nói; thẻ chỉ một âm có thể quá ngắn để Whisper nhận dạng. Đây không phải điểm âm vị, giọng vùng miền hay cao độ.
 - **Huấn luyện có thể tái lập:** Dữ liệu tổng hợp được tạo với seed cố định theo chuỗi sự kiện. Đánh giá dùng 20% mẫu cuối (dữ liệu thật được sắp theo thời gian) và ghi ROC-AUC, accuracy, precision, recall cùng Brier score cạnh tệp mô hình.
 - **Sự kiện ôn tập có đồng ý rõ ràng:** Chỉ ghi dữ liệu huấn luyện sau khi người học chủ động bật quyền. Sự kiện giữ mã tài khoản để có thể xóa khi rút lại quyền; tên và email không nằm trong ma trận đặc trưng. Tắt quyền sẽ xóa các sự kiện đã thu thập của tài khoản đó. Không thu thập âm thanh cho tập dữ liệu này.
 

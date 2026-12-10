@@ -182,6 +182,23 @@
   animation: pulse 1s infinite;
 }
 
+.pronunciation-microphone {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.pronunciation-microphone select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  background: var(--surface-color);
+  color: var(--text-primary);
+}
+
 .pronunciation-error {
   margin: 0;
   color: var(--primary-color);
@@ -192,6 +209,84 @@
 .pronunciation-assessment {
   padding: 1rem;
   color: var(--text-primary);
+}
+
+.pronunciation-score {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.pronunciation-score > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pronunciation-score > div span {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.pronunciation-score > div strong {
+  color: var(--primary-color);
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.pronunciation-score progress {
+  width: 100%;
+  height: 0.65rem;
+  accent-color: var(--primary-color);
+}
+
+.pronunciation-transcript {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.pronunciation-transcript p {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.pronunciation-transcript p strong {
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.pronunciation-transcript .japanese-text {
+  font-size: 1.25rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.pronunciation-diff {
+  padding: 0 0.08em;
+  border-radius: 0.2rem;
+}
+
+.pronunciation-diff--error {
+  color: var(--text-primary);
+  background: color-mix(in srgb, #ef4444 24%, transparent);
+  text-decoration: underline wavy #ef4444;
+  text-underline-offset: 0.15em;
+}
+
+.pronunciation-differences {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 0.85rem;
+  padding-left: 1.2rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.pronunciation-differences__match {
+  color: var(--primary-color) !important;
+  font-weight: 600;
 }
 
 .pronunciation-assessment p {

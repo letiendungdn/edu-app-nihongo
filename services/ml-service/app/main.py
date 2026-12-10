@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import os
 import re
 import tempfile
@@ -22,6 +23,7 @@ MAX_AUDIO_BYTES = 5 * 1024 * 1024
 MODEL_PATH = Path(os.environ.get("SRS_MODEL_PATH", "/app/models/srs-model.joblib"))
 SERVICE_TOKEN = os.environ.get("ML_SERVICE_TOKEN", "")
 WHISPER_SIZE = os.environ.get("WHISPER_MODEL_SIZE", "tiny")
+logger = logging.getLogger(__name__)
 
 
 class Card(BaseModel):
@@ -117,6 +119,12 @@ def recommendations(request: RecommendationRequest) -> dict[str, Any]:
 
 def normalize_japanese(text: str) -> str:
     normalized = unicodedata.normalize("NFKC", text).lower()
+    normalized = "".join(
+        chr(ord(character) - 0x60)
+        if 0x30A1 <= ord(character) <= 0x30F6
+        else character
+        for character in normalized
+    )
     return re.sub(r"[\s、。,.!?！？・「」『』（）()]+", "", normalized)
 
 
@@ -178,6 +186,7 @@ async def assess_pronunciation(
             recognizer.transcribe, temporary_path
         )
     except Exception as error:
+        logger.exception("Whisper transcription failed")
         raise HTTPException(status_code=503, detail="Local speech model failed to transcribe audio") from error
     finally:
         if temporary_path:

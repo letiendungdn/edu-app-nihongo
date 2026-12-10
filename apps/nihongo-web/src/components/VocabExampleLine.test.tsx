@@ -83,6 +83,9 @@ describe('VocabExampleLine pronunciation cards', () => {
     );
 
     expect(
+      screen.getByRole('button', { name: 'Ghi âm và chấm câu: 大学へ行きます。' }),
+    ).toBeInTheDocument();
+    expect(
       screen
         .getByRole('link', {
           name: 'N（địa điểm）へ 行きます／来ます／帰ります đi / đến / về N',
