@@ -139,6 +139,8 @@ export default function VocabExampleLine({
       buildExampleAnalysis(example.ja, example.kana, example.vi, {
         kanji: focusKanji,
         meaning: focusMeaning,
+        reading: focusKana,
+        romaji: focusRomaji,
       }, analysisMeta),
     [example.ja, example.kana, example.vi, focusKanji, focusMeaning, analysisMeta],
   );

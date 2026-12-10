@@ -335,13 +335,51 @@ export function buildExampleAnalysis(
   ja: string,
   kana: string | null | undefined,
   vi: string | null | undefined,
-  focus?: { kanji?: string | null; meaning?: string | null },
+  focus?: {
+    kanji?: string | null;
+    meaning?: string | null;
+    reading?: string | null;
+    romaji?: string | null;
+  },
   metadata: VocabAnalysisTokenMeta[] = [],
 ): ExampleAnalysis {
+  const analysisMetadata = [...metadata];
+  const focusReading = focus?.reading?.trim();
+  if (
+    focusReading &&
+    ja.includes(focusReading) &&
+    /^[ぁ-んァ-ンー]+$/.test(focusReading) &&
+    !analysisMetadata.some((token) => token.surface === focusReading)
+  ) {
+    analysisMetadata.push({
+      surface: focusReading,
+      kind: 'common',
+      reading: focusReading,
+      romaji: focus?.romaji?.trim() || kanaToRomaji(focusReading),
+      gloss: focus?.meaning?.trim() || 'Từ vựng trong câu.',
+      pos: 'Từ vựng',
+      detail: focus?.meaning?.trim() || 'Từ vựng trong câu.',
+    });
+  }
+  if (
+    focusReading &&
+    ja.includes(`${focusReading}は`) &&
+    !analysisMetadata.some((token) => token.surface === 'は' && token.kind === 'particle')
+  ) {
+    analysisMetadata.push({
+      surface: 'は',
+      kind: 'particle',
+      reading: 'は',
+      romaji: 'wa',
+      gloss: 'Trợ từ chủ đề (wa), đánh dấu chủ đề của câu.',
+      pos: 'Trợ từ chủ đề',
+      detail: 'Topic marker — đánh dấu chủ đề của câu.',
+    });
+  }
   const segments = kana?.trim() ? toFurigana(ja, kana.trim()) : null;
   const parts = segments
-    ? partsFromSegments(segments, focus?.kanji, focus?.meaning, metadata)
-    : partsFromPlainJa(ja, focus?.kanji, focus?.meaning, metadata);
+    ? partsFromSegments(segments, focus?.kanji, focus?.meaning, analysisMetadata)
+    : partsFromPlainJa(ja, focus?.kanji, focus?.meaning, analysisMetadata);
   const cards = parts.filter((p) => !/^[。！？、．，\s]+$/.test(p.surface));
   const readingLine = kana?.trim().replace(/[\s　]+/g, '') || '';
   const typedRomaji = buildTypedRomaji(parts);

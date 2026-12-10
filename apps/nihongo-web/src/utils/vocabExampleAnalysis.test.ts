@@ -113,6 +113,24 @@ function analyze(
 }
 
 describe('buildExampleAnalysis', () => {
+  it('tách từ đang học và trợ từ は ngay cả khi metadata chưa tải', () => {
+    const analysis = buildExampleAnalysis(
+      'あれは銀行です。',
+      'あれは ぎんこう です。',
+      'Kia là ngân hàng.',
+      { kanji: '彼れ', meaning: 'Cái kia.', reading: 'あれ', romaji: 'are' },
+    );
+
+    expect(analysis.cards.map((card) => card.surface)).toEqual([
+      'あれ',
+      'は',
+      '銀行',
+      'です。',
+    ]);
+    expect(analysis.cards.find((card) => card.surface === 'あれ')?.romaji).toBe('are');
+    expect(analysis.cards.find((card) => card.surface === 'は')?.romaji).toBe('wa');
+  });
+
   it('giữ cụm kana あれ là một thẻ thay vì tách thành あ và れ', () => {
     const analysis = buildExampleAnalysis(
       'あれは銀行です。',
