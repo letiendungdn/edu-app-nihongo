@@ -122,6 +122,15 @@ describe('buildExampleAnalysis', () => {
       [
         ...ANALYSIS_META,
         {
+          surface: 'は',
+          kind: 'particle',
+          reading: 'は',
+          romaji: 'wa',
+          gloss: 'Trợ từ chủ đề.',
+          pos: 'Trợ từ',
+          detail: 'Topic marker.',
+        },
+        {
           surface: 'あれ',
           kind: 'common',
           reading: 'あれ',
@@ -133,8 +142,12 @@ describe('buildExampleAnalysis', () => {
       ],
     );
 
-    expect(analysis.cards.map((card) => card.surface)).toContain('あれ');
+    expect(analysis.cards.map((card) => card.surface)).toEqual(
+      expect.arrayContaining(['あれ', 'は']),
+    );
+    expect(analysis.cards.map((card) => card.surface)).not.toContain('あれは');
     expect(analysis.cards.find((card) => card.surface === 'あれ')?.romaji).toBe('are');
+    expect(analysis.cards.find((card) => card.surface === 'は')?.romaji).toBe('wa');
   });
 
   it('tạo lede + cấu trúc cho 私は学生です。', () => {

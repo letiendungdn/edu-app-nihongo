@@ -110,53 +110,37 @@ function splitKanaRun(text: string, metadata: VocabAnalysisTokenMeta[]): string[
     .filter((token) => token.kind === 'particle')
     .map((token) => token.surface)
     .sort((a, b) => b.length - a.length);
-  const commonKeys = new Set(
-    metadata.filter((token) => token.kind === 'common').map((token) => token.surface),
-  );
+  const commonKeys = metadata
+    .filter((token) => token.kind === 'common')
+    .map((token) => token.surface)
+    .sort((a, b) => b.length - a.length);
   const greetingKeys = metadata
     .filter((token) => token.kind === 'greeting')
     .map((token) => token.surface)
     .sort((a, b) => b.length - a.length);
   let i = 0;
   while (i < text.length) {
-    let greetingMatch: { index: number; key: string } | null = null;
-    let particleMatch: { index: number; key: string } | null = null;
-    let commonMatch: { index: number; key: string } | null = null;
+    const key =
+      greetingKeys.find((candidate) => text.startsWith(candidate, i)) ||
+      particleKeys.find((candidate) => text.startsWith(candidate, i)) ||
+      commonKeys.find((candidate) => text.startsWith(candidate, i));
 
-    for (let j = i; j < text.length; j += 1) {
-      if (!greetingMatch) {
-        const key = greetingKeys.find((candidate) => text.startsWith(candidate, j));
-        if (key) greetingMatch = { index: j, key };
-      }
-      if (!particleMatch) {
-        const key = particleKeys.find((candidate) => text.startsWith(candidate, j));
-        if (key) particleMatch = { index: j, key };
-      }
-      if (!commonMatch) {
-        for (let end = text.length; end > j; end -= 1) {
-          const key = text.slice(j, end);
-          if (commonKeys.has(key)) {
-            commonMatch = { index: j, key };
-            break;
-          }
-        }
-      }
-      if (greetingMatch && particleMatch && commonMatch) break;
+    if (key) {
+      out.push(key);
+      i += key.length;
+      continue;
     }
 
-    if (!greetingMatch && !particleMatch && !commonMatch) {
+    const nextMatch = [...greetingKeys, ...particleKeys, ...commonKeys]
+      .map((candidate) => text.indexOf(candidate, i + 1))
+      .filter((index) => index >= 0)
+      .sort((a, b) => a - b)[0];
+    if (nextMatch === undefined) {
       out.push(text.slice(i));
       break;
     }
-
-    const match = [greetingMatch, particleMatch, commonMatch]
-      .filter((candidate): candidate is { index: number; key: string } => candidate !== null)
-      .sort((a, b) => a.index - b.index || b.key.length - a.key.length)[0];
-    if (!match) break;
-
-    if (match.index > i) out.push(text.slice(i, match.index));
-    out.push(match.key);
-    i = match.index + match.key.length;
+    out.push(text.slice(i, nextMatch));
+    i = nextMatch;
   }
   return out.filter(Boolean);
 }
