@@ -261,7 +261,7 @@ describe('buildExampleAnalysis', () => {
     expect(who?.reading).toBe('だれ');
   });
 
-  it('dùng nghĩa từ điển khi segment kanji không bao gồm đuôi kana của từ', () => {
+  it('ghép okurigana vào từ kanji đã biết thay vì nhận nhầm thành từ kana riêng', () => {
     const analysis = buildExampleAnalysis(
       'この本は面白いです。',
       'このほんはおもしろいです。',
@@ -270,17 +270,78 @@ describe('buildExampleAnalysis', () => {
       [
         ...ANALYSIS_META,
         {
+          surface: 'い',
+          kind: 'common',
+          reading: 'い',
+          romaji: 'i',
+          gloss: 'dạ dày',
+          pos: 'Danh từ',
+          detail: 'dạ dày',
+        },
+        {
           surface: '面白い',
           kind: 'common',
           reading: 'おもしろい',
           romaji: 'omoshiroi',
           gloss: 'thú vị',
-          pos: 'Tính từ',
+          pos: 'Tính từ i',
           detail: 'thú vị',
         },
       ],
     );
 
-    expect(analysis.cards.find((part) => part.surface === '面白')?.gloss).toBe('thú vị');
+    const interesting = analysis.cards.find((part) => part.surface === '面白い');
+    expect(interesting).toMatchObject({
+      reading: 'おもしろい',
+      romaji: 'omoshiroi',
+      gloss: 'thú vị',
+      pos: 'Tính từ i',
+    });
+    expect(analysis.cards.some((part) => part.surface === 'い')).toBe(false);
+  });
+
+  it('vẫn ghép từ đang học khi metadata từ điển chưa tải được', () => {
+    const analysis = buildExampleAnalysis(
+      'この本は面白いです。',
+      'このほんはおもしろいです。',
+      'Quyển sách này thú vị.',
+      { kanji: '面白い', meaning: 'thú vị', reading: 'おもしろい', romaji: 'omoshiroi' },
+    );
+
+    expect(analysis.cards.map((part) => part.surface)).toContain('面白い');
+    expect(analysis.cards.map((part) => part.surface)).not.toContain('い');
+    expect(analysis.cards.find((part) => part.surface === '面白い')).toMatchObject({
+      reading: 'おもしろい',
+      romaji: 'omoshiroi',
+      gloss: 'thú vị',
+    });
+  });
+
+  it('ghép 面白い trong câu ví dụ kể cả khi chỉ có metadata nhầm cho い', () => {
+    const analysis = buildExampleAnalysis(
+      'この本は面白いです。',
+      'このほんはおもしろいです。',
+      'Quyển sách này thú vị.',
+      { kanji: 'この～', meaning: '~ này' },
+      [
+        {
+          surface: 'い',
+          kind: 'common',
+          reading: 'い',
+          romaji: 'i',
+          gloss: 'dạ dày',
+          pos: 'Danh từ',
+          detail: 'dạ dày',
+        },
+      ],
+    );
+
+    expect(analysis.cards.map((part) => part.surface)).toContain('面白い');
+    expect(analysis.cards.map((part) => part.surface)).not.toContain('い');
+    expect(analysis.cards.find((part) => part.surface === '面白い')).toMatchObject({
+      reading: 'おもしろい',
+      romaji: 'omoshiroi',
+    });
+    expect(analysis.cards.find((part) => part.surface === '面白い')?.gloss).not.toBe('dạ dày');
   });
 });

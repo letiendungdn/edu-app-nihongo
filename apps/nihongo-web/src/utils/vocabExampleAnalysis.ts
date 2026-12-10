@@ -145,6 +145,53 @@ function splitKanaRun(text: string, metadata: VocabAnalysisTokenMeta[]): string[
   return out.filter(Boolean);
 }
 
+function mergeKnownOkuriganaSegments(
+  segments: FuriganaSegment[],
+  metadata: VocabAnalysisTokenMeta[],
+): FuriganaSegment[] {
+  const metadataBySurface = Object.fromEntries(metadata.map((token) => [token.surface, token]));
+  const merged: FuriganaSegment[] = [];
+
+  for (let i = 0; i < segments.length; i += 1) {
+    const [surface, ruby] = segments[i];
+    const next = segments[i + 1];
+    if (!hasKanji(surface) || !ruby || !next || hasKanji(next[0]) || next[1]) {
+      merged.push(segments[i]);
+      continue;
+    }
+
+    let suffix = '';
+    let match: { suffix: string; token?: VocabAnalysisTokenMeta } | undefined;
+    for (const character of next[0]) {
+      if (!/^[ぁ-んァ-ンー]$/.test(character)) break;
+      suffix += character;
+      const token = metadataBySurface[`${surface}${suffix}`];
+      const remainder = next[0].slice(suffix.length);
+      const knownWordMatchesReading =
+        token?.kind === 'common' &&
+        token.reading?.replace(/\s+/g, '') === `${ruby}${suffix}`.replace(/\s+/g, '')
+      const isIAdjectiveEnding =
+        suffix === 'い' && /^(?:です|だ|でした|だった|で|ね|よ|[。！？、]|$)/u.test(remainder);
+      if (knownWordMatchesReading || isIAdjectiveEnding) {
+        match = { suffix, token: knownWordMatchesReading ? token : undefined };
+        break;
+      }
+    }
+
+    if (!match) {
+      merged.push(segments[i]);
+      continue;
+    }
+
+    merged.push([surface + match.suffix, match.token?.reading || ruby + match.suffix]);
+    const remainder = next[0].slice(match.suffix.length);
+    if (remainder) merged.push([remainder, next[1]]);
+    i += 1;
+  }
+
+  return merged;
+}
+
 function metaForKanji(
   surface: string,
   reading: string | undefined,
@@ -216,7 +263,7 @@ function partsFromSegments(
 ): ExampleAnalysisPart[] {
   const metadataBySurface = Object.fromEntries(metadata.map((token) => [token.surface, token]));
   const parts: ExampleAnalysisPart[] = [];
-  for (const [text, ruby] of segments) {
+  for (const [text, ruby] of mergeKnownOkuriganaSegments(segments, metadata)) {
     if (hasKanji(text)) {
       const reading = ruby || metadataBySurface[text]?.reading || undefined;
       const romaji = reading ? kanaToRomaji(reading) : undefined;
@@ -345,14 +392,20 @@ export function buildExampleAnalysis(
 ): ExampleAnalysis {
   const analysisMetadata = [...metadata];
   const focusReading = focus?.reading?.trim();
+  const focusSurface =
+    focus?.kanji?.trim() && ja.includes(focus.kanji.trim())
+      ? focus.kanji.trim()
+      : focusReading && ja.includes(focusReading)
+        ? focusReading
+        : undefined;
   if (
     focusReading &&
-    ja.includes(focusReading) &&
+    focusSurface &&
     /^[ぁ-んァ-ンー]+$/.test(focusReading) &&
-    !analysisMetadata.some((token) => token.surface === focusReading)
+    !analysisMetadata.some((token) => token.surface === focusSurface)
   ) {
     analysisMetadata.push({
-      surface: focusReading,
+      surface: focusSurface,
       kind: 'common',
       reading: focusReading,
       romaji: focus?.romaji?.trim() || kanaToRomaji(focusReading),
