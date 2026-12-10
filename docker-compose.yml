@@ -213,6 +213,27 @@ services:
       kafka:
         condition: service_healthy
 
+  ml-service:
+    build:
+      context: .
+      dockerfile: services/ml-service/Dockerfile
+    restart: unless-stopped
+    expose:
+      - '8000'
+    environment:
+      ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-ml-dev-token-change-me}
+      WHISPER_MODEL_SIZE: ${WHISPER_MODEL_SIZE:-tiny}
+      HF_HOME: /app/model-cache
+    volumes:
+      - ml_model_cache:/app/model-cache
+      - ml_model_artifacts:/app/models
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
   api-gateway:
     build:
       context: .
@@ -222,6 +243,8 @@ services:
       - '3000:3000'
     environment:
       PORT: 3000
+      ML_SERVICE_URL: http://ml-service:8000
+      ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-ml-dev-token-change-me}
       CONTENT_GRPC_URL: content-service:50051
       EXAM_GRPC_URL: exam-service:50052
       DATABASE_URL: ${DATABASE_URL:-postgresql://nihongo:${POSTGRES_PASSWORD:-nihongo}@postgres-nihongo:5432/nihongo}
@@ -306,6 +329,8 @@ services:
         condition: service_started
       exam-service:
         condition: service_started
+      ml-service:
+        condition: service_healthy
       mongodb:
         condition: service_started
       redis:
@@ -662,6 +687,8 @@ volumes:
   airflow_db_data:
   s3_data:
   mori_hls_cache:
+  ml_model_cache:
+  ml_model_artifacts:
   mosquitto_data:
   # Giữ data từ stack cũ `nihongo-app` (chỉ DB tiếng Nhật)
   postgres_nihongo_data:

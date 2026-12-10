@@ -191,61 +191,102 @@ export class SrsCardRepository {
     vocabId: number,
     quality: number,
   ): Promise<SrsReviewResult> {
-    const existing = await this.prisma.srsCard.findUnique({
-      where: {
-        userId_contentType_contentId: {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.srsCard.findUnique({
+        where: {
+          userId_contentType_contentId: {
+            userId,
+            contentType: VOCABULARY_CONTENT_TYPE,
+            contentId: vocabId,
+          },
+        },
+      });
+
+      const reviewedAt = new Date();
+      const { easeFactor, interval, repetitions, nextReviewAt } = sm2(
+        quality,
+        existing?.easeFactor ?? 2.5,
+        existing?.interval ?? 0,
+        existing?.repetitions ?? 0,
+      );
+
+      // Card is considered mastered after 5 successful reps with interval ≥ 21 days
+      const mastered = repetitions >= 5 && interval >= 21;
+      const passed = quality >= 3;
+
+      await tx.srsCard.upsert({
+        where: {
+          userId_contentType_contentId: {
+            userId,
+            contentType: VOCABULARY_CONTENT_TYPE,
+            contentId: vocabId,
+          },
+        },
+        create: {
           userId,
           contentType: VOCABULARY_CONTENT_TYPE,
           contentId: vocabId,
+          easeFactor,
+          interval,
+          repetitions,
+          nextReviewAt,
+          lastReviewedAt: reviewedAt,
+          correctCount: passed ? 1 : 0,
+          wrongCount: passed ? 0 : 1,
+          mastered,
         },
-      },
-    });
-
-    const { easeFactor, interval, repetitions, nextReviewAt } = sm2(
-      quality,
-      existing?.easeFactor ?? 2.5,
-      existing?.interval ?? 0,
-      existing?.repetitions ?? 0,
-    );
-
-    // Card is considered mastered after 5 successful reps with interval ≥ 21 days
-    const mastered = repetitions >= 5 && interval >= 21;
-    const passed = quality >= 3;
-
-    await this.prisma.srsCard.upsert({
-      where: {
-        userId_contentType_contentId: {
-          userId,
-          contentType: VOCABULARY_CONTENT_TYPE,
-          contentId: vocabId,
+        update: {
+          easeFactor,
+          interval,
+          repetitions,
+          nextReviewAt,
+          lastReviewedAt: reviewedAt,
+          correctCount: passed ? { increment: 1 } : undefined,
+          wrongCount: passed ? undefined : { increment: 1 },
+          mastered,
         },
-      },
-      create: {
-        userId,
-        contentType: VOCABULARY_CONTENT_TYPE,
-        contentId: vocabId,
-        easeFactor,
-        interval,
-        repetitions,
-        nextReviewAt,
-        lastReviewedAt: new Date(),
-        correctCount: passed ? 1 : 0,
-        wrongCount: passed ? 0 : 1,
-        mastered,
-      },
-      update: {
-        easeFactor,
-        interval,
-        repetitions,
-        nextReviewAt,
-        lastReviewedAt: new Date(),
-        correctCount: passed ? { increment: 1 } : undefined,
-        wrongCount: passed ? undefined : { increment: 1 },
-        mastered,
-      },
-    });
+      });
 
-    return { interval, nextReviewAt: nextReviewAt.toISOString(), mastered };
+      const consentRows = await tx.$queryRaw<Array<{ enabled: boolean }>>`
+        SELECT "enabled"
+        FROM "MlConsent"
+        WHERE "userId" = ${userId}
+        FOR UPDATE
+      `;
+      if (consentRows[0]?.enabled) {
+        const daysSinceReviewBefore = existing?.lastReviewedAt
+          ? Math.max(
+              0,
+              (reviewedAt.getTime() - existing.lastReviewedAt.getTime()) /
+                86_400_000,
+            )
+          : 0;
+        const overdueDaysBefore = existing?.nextReviewAt
+          ? Math.max(
+              0,
+              (reviewedAt.getTime() - existing.nextReviewAt.getTime()) /
+                86_400_000,
+            )
+          : 0;
+        await tx.mlStudyEvent.create({
+          data: {
+            userId,
+            vocabularyId: vocabId,
+            quality,
+            intervalBefore: existing?.interval ?? 0,
+            repetitionsBefore: existing?.repetitions ?? 0,
+            easeFactorBefore: existing?.easeFactor ?? 2.5,
+            correctCountBefore: existing?.correctCount ?? 0,
+            wrongCountBefore: existing?.wrongCount ?? 0,
+            overdueDaysBefore,
+            daysSinceReviewBefore,
+            occurredAt: reviewedAt,
+          },
+        });
+      }
+
+      return { interval, nextReviewAt: nextReviewAt.toISOString(), mastered };
+    });
   }
 
   async addLessonToSrs(userId: number, lessonNumber: number): Promise<{ added: number }> {

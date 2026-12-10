@@ -12,6 +12,8 @@ data:
   PORT: "3000"
   CONTENT_GRPC_URL: content-service:50051
   EXAM_GRPC_URL: exam-service:50052
+  ML_SERVICE_URL: http://ml-service:8000
+  WHISPER_MODEL_SIZE: tiny
   JWT_EXPIRES_IN: 7d
   ALLOWED_ORIGINS: "https://nihongo.example.com"
   ADMIN_EMAIL: admin@nihongo.local

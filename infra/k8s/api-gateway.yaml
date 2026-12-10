@@ -108,6 +108,11 @@ spec:
                 secretKeyRef:
                   name: edu-app-secrets
                   key: INTERNAL_CHAT_TOKEN
+            - name: ML_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: edu-app-secrets
+                  key: ML_SERVICE_TOKEN
           resources:
             requests:
               cpu: 100m

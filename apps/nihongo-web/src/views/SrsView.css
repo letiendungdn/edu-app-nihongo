@@ -110,6 +110,32 @@
   justify-content: center;
 }
 
+.srs-ml-consent {
+  margin-bottom: 1rem;
+}
+
+.srs-ml-consent > p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.srs-ml-consent__toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.srs-ml-consent__error {
+  color: var(--color-error);
+}
+
+.srs-review-error {
+  color: var(--color-error);
+  text-align: center;
+}
+
 .srs-empty {
   text-align: center;
   padding: 2.5rem 1.5rem;

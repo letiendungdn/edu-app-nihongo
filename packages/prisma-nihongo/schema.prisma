@@ -1069,6 +1069,8 @@ model User {
   emailBounced    Boolean   @default(false)
 
   srsCards                SrsCard[]
+  mlConsent               MlConsent?
+  mlStudyEvents           MlStudyEvent[]
   pushTokens              PushDeviceToken[]
   emailVerificationTokens EmailVerificationToken[]
   emailPrefs              EmailPrefs?
@@ -1183,6 +1185,34 @@ model SrsCard {
   @@unique([userId, contentType, contentId])
   @@index([userId, nextReviewAt])
   @@index([userId, contentType, mastered])
+}
+
+model MlConsent {
+  userId        Int      @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enabled       Boolean  @default(false)
+  policyVersion String   @default("ml-v1")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model MlStudyEvent {
+  id                     BigInt   @id @default(autoincrement())
+  userId                 Int
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabularyId           Int
+  quality                Int
+  intervalBefore         Int
+  repetitionsBefore      Int
+  easeFactorBefore       Float
+  correctCountBefore     Int
+  wrongCountBefore       Int
+  overdueDaysBefore      Float
+  daysSinceReviewBefore  Float
+  occurredAt             DateTime @default(now())
+
+  @@index([userId, occurredAt])
+  @@index([occurredAt])
 }
 
 // ─────────────────────────────────────────────

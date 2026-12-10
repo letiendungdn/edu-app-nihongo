@@ -20,6 +20,12 @@ interface SrsDueCard {
   easeFactor: number;
   interval: number;
   repetitions: number;
+  recallRisk?: number;
+  reason?: string;
+}
+
+interface MlConsent {
+  enabled: boolean;
 }
 
 interface SrsStats {
@@ -130,6 +136,12 @@ export default function SrsView() {
   const [typed, setTyped] = useState('');
   const [typedChecked, setTypedChecked] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
+  const [mlConsent, setMlConsent] = useState<boolean | null>(null);
+  const [savingMlConsent, setSavingMlConsent] = useState(false);
+  const [mlConsentError, setMlConsentError] = useState('');
+  const [recommendationError, setRecommendationError] = useState('');
+  const [recommendationModel, setRecommendationModel] = useState('');
+  const [reviewError, setReviewError] = useState('');
 
   useEffect(() => setAutoSpeak(readAutoSpeak()), []);
 
@@ -179,12 +191,43 @@ export default function SrsView() {
     }
   }, []);
 
+  const loadMlConsent = useCallback(async () => {
+    try {
+      const consent = await apiRequest<MlConsent>('/ml/consent');
+      setMlConsent(consent.enabled);
+      setMlConsentError('');
+    } catch {
+      setMlConsentError('Không tải được trạng thái quyền dùng dữ liệu ML.');
+    }
+  }, []);
+
   useEffect(() => {
     // Chờ đọc xong token: bản cũ chớp màn "Đăng nhập để dùng SRS" với người đã đăng nhập
     if (!authReady) return;
     if (!isAuthenticated) { setPhase('needs-auth'); return; }
+    void loadMlConsent();
     void loadStats().then(() => setPhase('stats'));
-  }, [authReady, isAuthenticated, loadStats]);
+  }, [authReady, isAuthenticated, loadMlConsent, loadStats]);
+
+  const updateMlConsent = async (enabled: boolean) => {
+    setSavingMlConsent(true);
+    setMlConsentError('');
+    try {
+      if (enabled) {
+        await apiRequest<MlConsent>('/ml/consent', {
+          method: 'PUT',
+          body: JSON.stringify({ enabled: true }),
+        });
+      } else {
+        await apiRequest('/ml/consent', { method: 'DELETE' });
+      }
+      setMlConsent(enabled);
+    } catch {
+      setMlConsentError('Không cập nhật được quyền dữ liệu. Vui lòng thử lại.');
+    } finally {
+      setSavingMlConsent(false);
+    }
+  };
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -213,21 +256,40 @@ export default function SrsView() {
 
   const startSession = async () => {
     setPhase('loading');
+    setRecommendationError('');
+    let cards: SrsDueCard[];
     try {
-      const cards = await apiRequest<SrsDueCard[]>('/progress/srs/due?limit=20');
-      if (!cards.length) { await loadStats(); setPhase('stats'); return; }
-      setQueue(cards);
-      setIndex(0);
-      setFlipped(false);
-      setLastResult(null);
-      setTyped('');
-      setTypedChecked(false);
-      setSessionCorrect(0);
-      setSessionTotal(0);
-      setPhase('review');
+      const result = await apiRequest<{
+        modelVersion: string | null;
+        modelSource: string | null;
+        recommendations: SrsDueCard[];
+      }>('/ml/recommendations?limit=20');
+      cards = result.recommendations;
+      setRecommendationModel(result.modelVersion ?? '');
     } catch {
-      setPhase('stats');
+      try {
+        cards = await apiRequest<SrsDueCard[]>('/progress/srs/due?limit=20');
+        setRecommendationModel('');
+        setRecommendationError(
+          'ML service không khả dụng; danh sách đang dùng lịch ôn SM-2 thông thường.',
+        );
+      } catch {
+        setRecommendationError('Không tải được gợi ý ML hoặc danh sách ôn SM-2. Hãy thử lại.');
+        setPhase('stats');
+        return;
+      }
     }
+    if (!cards.length) { await loadStats(); setPhase('stats'); return; }
+    setQueue(cards);
+    setIndex(0);
+    setFlipped(false);
+    setLastResult(null);
+    setTyped('');
+    setTypedChecked(false);
+    setSessionCorrect(0);
+    setSessionTotal(0);
+    setReviewError('');
+    setPhase('review');
   };
 
   const rate = async (quality: number) => {
@@ -235,6 +297,7 @@ export default function SrsView() {
     const card = queue[index];
     if (!card) return;
     setSubmitting(true);
+    setReviewError('');
     try {
       const result = await apiRequest<ReviewResult>('/progress/srs/review', {
         method: 'POST',
@@ -244,7 +307,9 @@ export default function SrsView() {
       if (quality >= 3) setSessionCorrect((n) => n + 1);
       setSessionTotal((n) => n + 1);
     } catch {
-      // continue even on error
+      setReviewError('Không lưu được lượt ôn. Kiểm tra kết nối rồi thử lại.');
+      setSubmitting(false);
+      return;
     }
     setSubmitting(false);
 
@@ -496,6 +561,18 @@ export default function SrsView() {
             ))}
           </div>
         )}
+        {recommendationError && (
+          <div className="alert alert--error" role="alert">
+            {recommendationError}
+          </div>
+        )}
+        {reviewError && <p className="srs-review-error" role="alert">{reviewError}</p>}
+        {card.reason && typeof card.recallRisk === 'number' && (
+          <p className="srs-hint">
+            Gợi ý ML: {card.reason} · nguy cơ quên {Math.round(card.recallRisk * 100)}%
+            {recommendationModel ? ` · ${recommendationModel}` : ''}
+          </p>
+        )}
 
         {mode !== 'listen-type' && !flipped && (
           <p className="srs-hint">
@@ -549,6 +626,14 @@ export default function SrsView() {
           </button>
         </div>
       )}
+      {recommendationError && (
+        <div className="alert alert--error" role="alert" style={{ marginBottom: '1rem' }}>
+          {recommendationError}{' '}
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => void startSession()}>
+            Thử lại
+          </button>
+        </div>
+      )}
 
       {stats && (
         <div className="srs-stats-grid">
@@ -584,6 +669,25 @@ export default function SrsView() {
           </div>
         )}
       </div>
+
+      <section className="srs-ml-consent card card--sm">
+        <h3 className="srs-info__title">Cải thiện mô hình học tập</h3>
+        <p>
+          Chỉ khi bật quyền này, các lượt ôn sau đó (mức trả lời và trạng thái thẻ) mới
+          được lưu để huấn luyện mô hình. Mã tài khoản được lưu để xóa dữ liệu khi bạn
+          thu hồi quyền; tên và email không được đưa vào dữ liệu huấn luyện.
+        </p>
+        <label className="srs-ml-consent__toggle">
+          <input
+            type="checkbox"
+            checked={mlConsent ?? false}
+            disabled={mlConsent === null || savingMlConsent}
+            onChange={(event) => void updateMlConsent(event.target.checked)}
+          />
+          Cho phép dùng dữ liệu ôn tập để cải thiện mô hình
+        </label>
+        {mlConsentError && <p className="srs-ml-consent__error" role="alert">{mlConsentError}</p>}
+      </section>
 
       {/* Add lesson panel */}
       <div className="srs-add-panel card card--sm">

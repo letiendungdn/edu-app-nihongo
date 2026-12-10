@@ -189,6 +189,21 @@
   text-align: center;
 }
 
+.pronunciation-assessment {
+  padding: 1rem;
+  color: var(--text-primary);
+}
+
+.pronunciation-assessment p {
+  margin: 0.5rem 0;
+  color: var(--text-secondary);
+}
+
+.pronunciation-assessment small {
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
 .pronunciation-controls {
   display: flex;
   flex-wrap: wrap;

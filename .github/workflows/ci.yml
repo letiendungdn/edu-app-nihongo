@@ -75,6 +75,8 @@ jobs:
             dockerfile: services/content-service/Dockerfile
           - name: exam-service
             dockerfile: services/exam-service/Dockerfile
+          - name: ml-service
+            dockerfile: services/ml-service/Dockerfile
           - name: signaling-service
             dockerfile: services/signaling-service/Dockerfile
           - name: payment-service
@@ -245,6 +247,13 @@ jobs:
           CONTENT_GRPC_URL: localhost:50051
           EXAM_GRPC_URL: localhost:50052
       - run: npm run build:all -w @edu/nihongo-services
+
+  ml-service-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Build and test local ML service
+        run: docker build --target test -f services/ml-service/Dockerfile .
 
   nihongo-web:
     runs-on: ubuntu-24.04

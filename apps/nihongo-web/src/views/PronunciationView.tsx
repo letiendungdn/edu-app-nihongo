@@ -9,6 +9,7 @@ import { usePlayAll } from '../hooks/usePlayAll';
 import { useVocab, useKanaChartsQuery } from '../hooks/queries';
 import { flattenKanaSections, kanaChartToItems } from '../utils/kana';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
+import { apiRequest } from '../lib/api-client';
 import './PronunciationView.css';
 
 interface PronunciationItem {
@@ -25,6 +26,15 @@ export default function PronunciationView() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [autoPlay, setAutoPlay] = useState(true);
+  const [assessment, setAssessment] = useState<{
+    transcript: string;
+    transcriptMatch: number;
+    model: string;
+    feedback: string;
+    limitation: string;
+  } | null>(null);
+  const [assessmentError, setAssessmentError] = useState('');
+  const [assessing, setAssessing] = useState(false);
 
   const { data: lessonVocab = [], isLoading: vocabLoading } = useVocab(
     source === 'vocab' ? currentLesson : 0,
@@ -34,6 +44,7 @@ export default function PronunciationView() {
   const {
     isRecording,
     hasRecording,
+    recordingBlob,
     error: recorderError,
     startRecording,
     stopRecording,
@@ -68,6 +79,8 @@ export default function PronunciationView() {
 
   useEffect(() => {
     clearRecording();
+    setAssessment(null);
+    setAssessmentError('');
     setIsFlipped(false);
     if (!current?.speakText) return undefined;
 
@@ -120,10 +133,35 @@ export default function PronunciationView() {
 
   const handleRecordToggle = () => {
     stopAudio();
+    setAssessment(null);
+    setAssessmentError('');
     if (isRecording) {
       stopRecording();
     } else {
       void startRecording();
+    }
+  };
+
+  const handleAssessPronunciation = async () => {
+    if (!current || !recordingBlob || assessing) return;
+    setAssessing(true);
+    setAssessmentError('');
+    setAssessment(null);
+    const form = new FormData();
+    form.set('target', current.speakText);
+    form.set('audio', recordingBlob, 'recording');
+    try {
+      const result = await apiRequest<typeof assessment>('/ml/pronunciation/assess', {
+        method: 'POST',
+        body: form,
+      });
+      setAssessment(result);
+    } catch (error) {
+      setAssessmentError(
+        error instanceof Error ? error.message : 'Không đánh giá được bản ghi.',
+      );
+    } finally {
+      setAssessing(false);
     }
   };
 
@@ -132,7 +170,9 @@ export default function PronunciationView() {
       <header className="pronunciation-header">
         <h2 className="view-title">Luyện phát âm</h2>
         <p className="pronunciation-subtitle">
-          Nghe mẫu → ghi âm giọng bạn → nghe lại để so sánh. Không cần AI.{' '}
+          Ghi âm được gửi đến mô hình Whisper tự host để nhận dạng tiếng Nhật; âm thanh
+          chỉ xử lý tạm thời và không được lưu. Kết quả là độ khớp bản chép lời, không
+          phải điểm ngữ âm.{' '}
           <Link href="/pronunciation-rules" className="pronunciation-rules-link">
             Xem quy tắc phát âm →
           </Link>
@@ -253,9 +293,29 @@ export default function PronunciationView() {
                 ▶️ Nghe bản ghi
               </button>
             </div>
+            <div className="step-item">
+              <span className="step-num">4</span>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => void handleAssessPronunciation()}
+                disabled={!hasRecording || assessing}
+              >
+                {assessing ? 'Đang phân tích…' : 'Đánh giá bằng AI cục bộ'}
+              </button>
+            </div>
           </div>
 
           {recorderError && <p className="pronunciation-error">{recorderError}</p>}
+          {assessmentError && <p className="pronunciation-error" role="alert">{assessmentError}</p>}
+          {assessment && (
+            <section className="pronunciation-assessment glass-panel" aria-live="polite">
+              <strong>Khớp bản chép lời: {Math.round(assessment.transcriptMatch * 100)}%</strong>
+              <p>Nhận dạng được: <span className="japanese-text">{assessment.transcript || '—'}</span></p>
+              <p>{assessment.feedback}</p>
+              <small>{assessment.model} · {assessment.limitation}</small>
+            </section>
+          )}
 
           <div className="pronunciation-controls">
             <PlayAllButton

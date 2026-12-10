@@ -8,6 +8,7 @@ function getSupportedMimeType(): string {
 export interface UseAudioRecorderReturn {
   isRecording: boolean;
   hasRecording: boolean;
+  recordingBlob: Blob | null;
   error: string;
   startRecording: () => Promise<void>;
   stopRecording: () => void;
@@ -18,6 +19,7 @@ export interface UseAudioRecorderReturn {
 export function useAudioRecorder(): UseAudioRecorderReturn {
   const [isRecording, setIsRecording] = useState(false);
   const [hasRecording, setHasRecording] = useState(false);
+  const [recordingBlob, setRecordingBlob] = useState<Blob | null>(null);
   const [error, setError] = useState('');
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -32,6 +34,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
       recordedUrlRef.current = null;
     }
     setHasRecording(false);
+    setRecordingBlob(null);
   }, []);
 
   const stopStream = useCallback(() => {
@@ -75,6 +78,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
         const blob = new Blob(chunksRef.current, {
           type: mimeType || recorder.mimeType || 'audio/webm',
         });
+        setRecordingBlob(blob);
         recordedUrlRef.current = URL.createObjectURL(blob);
         setHasRecording(true);
         stopStream();
@@ -121,6 +125,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
     () => ({
       isRecording,
       hasRecording,
+      recordingBlob,
       error,
       startRecording,
       stopRecording,
@@ -130,6 +135,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
     [
       isRecording,
       hasRecording,
+      recordingBlob,
       error,
       startRecording,
       stopRecording,
