@@ -95,6 +95,8 @@ export default function VocabExampleLine({
   focusRomaji,
   imageUrl,
   lessonNumber,
+  audioDeviceId,
+  onRecordingStarted,
   lessonGrammars = [],
   grammarLessonNumberById,
   onSpeakJa,
@@ -108,6 +110,8 @@ export default function VocabExampleLine({
   focusKana?: string | null;
   focusRomaji?: string | null;
   imageUrl?: string | null;
+  audioDeviceId?: string;
+  onRecordingStarted?: () => void;
   /** Bài hiện tại — để link sang trang ngữ pháp cùng bài. */
   lessonNumber?: number;
   lessonGrammars?: GrammarMatchInput[];
@@ -256,6 +260,8 @@ export default function VocabExampleLine({
               target={example.ja}
               ariaLabel={`Ghi âm và chấm câu: ${example.ja}`}
               buttonClassName="vocab-round-btn vocab-round-btn--sm"
+              audioDeviceId={audioDeviceId}
+              onRecordingStarted={onRecordingStarted}
             />
             <button
               type="button"

@@ -3223,6 +3223,39 @@
   gap: 0.5rem;
 }
 
+.vocab-microphone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  color: var(--vc-example-muted);
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.vocab-microphone label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.vocab-microphone select {
+  width: min(13rem, 34vw);
+  min-width: 8rem;
+  height: 2rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--vc-example-border);
+  border-radius: 0.5rem;
+  background: var(--vc-example-bg);
+  color: var(--vc-example-text);
+  font: inherit;
+}
+
+.vocab-microphone__error {
+  max-width: 13rem;
+  color: var(--primary-color);
+  overflow-wrap: anywhere;
+}
+
 .vocab-examples__hint {
   font-size: 0.74rem;
   color: var(--vc-example-muted);
@@ -3246,6 +3279,10 @@
 @media (max-width: 720px) {
   .vocab-examples__hint {
     display: none;
+  }
+
+  .vocab-microphone select {
+    width: min(11rem, 42vw);
   }
 }
 

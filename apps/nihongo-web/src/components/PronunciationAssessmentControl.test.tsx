@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
+  useAudioRecorder: vi.fn(),
   recorder: {
     state: {} as {
       isRecording: boolean;
@@ -17,7 +18,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../hooks/useAudioRecorder', () => ({
-  useAudioRecorder: () => mocks.recorder.state,
+  useAudioRecorder: (audioDeviceId: string) => {
+    mocks.useAudioRecorder(audioDeviceId);
+    return mocks.recorder.state;
+  },
 }));
 vi.mock('../lib/api-client', () => ({ apiRequest: mocks.apiRequest }));
 
@@ -41,6 +45,26 @@ beforeEach(() => {
 });
 
 describe('PronunciationAssessmentControl', () => {
+  it('uses the selected microphone and refreshes device labels after recording starts', () => {
+    const onRecordingStarted = vi.fn();
+    const props = {
+      target: '私',
+      ariaLabel: 'Ghi âm và chấm phát âm 私',
+      buttonClassName: 'record-button',
+      audioDeviceId: 'microphone-1',
+      onRecordingStarted,
+    };
+    const { rerender } = render(<PronunciationAssessmentControl {...props} />);
+
+    expect(mocks.useAudioRecorder).toHaveBeenLastCalledWith('microphone-1');
+    expect(onRecordingStarted).not.toHaveBeenCalled();
+
+    mocks.recorder.state = { ...mocks.recorder.state, isRecording: true };
+    rerender(<PronunciationAssessmentControl {...props} />);
+
+    expect(onRecordingStarted).toHaveBeenCalledOnce();
+  });
+
   it('automatically sends a completed recording for the selected text', async () => {
     const blob = new Blob(['voice'], { type: 'audio/webm' });
     const { rerender } = render(

@@ -14,12 +14,16 @@ interface PronunciationAssessmentControlProps {
   target: string;
   ariaLabel: string;
   buttonClassName: string;
+  audioDeviceId?: string;
+  onRecordingStarted?: () => void;
 }
 
 export default function PronunciationAssessmentControl({
   target,
   ariaLabel,
   buttonClassName,
+  audioDeviceId = '',
+  onRecordingStarted,
 }: PronunciationAssessmentControlProps) {
   const {
     isRecording,
@@ -29,7 +33,7 @@ export default function PronunciationAssessmentControl({
     startRecording,
     stopRecording,
     clearRecording,
-  } = useAudioRecorder();
+  } = useAudioRecorder(audioDeviceId);
   const [assessment, setAssessment] = useState<PronunciationAssessment | null>(null);
   const [assessmentError, setAssessmentError] = useState('');
   const [assessing, setAssessing] = useState(false);
@@ -79,6 +83,10 @@ export default function PronunciationAssessmentControl({
       void assessRecording(recordingBlob, expectedText);
     }
   }, [assessRecording, recordingBlob]);
+
+  useEffect(() => {
+    if (isRecording) onRecordingStarted?.();
+  }, [isRecording, onRecordingStarted]);
 
   const handleRecordToggle = () => {
     if (isRecording) {

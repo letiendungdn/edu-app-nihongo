@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef, useId } from 'react';
+import { useState, useEffect, useMemo, useRef, useId, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { speakJapaneseThenMeaning, meaningForSpeech, playAudio } from '../utils/speech';
@@ -150,6 +150,9 @@ export default function VocabView({
   const router = useRouter();
   const [currentLesson, setCurrentLesson] = useState(initialLessonNumber ?? 1);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [microphoneDeviceId, setMicrophoneDeviceId] = useState('');
+  const [microphoneInputs, setMicrophoneInputs] = useState<MediaDeviceInfo[]>([]);
+  const [microphoneError, setMicrophoneError] = useState('');
   const [wordListVisible, setWordListVisible] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -183,6 +186,28 @@ export default function VocabView({
   const searchAllLessonsOn = useFeatureFlag('vocab-search-all-lessons');
   const { data: search, isFetching: searching } = useVocabSearchQuery(searchAllLessonsOn ? searchQuery : '');
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
+
+  const refreshMicrophoneInputs = useCallback(async () => {
+    if (!navigator.mediaDevices?.enumerateDevices) {
+      setMicrophoneError('Trình duyệt không hỗ trợ liệt kê micro.');
+      return;
+    }
+
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      setMicrophoneInputs(devices.filter((device) => device.kind === 'audioinput'));
+      setMicrophoneError('');
+    } catch {
+      setMicrophoneError('Không lấy được danh sách micro.');
+    }
+  }, []);
+
+  useEffect(() => {
+    const mediaDevices = navigator.mediaDevices;
+    void refreshMicrophoneInputs();
+    mediaDevices?.addEventListener('devicechange', refreshMicrophoneInputs);
+    return () => mediaDevices?.removeEventListener('devicechange', refreshMicrophoneInputs);
+  }, [refreshMicrophoneInputs]);
 
   const selectVocabIndex = (index: number) => {
     const vocab = lessonVocab[index];
@@ -251,6 +276,38 @@ export default function VocabView({
 
   const currentVocab = lessonVocab[currentIndex];
   const patternExamples = currentVocab ? getVocabExamples(currentVocab) : [];
+  const defaultMicrophoneLabel = microphoneInputs
+    .find((device) => device.deviceId === 'default')
+    ?.label.replace(/^Default - /i, '');
+  const microphoneSelector = (
+    <div className="vocab-microphone">
+      <label>
+        <span>Micro</span>
+        <select
+          aria-label="Micro thu âm"
+          value={microphoneDeviceId}
+          onChange={(event) => setMicrophoneDeviceId(event.target.value)}
+        >
+          <option value="">
+            Mặc định hệ thống
+            {defaultMicrophoneLabel ? ` (${defaultMicrophoneLabel})` : ''}
+          </option>
+          {microphoneInputs
+            .filter((device) => device.deviceId && device.deviceId !== 'default')
+            .map((device, index) => (
+              <option key={device.deviceId} value={device.deviceId}>
+                {device.label || `Micro ${index + 1}`}
+              </option>
+            ))}
+        </select>
+      </label>
+      {microphoneError ? (
+        <span className="vocab-microphone__error" role="alert">
+          {microphoneError}
+        </span>
+      ) : null}
+    </div>
+  );
   // Giữ cả kana trong cách viết có kanji; nếu chỉ có kana thì dùng cách đọc.
   const strokeText = currentVocab
     ? flashcardStrokeText(currentVocab.kanji, currentVocab.kana)
@@ -696,7 +753,10 @@ export default function VocabView({
                         target={currentVocab.kanji || currentVocab.kana}
                         ariaLabel={`Ghi âm và chấm phát âm ${currentVocab.kanji || currentVocab.kana}`}
                         buttonClassName="vocab-round-btn vocab-round-btn--soft"
+                        audioDeviceId={microphoneDeviceId}
+                        onRecordingStarted={refreshMicrophoneInputs}
                       />
+                      {!patternExamples.length ? microphoneSelector : null}
                       <KanjiStructureButton
                         text={currentVocab.kanji}
                         withLabel
@@ -730,6 +790,7 @@ export default function VocabView({
               <div className="vocab-examples__head">
                 <span className="vocab-card__examples-label">Ví dụ</span>
                 <div className="vocab-examples__head-actions">
+                  {microphoneSelector}
                   <span className="vocab-examples__hint">
                     Chạm câu để nghe · 🎤 để tự chấm · 筆 để xem nét viết
                   </span>
@@ -747,6 +808,8 @@ export default function VocabView({
                     focusRomaji={currentVocab.romaji}
                     imageUrl={currentVocab.imageUrl}
                     lessonNumber={currentLesson}
+                    audioDeviceId={microphoneDeviceId}
+                    onRecordingStarted={refreshMicrophoneInputs}
                     lessonGrammars={lessonGrammarLinks}
                     grammarLessonNumberById={grammarLessonNumberById}
                     onSpeakJa={handleExampleJapanese}
