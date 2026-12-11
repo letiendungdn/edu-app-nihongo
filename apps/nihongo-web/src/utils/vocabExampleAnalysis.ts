@@ -312,6 +312,30 @@ function partsFromSegments(
   return parts.filter((p) => p.surface.trim().length > 0);
 }
 
+function markHonorificSan(parts: ExampleAnalysisPart[]): ExampleAnalysisPart[] {
+  return parts.map((part, index) => {
+    if (part.surface.replace(/[。！？、．，\s]+/g, '') !== 'さん') return part;
+
+    const previous = parts[index - 1];
+    const next = parts[index + 1];
+    const followsPerson = Boolean(
+      previous &&
+        previous.kind !== 'particle' &&
+        !/^[。！？、．，\s]+$/.test(previous.surface),
+    );
+    const endsAsHonorific =
+      /[。！？、．，]/.test(part.surface) || !next || next.kind === 'particle';
+
+    if (!followsPerson || !endsAsHonorific) return part;
+    return {
+      ...part,
+      gloss: 'Hậu tố xưng hô (đặt sau tên người để thể hiện sự lịch sự).',
+      pos: 'Hậu tố xưng hô',
+      detail: 'Honorific suffix used after a name.',
+    };
+  });
+}
+
 function kanjiCharsOf(text: string): string[] {
   return [...new Set([...text].filter((ch) => hasKanji(ch)))];
 }
@@ -433,10 +457,11 @@ export function buildExampleAnalysis(
   const parts = segments
     ? partsFromSegments(segments, focus?.kanji, focus?.meaning, analysisMetadata)
     : partsFromPlainJa(ja, focus?.kanji, focus?.meaning, analysisMetadata);
-  const cards = parts.filter((p) => !/^[。！？、．，\s]+$/.test(p.surface));
+  const contextualParts = markHonorificSan(parts);
+  const cards = contextualParts.filter((p) => !/^[。！？、．，\s]+$/.test(p.surface));
   const readingLine = kana?.trim().replace(/[\s　]+/g, '') || '';
-  const typedRomaji = buildTypedRomaji(parts);
-  const romajiPlain = parts
+  const typedRomaji = buildTypedRomaji(contextualParts);
+  const romajiPlain = contextualParts
     .map((p) => p.romaji)
     .filter((r): r is string => Boolean(r?.trim()))
     .join(' ');
@@ -455,7 +480,7 @@ export function buildExampleAnalysis(
   return {
     lede,
     typedRomaji: typedRomaji || (romaji ? `${romaji}.` : ''),
-    parts,
+    parts: contextualParts,
     cards,
     kanjiChars: kanjiCharsOf(ja),
   };

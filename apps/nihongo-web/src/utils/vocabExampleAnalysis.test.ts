@@ -101,6 +101,15 @@ const ANALYSIS_META: VocabAnalysisTokenMeta[] = [
     pos: 'Tên riêng',
     detail: 'Family name: Kimura',
   },
+  {
+    surface: 'さん',
+    kind: 'common',
+    reading: 'さん',
+    romaji: 'san',
+    gloss: 'Số ba.',
+    pos: 'Danh từ',
+    detail: 'Number three.',
+  },
 ];
 
 function analyze(
@@ -218,6 +227,34 @@ describe('buildExampleAnalysis', () => {
     const kata = analysis.cards.find((c) => c.surface === '方');
     expect(kata?.reading).toBe('かた');
     expect(analysis.cards.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('xem さん sau tên là hậu tố xưng hô thay vì số ba', () => {
+    const analysis = analyze(
+      'あの方は木村さんです。',
+      'あの かたは きむらさん です。',
+      'Vị kia là chị Kimura.',
+    );
+    const san = analysis.cards.find((part) => part.surface === 'さん');
+
+    expect(san).toMatchObject({
+      gloss: 'Hậu tố xưng hô (đặt sau tên người để thể hiện sự lịch sự).',
+      pos: 'Hậu tố xưng hô',
+    });
+  });
+
+  it('giữ さん là số ba khi nó đứng trong cách đọc của số đếm', () => {
+    const analysis = analyze(
+      '今日はさん番です。',
+      'きょうはさんばんです。',
+      'Hôm nay là số ba.',
+    );
+    const san = analysis.cards.find((part) => part.surface === 'さん');
+
+    expect(san).toMatchObject({
+      gloss: 'Số ba.',
+      pos: 'Danh từ',
+    });
   });
 
   it('không coi は trong lời chào おはようございます là trợ từ chủ đề', () => {

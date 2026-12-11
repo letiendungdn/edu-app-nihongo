@@ -262,6 +262,41 @@ describe('VocabExampleLine pronunciation cards', () => {
     expect(onSpeakJa).toHaveBeenCalledWith(expect.anything(), 'わたし');
   });
 
+  it('adds a pronunciation assessment microphone to each word using its written form', () => {
+    const { container } = render(
+      <VocabExampleLine
+        example={{
+          ja: '私は学生です。',
+          kana: 'わたしはがくせいです。',
+          vi: 'Tôi là học sinh.',
+          en: '',
+          speak: 'わたしはがくせいです。',
+        }}
+        onSpeakJa={vi.fn()}
+        onSpeakVi={vi.fn()}
+        onSpeakBoth={vi.fn()}
+      />,
+    );
+
+    const wordCards = [...container.querySelectorAll('.vocab-example__word')];
+    expect(wordCards.length).toBeGreaterThan(1);
+    for (const card of wordCards) {
+      expect(card.querySelector('button[aria-label^="Ghi âm và chấm phát âm"]')).not.toBeNull();
+    }
+    expect(
+      screen.getByRole('button', { name: 'Ghi âm và chấm phát âm 私' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ghi âm và chấm phát âm は' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ghi âm và chấm phát âm 学生' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ghi âm và chấm phát âm です' }),
+    ).toBeInTheDocument();
+  });
+
   it('opens and closes stroke order from the writing button', () => {
     render(
       <VocabExampleLine

@@ -290,6 +290,7 @@ export default function VocabExampleLine({
           {analysis.cards.map((part, i) => {
             const strokeText = getStrokeText(part.surface);
             const strokeCount = [...strokeText].length;
+            const assessmentTarget = part.surface.replace(/[。！？、．，\s]+/g, '');
             const isStrokeOpen = openStrokeIndex === i;
             const isHeParticle = part.kind === 'particle' && part.surface === 'へ';
             const speakText = isHeParticle ? 'え' : part.reading || part.surface;
@@ -326,7 +327,15 @@ export default function VocabExampleLine({
                     <span className="vocab-example__word-meaning">{gloss.text}</span>
                   ) : null}
                 </span>
-                <span className="vocab-example__word-actions">
+                <div className="vocab-example__word-actions">
+                  <PronunciationAssessmentControl
+                    key={`word-pronunciation-${example.ja}-${i}`}
+                    target={assessmentTarget}
+                    ariaLabel={`Ghi âm và chấm phát âm ${assessmentTarget}`}
+                    buttonClassName="vocab-example__word-action"
+                    audioDeviceId={audioDeviceId}
+                    onRecordingStarted={onRecordingStarted}
+                  />
                   <button
                     type="button"
                     className="vocab-example__word-action"
@@ -366,7 +375,7 @@ export default function VocabExampleLine({
                       筆
                     </button>
                   ) : null}
-                </span>
+                </div>
               </li>
             );
           })}
