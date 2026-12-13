@@ -305,7 +305,15 @@ export default function VocabExampleLine({
                 key={`${part.surface}-${i}`}
                 className={`vocab-example__word${isStrokeOpen ? ' is-open' : ''}`}
               >
-                <span className="vocab-example__word-ja japanese-text">{part.surface}</span>
+                <button
+                  type="button"
+                  className="vocab-example__word-ja japanese-text"
+                  title={`Bấm để nghe ${speakText}`}
+                  aria-label={`Nghe cách đọc ${part.surface}: ${speakText}`}
+                  onClick={(e) => onSpeakJa(e, speakText)}
+                >
+                  {part.surface}
+                </button>
                 <span className="vocab-example__word-reading">
                   {part.reading ? (
                     <span className="japanese-text">{part.reading}</span>

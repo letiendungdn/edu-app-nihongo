@@ -262,6 +262,28 @@ describe('VocabExampleLine pronunciation cards', () => {
     expect(onSpeakJa).toHaveBeenCalledWith(expect.anything(), 'わたし');
   });
 
+  it('speaks the reading when clicking the Japanese word itself', () => {
+    const onSpeakJa = vi.fn();
+    render(
+      <VocabExampleLine
+        example={{
+          ja: '人は誰ですか。',
+          kana: 'ひとはだれですか。',
+          vi: 'Người đó là ai?',
+          en: '',
+          speak: 'ひとはだれですか。',
+        }}
+        onSpeakJa={onSpeakJa}
+        onSpeakVi={vi.fn()}
+        onSpeakBoth={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nghe cách đọc 誰: だれ' }));
+
+    expect(onSpeakJa).toHaveBeenCalledWith(expect.anything(), 'だれ');
+  });
+
   it('adds a pronunciation assessment microphone to each word using its written form', () => {
     const { container } = render(
       <VocabExampleLine
