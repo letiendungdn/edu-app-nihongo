@@ -6,6 +6,12 @@ describe("MlController consent", () => {
   it("deletes collected events when consent is revoked", async () => {
     const tx = {
       mlStudyEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 3 }) },
+      mlExperimentExposure: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      mlExperimentAssignment: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       mlConsent: { upsert: jest.fn().mockResolvedValue({ enabled: false }) },
     };
     const prisma = {
@@ -23,6 +29,9 @@ describe("MlController consent", () => {
     });
 
     expect(tx.mlStudyEvent.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 8 },
+    });
+    expect(tx.mlExperimentExposure.deleteMany).toHaveBeenCalledWith({
       where: { userId: 8 },
     });
     expect(tx.mlConsent.upsert).toHaveBeenCalledWith(

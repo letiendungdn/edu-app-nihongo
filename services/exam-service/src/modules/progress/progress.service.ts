@@ -23,7 +23,7 @@ function fallbackContentId(kana: string, lessonNumber: number): number {
 export class ProgressService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly srsCards: SrsCardRepository,
+    private readonly srsCards: SrsCardRepository
   ) {}
 
   async syncReviewBank(userId: number, dto: SyncReviewDto) {
@@ -47,7 +47,7 @@ export class ProgressService {
         userId,
         contentId,
         item,
-        lastReviewedAt,
+        lastReviewedAt
       );
     }
 
@@ -115,7 +115,7 @@ export class ProgressService {
     const totalStudySeconds = studySessions.reduce((s, r) => s + r.seconds, 0);
     const totalListeningSeconds = listeningLogs.reduce(
       (s, r) => s + r.seconds,
-      0,
+      0
     );
 
     return {
@@ -206,7 +206,12 @@ export class ProgressService {
   }
 
   submitSrsReview(userId: number, dto: SrsReviewDto) {
-    return this.srsCards.submitSrsReview(userId, dto.vocabId, dto.quality);
+    return this.srsCards.submitSrsReview(
+      userId,
+      dto.vocabId,
+      dto.quality,
+      dto.exposureId
+    );
   }
 
   getSrsStats(userId: number) {
@@ -248,7 +253,7 @@ export class ProgressService {
     ]);
 
     const activityMap = Object.fromEntries(
-      activities.map((a) => [a.kind, a.count]),
+      activities.map((a) => [a.kind, a.count])
     );
 
     return {

@@ -1,4 +1,5 @@
 {
+  "version": "2026-12-13.1",
   "_comment": "Bộ câu hỏi đánh giá hỏi đáp ngữ pháp (RAG). expect: regex khớp với pattern của mẫu đúng. offTopic: câu hỏi ngoài phạm vi, điểm nguồn tốt nhất phải DƯỚI ngưỡng MIN_SCORE để không gọi AI.",
   "questions": [
     { "q": "Cách nói mình đã từng làm việc gì đó", "expect": "たことが" },

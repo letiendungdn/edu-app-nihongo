@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from './prisma.service';
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "./prisma.service";
 
-export const VOCABULARY_CONTENT_TYPE = 'VOCABULARY' as const;
+export const VOCABULARY_CONTENT_TYPE = "VOCABULARY" as const;
 
 // ── SM-2 algorithm ────────────────────────────────────────────────────────────
 function sm2(quality: number, ef: number, interval: number, reps: number) {
@@ -20,7 +20,12 @@ function sm2(quality: number, ef: number, interval: number, reps: number) {
   }
   const nextReviewAt = new Date();
   nextReviewAt.setDate(nextReviewAt.getDate() + newInterval);
-  return { easeFactor: newEf, interval: newInterval, repetitions: newReps, nextReviewAt };
+  return {
+    easeFactor: newEf,
+    interval: newInterval,
+    repetitions: newReps,
+    nextReviewAt,
+  };
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -89,7 +94,7 @@ export class SrsCardRepository {
     userId: number,
     contentId: number,
     item: ReviewBankSyncItem,
-    lastReviewedAt: Date | null,
+    lastReviewedAt: Date | null
   ): Promise<void> {
     const key = { userId, contentType: VOCABULARY_CONTENT_TYPE, contentId };
     const data = {
@@ -102,20 +107,26 @@ export class SrsCardRepository {
       const { count } = await this.prisma.srsCard.updateMany({
         where: {
           ...key,
-          OR: [{ lastReviewedAt: null }, { lastReviewedAt: { lt: lastReviewedAt } }],
+          OR: [
+            { lastReviewedAt: null },
+            { lastReviewedAt: { lt: lastReviewedAt } },
+          ],
         },
         data,
       });
       if (count > 0) return;
     }
     // Chưa có thẻ thì tạo; đã có (và mới hơn hoặc bằng) thì giữ nguyên
-    await this.prisma.srsCard.createMany({ data: [{ ...key, ...data }], skipDuplicates: true });
+    await this.prisma.srsCard.createMany({
+      data: [{ ...key, ...data }],
+      skipDuplicates: true,
+    });
   }
 
   async findVocabularyReviewBank(userId: number): Promise<ReviewBankItem[]> {
     const cards = await this.prisma.srsCard.findMany({
       where: { userId, contentType: VOCABULARY_CONTENT_TYPE },
-      orderBy: [{ mastered: 'asc' }, { wrongCount: 'desc' }],
+      orderBy: [{ mastered: "asc" }, { wrongCount: "desc" }],
     });
     if (!cards.length) return [];
 
@@ -155,7 +166,7 @@ export class SrsCardRepository {
         mastered: false,
         OR: [{ nextReviewAt: null }, { nextReviewAt: { lte: now } }],
       },
-      orderBy: [{ nextReviewAt: 'asc' }],
+      orderBy: [{ nextReviewAt: "asc" }],
       take: limit,
     });
     if (!cards.length) return [];
@@ -190,8 +201,21 @@ export class SrsCardRepository {
     userId: number,
     vocabId: number,
     quality: number,
+    exposureId?: string
   ): Promise<SrsReviewResult> {
     return this.prisma.$transaction(async (tx) => {
+      const consentRows = await tx.$queryRaw<Array<{ enabled: boolean }>>`
+        SELECT "enabled"
+        FROM "MlConsent"
+        WHERE "userId" = ${userId}
+        FOR UPDATE
+      `;
+      const exposure = exposureId
+        ? await tx.mlExperimentExposure.findFirst({
+            where: { id: exposureId, userId, cardIds: { has: vocabId } },
+            select: { id: true, key: true, variant: true },
+          })
+        : null;
       const existing = await tx.srsCard.findUnique({
         where: {
           userId_contentType_contentId: {
@@ -207,7 +231,7 @@ export class SrsCardRepository {
         quality,
         existing?.easeFactor ?? 2.5,
         existing?.interval ?? 0,
-        existing?.repetitions ?? 0,
+        existing?.repetitions ?? 0
       );
 
       // Card is considered mastered after 5 successful reps with interval ≥ 21 days
@@ -247,31 +271,28 @@ export class SrsCardRepository {
         },
       });
 
-      const consentRows = await tx.$queryRaw<Array<{ enabled: boolean }>>`
-        SELECT "enabled"
-        FROM "MlConsent"
-        WHERE "userId" = ${userId}
-        FOR UPDATE
-      `;
-      if (consentRows[0]?.enabled) {
+      if (consentRows[0]?.enabled && exposure) {
         const daysSinceReviewBefore = existing?.lastReviewedAt
           ? Math.max(
               0,
               (reviewedAt.getTime() - existing.lastReviewedAt.getTime()) /
-                86_400_000,
+                86_400_000
             )
           : 0;
         const overdueDaysBefore = existing?.nextReviewAt
           ? Math.max(
               0,
               (reviewedAt.getTime() - existing.nextReviewAt.getTime()) /
-                86_400_000,
+                86_400_000
             )
           : 0;
         await tx.mlStudyEvent.create({
           data: {
             userId,
             vocabularyId: vocabId,
+            exposureId: exposure.id,
+            experimentKey: exposure.key,
+            experimentVariant: exposure.variant,
             quality,
             intervalBefore: existing?.interval ?? 0,
             repetitionsBefore: existing?.repetitions ?? 0,
@@ -289,7 +310,10 @@ export class SrsCardRepository {
     });
   }
 
-  async addLessonToSrs(userId: number, lessonNumber: number): Promise<{ added: number }> {
+  async addLessonToSrs(
+    userId: number,
+    lessonNumber: number
+  ): Promise<{ added: number }> {
     const lesson = await this.prisma.lesson.findFirst({
       where: { lessonNumber },
       include: { vocabularies: { select: { id: true } } },

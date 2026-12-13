@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import tempfile
+import time
 import unicodedata
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -16,14 +17,33 @@ import joblib
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Histogram,
+    generate_latest,
+)
+from starlette.responses import Response
 
 from app.model import rank_cards
 
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 MODEL_PATH = Path(os.environ.get("SRS_MODEL_PATH", "/app/models/srs-model.joblib"))
+MODEL_DIR = Path(os.environ.get("SRS_MODEL_DIR", str(MODEL_PATH.parent))).resolve()
 SERVICE_TOKEN = os.environ.get("ML_SERVICE_TOKEN", "")
 WHISPER_SIZE = os.environ.get("WHISPER_MODEL_SIZE", "tiny")
 logger = logging.getLogger(__name__)
+
+ml_requests = Counter(
+    "ml_requests_total",
+    "ML service request count",
+    ["endpoint", "status"],
+)
+ml_latency = Histogram(
+    "ml_request_duration_seconds",
+    "ML service request latency",
+    ["endpoint"],
+)
 
 
 class Card(BaseModel):
@@ -43,6 +63,7 @@ class Card(BaseModel):
 
 class RecommendationRequest(BaseModel):
     cards: list[Card] = Field(max_length=100)
+    modelVersion: str | None = None
 
 
 class WhisperRecognizer:
@@ -74,11 +95,26 @@ class WhisperRecognizer:
 recognizer = WhisperRecognizer()
 
 
-@lru_cache(maxsize=1)
-def load_ranker() -> dict[str, Any]:
-    if not MODEL_PATH.is_file():
-        raise RuntimeError(f"SRS model artifact is missing: {MODEL_PATH}")
-    return joblib.load(MODEL_PATH)
+@lru_cache(maxsize=8)
+def _load_ranker(path: str) -> dict[str, Any]:
+    artifact_path = Path(path)
+    if not artifact_path.is_file():
+        raise RuntimeError(f"SRS model artifact is missing: {artifact_path}")
+    return joblib.load(artifact_path)
+
+
+def load_ranker(version: str | None = None) -> dict[str, Any]:
+    if version is None:
+        return _load_ranker(str(MODEL_PATH))
+    if not re.fullmatch(r"srs-logreg-v\d+-\d{8}T\d{6}Z", version):
+        raise ValueError("Invalid SRS model version")
+    artifact_path = (MODEL_DIR / f"{version}.joblib").resolve()
+    if artifact_path.parent != MODEL_DIR:
+        raise ValueError("Model path is outside the configured model directory")
+    artifact = _load_ranker(str(artifact_path))
+    if artifact.get("version") != version:
+        raise ValueError("Requested model version does not match artifact metadata")
+    return artifact
 
 
 def require_service_token(x_ml_service_token: str | None = Header(default=None)) -> None:
@@ -97,14 +133,36 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Nihongo local ML service", version="1.0.0", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def ml_metrics(request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", "unmatched")
+    ml_latency.labels(endpoint=endpoint).observe(time.perf_counter() - started)
+    ml_requests.labels(endpoint=endpoint, status=str(response.status_code)).inc()
+    return response
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/metrics")
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.post("/recommendations", dependencies=[Depends(require_service_token)])
 def recommendations(request: RecommendationRequest) -> dict[str, Any]:
-    artifact = load_ranker()
+    try:
+        artifact = load_ranker(request.modelVersion)
+    except (RuntimeError, ValueError) as error:
+        logger.exception("Requested SRS model artifact could not be loaded")
+        raise HTTPException(
+            status_code=503, detail="Requested SRS model is unavailable"
+        ) from error
     cards = [card.model_dump() for card in request.cards]
     from datetime import datetime, timezone
 
@@ -114,6 +172,21 @@ def recommendations(request: RecommendationRequest) -> dict[str, Any]:
         "modelSource": artifact["source"],
         "metrics": artifact["metrics"],
         "recommendations": ranked,
+    }
+
+
+@app.post("/models/{version}/validate", dependencies=[Depends(require_service_token)])
+def validate_model(version: str) -> dict[str, Any]:
+    try:
+        artifact = load_ranker(version)
+    except (RuntimeError, ValueError) as error:
+        raise HTTPException(status_code=404, detail="Model artifact is unavailable") from error
+    return {
+        "valid": True,
+        "version": artifact["version"],
+        "source": artifact["source"],
+        "datasetHash": artifact.get("dataset_hash"),
+        "metrics": artifact["metrics"],
     }
 
 

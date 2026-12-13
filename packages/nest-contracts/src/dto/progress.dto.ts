@@ -1,5 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
 import {
   IsArray,
   IsBoolean,
@@ -7,8 +7,9 @@ import {
   IsOptional,
   IsString,
   Min,
+  IsUUID,
   ValidateNested,
-} from 'class-validator';
+} from "class-validator";
 
 export class ReviewItemDto {
   @ApiProperty()
@@ -57,7 +58,7 @@ export class SyncReviewDto {
 }
 
 export class LogListeningDto {
-  @ApiProperty({ example: '2026-06-24' })
+  @ApiProperty({ example: "2026-06-24" })
   @IsString()
   date: string;
 
@@ -68,7 +69,7 @@ export class LogListeningDto {
 }
 
 export class UpsertDailyNoteDto {
-  @ApiProperty({ example: '2026-06-26' })
+  @ApiProperty({ example: "2026-06-26" })
   @IsString()
   date: string;
 
@@ -102,7 +103,7 @@ export class DailyGoalItemDto {
 }
 
 export class UpsertDailyGoalsDto {
-  @ApiProperty({ example: '2026-06-26' })
+  @ApiProperty({ example: "2026-06-26" })
   @IsString()
   date: string;
 
@@ -114,7 +115,7 @@ export class UpsertDailyGoalsDto {
 }
 
 export class SrsReviewDto {
-  @ApiProperty({ description: 'Vocabulary ID' })
+  @ApiProperty({ description: "Vocabulary ID" })
   @IsInt()
   vocabId: number;
 
@@ -123,21 +124,32 @@ export class SrsReviewDto {
   @IsInt()
   @Min(1)
   quality: number;
+
+  @ApiPropertyOptional({
+    format: "uuid",
+    description: "SRS recommendation exposure ID",
+  })
+  @IsOptional()
+  @IsUUID()
+  exposureId?: string;
 }
 
 export class SrsAddLessonDto {
-  @ApiProperty({ description: 'Lesson number to add to SRS deck' })
+  @ApiProperty({ description: "Lesson number to add to SRS deck" })
   @IsInt()
   @Min(1)
   lessonNumber: number;
 }
 
 export class LogActivityDto {
-  @ApiProperty({ example: 'vocab', description: 'Activity kind: vocab | kanji' })
+  @ApiProperty({
+    example: "vocab",
+    description: "Activity kind: vocab | kanji",
+  })
   @IsString()
   kind: string;
 
-  @ApiProperty({ example: '2026-09-12' })
+  @ApiProperty({ example: "2026-09-12" })
   @IsString()
   date: string;
 }

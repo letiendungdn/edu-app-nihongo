@@ -6,6 +6,7 @@ import {
   docText,
   lexicalScore,
   normalize,
+  ndcgAtK,
   parseCitations,
   rank,
   vectorToBytes,
@@ -16,7 +17,7 @@ const doc = (
   id: number,
   pattern: string,
   vector: number[],
-  jlptLevel = "N4",
+  jlptLevel = "N4"
 ): IndexedDoc => ({
   grammarId: id,
   pattern,
@@ -72,7 +73,7 @@ describe("grammar-qa (RAG)", () => {
 
   it("câu hỏi có chữ Nhật của mẫu thì mẫu đó được đẩy lên", () => {
     expect(
-      lexicalScore("たことがある nghĩa là gì?", "V たことがあります"),
+      lexicalScore("たことがある nghĩa là gì?", "V たことがあります")
     ).toBe(1);
     expect(lexicalScore("đã từng làm gì", "V たことがあります")).toBe(0);
     const docs = [
@@ -80,7 +81,7 @@ describe("grammar-qa (RAG)", () => {
       doc(2, "V ばかりです", [0.9, 0.44]),
     ];
     expect(
-      rank(normalize([1, 0]), "ばかり dùng thế nào", docs, 2)[0].grammarId,
+      rank(normalize([1, 0]), "ばかり dùng thế nào", docs, 2)[0].grammarId
     ).toBe(2);
   });
 
@@ -93,14 +94,19 @@ describe("grammar-qa (RAG)", () => {
 
   it("chỉ nhận trích dẫn hợp lệ, bỏ số AI bịa ngoài phạm vi", () => {
     expect(
-      parseCitations("Dùng để kể kinh nghiệm [1][3]. Xem thêm [7] và [0].", 5),
+      parseCitations("Dùng để kể kinh nghiệm [1][3]. Xem thêm [7] và [0].", 5)
     ).toEqual([1, 3]);
     expect(parseCitations("Không có trích dẫn", 5)).toEqual([]);
   });
 
   it("cache coi câu hỏi khác hoa thường, khoảng trắng là một", () => {
     expect(cacheKey("  Cách   dùng ばかり ")).toBe(
-      cacheKey("cách dùng ばかり"),
+      cacheKey("cách dùng ばかり")
     );
+  });
+
+  it("NDCG@5 đạt 1 khi mẫu đúng đứng đầu", () => {
+    expect(ndcgAtK([0], 5)).toBe(1);
+    expect(ndcgAtK([4], 5)).toBeCloseTo(0.38685, 4);
   });
 });

@@ -5,6 +5,13 @@ Muốn học theo từng tuần và thực hành trên dự án này? Xem [lộ 
 ## Các tính năng
 
 - **Xếp hạng thẻ SRS thích ứng:** Lịch SM-2 hiện tại vẫn quyết định thẻ nào đến hạn. Mô hình hồi quy logistic có phiên bản ước tính nguy cơ quên và sắp xếp các thẻ đến hạn; giao diện hiển thị mức nguy cơ cùng lý do ngắn.
+- **A/B experiment cho thứ tự ôn SRS:** user opt-in được gán ngẫu nhiên một lần và lưu cố định trong `srs-ranking-v2`. Server tạo exposure gồm variant, model version, nguồn xếp hạng và card IDs; khi review, server xác minh exposure thuộc user và card thay vì tin variant từ client. Thu hồi consent sẽ xóa event, exposure và assignment. Báo cáo admin tổng hợp theo learner, kèm khoảng tin cậy xấp xỉ; pass rate là có điều kiện trên người đã review, không phải kết luận nhân quả.
+
+- **Regression evaluation cho Grammar RAG:** `npm run eval:grammar-qa -- http://localhost:8080 --json --output=artifacts/rag-eval.json` đo Hit@1, Hit@5, MRR, NDCG@5 và off-topic rejection. Có thể đặt ngưỡng qua `RAG_MIN_HIT1`, `RAG_MIN_HIT5`, `RAG_MIN_MRR`, `RAG_MIN_NDCG5`; lệnh trả mã lỗi nếu không đạt ngưỡng. CI hiện chạy unit test ML; live RAG evaluation cần endpoint/model và credentials riêng.
+- **Model registry và lifecycle:** bảng `MlModelRegistry` lưu candidate/active/archived cùng artifact URI, metrics, git commit và dataset hash. Promotion/rollback kiểm tra artifact versioned trong volume ML trước khi đổi active model; SRS treatment chỉ gọi đúng active version. Không có active model thì báo fallback SM-2 thay vì chạy model mặc định không đăng ký.
+- **Persistent SRS experiment:** bảng `MlExperimentAssignment` gắn variant cố định cho từng user theo experiment key; việc assign không thay đổi khi SRS được gọi lại.
+- **ML observability:** ML service `/metrics` xuất Prometheus counter và latency histogram theo route/status; Prometheus scrape riêng, alerts cho target down, lỗi 5xx, latency SRS; Grafana có dashboard ML.
+- **ASR benchmark:** `python -m app.benchmark_asr --input <dataset.json> --output <report.json>` đo exact-match và CER (character error rate, phù hợp tiếng Nhật không phân tách từ bằng dấu cách).
 - **Chuyển sang lịch SM-2 khi ML lỗi:** Nếu dịch vụ xếp hạng ML không hoạt động, trang SRS báo rõ tình trạng và dùng thứ tự thẻ SM-2 hiện có.
 - **Luyện phát âm:** Mô hình tiếng Nhật `faster-whisper` tự host chuyển bản ghi ngắn thành văn bản. Giao diện hiển thị phần trăm khớp và tô ký tự thiếu, thừa hoặc khác với câu mẫu; hiragana và katakana được quy về cùng cách đọc khi so sánh. Ghi âm tự dừng sau 1,2 giây im lặng sau khi phát hiện tiếng nói; thẻ chỉ một âm có thể quá ngắn để Whisper nhận dạng. Đây không phải điểm âm vị, giọng vùng miền hay cao độ.
 - **Huấn luyện có thể tái lập:** Dữ liệu tổng hợp được tạo với seed cố định theo chuỗi sự kiện. Đánh giá dùng 20% mẫu cuối (dữ liệu thật được sắp theo thời gian) và ghi ROC-AUC, accuracy, precision, recall cùng Brier score cạnh tệp mô hình.
@@ -36,6 +43,8 @@ docker compose restart ml-service
 ```
 
 Volume lưu mô hình được giữ nguyên qua các lần khởi động lại. Trước khi phát hành lên production, hãy xem xét các chỉ số và số lượng mẫu; không đưa mô hình huấn luyện bằng dữ liệu người học lên registry công khai. Nếu người học rút lại quyền sau khi mô hình đã được huấn luyện, cần huấn luyện lại mà không dùng các sự kiện đó rồi thay mô hình, vì xóa hàng dữ liệu khỏi cơ sở dữ liệu không thể loại bỏ ảnh hưởng của chúng khỏi mô hình đã có.
+
+Artifact được huấn luyện tạo cả `srs-model.joblib` và một file bất biến `<model-version>.joblib` trong volume `/app/models`. Admin đăng ký model với `modelType=srs-ranker`, URI `local://models/<model-version>.joblib`, source, dataset hash và metrics; sau đó promote qua endpoint admin. Rollback chọn một version đã đăng ký và kiểm tra artifact trước khi kích hoạt lại. Không dùng artifact URI tùy ý hoặc tải joblib từ URL ngoài.
 
 ## Quyền riêng tư và giới hạn của tính năng phát âm
 

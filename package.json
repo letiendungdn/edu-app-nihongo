@@ -37,6 +37,7 @@
     "db:erd": "npm run erd -w @edu/prisma-nihongo",
     "db:backup": "node scripts/run-os.mjs script infra/backups/backup",
     "db:export-content": "node scripts/run-os.mjs script infra/postgres/export-content-seed",
+    "eval:grammar-qa": "node services/api-gateway/scripts/grammar-qa-eval.mjs",
     "media:download": "node packages/vocab-images/scripts/download-media.mjs",
     "media:sync": "node packages/vocab-images/scripts/sync-public.mjs",
     "media:setup": "npm run media:download && npm run media:sync && npm run seed:vocab-images",

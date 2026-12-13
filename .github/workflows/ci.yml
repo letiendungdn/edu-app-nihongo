@@ -163,6 +163,8 @@ jobs:
           JWT_SECRET: test-secret
           CONTENT_GRPC_URL: localhost:50051
           EXAM_GRPC_URL: localhost:50052
+      - name: ML service tests
+        run: docker build --target test -f services/ml-service/Dockerfile .
       # Test chạy SQL thật cho chỗ dễ đua nhau (trả tiền coach, đặt lịch, refresh token, cron nhiều pod)
       # và signaling thật (quyền vào phòng). DB riêng: test xóa dữ liệu.
       - name: DB integration tests

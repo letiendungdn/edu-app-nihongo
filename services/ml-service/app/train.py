@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from random import Random
@@ -138,12 +140,23 @@ def train_and_save(
         "features": list(FEATURE_NAMES),
         "version": f"srs-logreg-v1-{trained_at.strftime('%Y%m%dT%H%M%SZ')}",
         "source": source,
+        "dataset_hash": hashlib.sha256(
+            json.dumps(
+                {"features": features, "labels": labels},
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest(),
         "trained_at": trained_at.isoformat(),
         "learner_count": learner_count,
         "metrics": metrics,
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(artifact, output)
+    versioned_output = output.parent / f"{artifact['version']}.joblib"
+    if versioned_output != output:
+        temporary_versioned = versioned_output.with_suffix(".joblib.tmp")
+        shutil.copyfile(output, temporary_versioned)
+        temporary_versioned.replace(versioned_output)
     output.with_suffix(".metrics.json").write_text(
         json.dumps({key: value for key, value in artifact.items() if key != "estimator"}, indent=2)
         + "\n",

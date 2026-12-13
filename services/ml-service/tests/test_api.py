@@ -11,9 +11,9 @@ def _client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(
         main,
         "load_ranker",
-        lambda: {
+        lambda version=None: {
             "estimator": object(),
-            "version": "test-v1",
+            "version": version or "srs-logreg-v1-20261213T000000Z",
             "source": "synthetic",
             "metrics": {},
         },
@@ -26,6 +26,17 @@ def test_recommendations_require_internal_token(monkeypatch: pytest.MonkeyPatch)
     with _client(monkeypatch) as client:
         response = client.post("/recommendations", json={"cards": []})
     assert response.status_code == 401
+
+
+def test_model_validation_requires_internal_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    with _client(monkeypatch) as client:
+        response = client.post("/models/srs-logreg-v1-20261213T000000Z/validate")
+    assert response.status_code == 401
+
+
+def test_model_version_path_rejects_traversal() -> None:
+    with pytest.raises(ValueError, match="Invalid SRS model version"):
+        main.load_ranker("../outside")
 
 
 def test_pronunciation_rejects_unsupported_upload_type(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -54,3 +65,15 @@ def test_faster_whisper_decodes_wav_audio() -> None:
 
 def test_character_similarity_treats_katakana_and_hiragana_as_equivalent() -> None:
     assert main.character_similarity("カタカナ", "かたかな") == 1.0
+
+
+def test_asr_benchmark_report_is_deterministic() -> None:
+    from app.benchmark_asr import benchmark
+
+    report = benchmark([
+        {"reference": "これは 日本語です", "hypothesis": "これは 日本語です"},
+        {"reference": "おはよう", "hypothesis": "おはよ"},
+    ])
+    assert report["sampleCount"] == 2
+    assert report["exactMatchRate"] == 0.5
+    assert 0 <= report["characterErrorRate"] <= 1

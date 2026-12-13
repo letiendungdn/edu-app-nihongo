@@ -586,7 +586,10 @@ services:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
     depends_on:
-      - api-gateway
+      api-gateway:
+        condition: service_started
+      ml-service:
+        condition: service_healthy
 
   grafana:
     image: grafana/grafana:10.4.0

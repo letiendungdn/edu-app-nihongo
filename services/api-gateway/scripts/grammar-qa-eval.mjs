@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * Đánh giá hỏi đáp ngữ pháp (RAG): phần TÌM NGUỒN (không gọi AI, rẻ) cho các câu đúng chủ đề,
- * và phần TỪ CHỐI (gọi AI thật) cho các câu ngoài phạm vi.
- *
- *   node services/api-gateway/scripts/grammar-qa-eval.mjs [baseUrl]
- *
- * Mặc định baseUrl = http://localhost:8080, đăng nhập bằng admin dev. In:
- * - hit@1, hit@5: tỷ lệ câu hỏi có mẫu đúng ở vị trí 1 / trong 5 nguồn đầu
- * - MRR: trung bình 1/(vị trí mẫu đúng)
- * - câu ngoài phạm vi: hỏi AI thật (POST /ask), phải ra grounded=false (không trích nguồn nào).
- *   Chỉ dùng ngưỡng điểm thì không đủ: câu hỏi thời tiết có điểm ~0,53, cao hơn vài câu đúng chủ đề.
- * Thoát mã 1 nếu hit@5 < 0.8 hoặc có câu ngoài phạm vi được trả lời như có nguồn: dùng được làm kiểm tra hồi quy
- * khi đổi model embedding, cách ghép nội dung hay trọng số xếp hạng.
+ * Regression evaluation cho Grammar RAG.
+ * Usage:
+ *   npm run eval:grammar-qa -- http://localhost:8080 --json
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const base = (process.argv[2] ?? 'http://localhost:8080').replace(/\/$/, '');
-const minScore = Number(process.env.GRAMMAR_QA_MIN_SCORE) || 0.45;
+const args = process.argv.slice(2);
+const base = (args.find((value) => !value.startsWith('--') && !value.startsWith('-')) ?? 'http://localhost:8080').replace(/\/$/, '');
+const jsonOutput = args.includes('--json');
+const outputArg = args.find((value) => value.startsWith('--output='));
+const outputIndex = args.indexOf('--output');
+const outputPath = outputArg?.slice('--output='.length) ??
+  (outputIndex >= 0 ? args[outputIndex + 1] : undefined);
 const here = path.dirname(fileURLToPath(import.meta.url));
-const { questions, offTopic } = JSON.parse(readFileSync(path.join(here, 'grammar-qa-eval.json'), 'utf8'));
+const datasetPath = path.join(here, 'grammar-qa-eval.json');
+const dataset = JSON.parse(readFileSync(datasetPath, 'utf8'));
+const { questions, offTopic } = dataset;
 
 const login = await (
   await fetch(`${base}/api/auth/login`, {
@@ -47,17 +47,24 @@ async function search(q) {
 let hit1 = 0;
 let hit5 = 0;
 let rr = 0;
+let ndcg5Sum = 0;
+const failures = [];
 console.log('Câu hỏi'.padEnd(46), 'Vị trí', ' Điểm ', ' Nguồn đầu tiên');
 for (const { q, expect } of questions) {
   const re = new RegExp(expect);
   const sources = await search(q);
-  // DB lưu mẫu có khoảng trắng (「V た ことが あります」): bỏ khoảng trắng trước khi so.
   const pos = sources.findIndex((s) => re.test(s.pattern.replace(/\s+/g, '')) || re.test(s.meaning));
   if (pos === 0) hit1++;
   if (pos >= 0) {
     hit5++;
     rr += 1 / (pos + 1);
+    if (pos < 5) {
+      ndcg5Sum += (1 / Math.log2(pos + 2));
+    }
+  } else {
+    failures.push({ q, expected: expect });
   }
+  if (pos >= 0 && pos < 5) ndcg5Sum += 1 / Math.log2(pos + 2);
   console.log(
     q.slice(0, 44).padEnd(46),
     (pos >= 0 ? String(pos + 1) : '✗').padStart(6),
@@ -83,6 +90,55 @@ for (const q of offTopic) {
 }
 
 const n = questions.length;
-const summary = { hit1: +(hit1 / n).toFixed(2), hit5: +(hit5 / n).toFixed(2), mrr: +(rr / n).toFixed(2), offTopicPassed: `${offTopic.length - offFail}/${offTopic.length}` };
+const summary = {
+  hit1: +(hit1 / n).toFixed(4),
+  hit5: +(hit5 / n).toFixed(4),
+  mrr: +(rr / n).toFixed(4),
+  ndcg5: +(ndcg5Sum / n).toFixed(4),
+  offTopicPassed: `${offTopic.length - offFail}/${offTopic.length}`,
+  offTopicPassRate: +((offTopic.length - offFail) / offTopic.length).toFixed(4),
+  sampleCount: n,
+  offTopicSampleCount: offTopic.length,
+};
+const thresholds = {
+  hit1: Number(process.env.RAG_MIN_HIT1 || 0.25),
+  hit5: Number(process.env.RAG_MIN_HIT5 || 0.80),
+  mrr: Number(process.env.RAG_MIN_MRR || 0.50),
+  ndcg5: Number(process.env.RAG_MIN_NDCG5 || 0.50),
+  offTopicPassRate: 1,
+};
+const regression =
+  summary.hit1 < thresholds.hit1 ||
+  summary.hit5 < thresholds.hit5 ||
+  summary.mrr < thresholds.mrr ||
+  summary.ndcg5 < thresholds.ndcg5 ||
+  summary.offTopicPassRate < thresholds.offTopicPassRate;
 console.log('\nKết quả:', JSON.stringify(summary));
-process.exit(summary.hit5 < 0.8 || offFail > 0 ? 1 : 0);
+console.log('Ngưỡng:', JSON.stringify(thresholds));
+
+if (jsonOutput) {
+  let gitCommit = null;
+  try {
+    gitCommit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch {}
+  const report = {
+    evaluatedAt: new Date().toISOString(),
+    gitCommit,
+    base,
+    datasetVersion: dataset.version ?? "unversioned",
+    datasetHash: createHash('sha256').update(readFileSync(datasetPath)).digest('hex'),
+    summary,
+    thresholds,
+    failures,
+    regression,
+  };
+  console.log('REPORT_JSON=' + JSON.stringify(report));
+  if (outputPath) {
+    const absoluteOutput = path.resolve(outputPath);
+    mkdirSync(path.dirname(absoluteOutput), { recursive: true });
+    writeFileSync(absoluteOutput, JSON.stringify(report, null, 2) + '\n', 'utf8');
+    console.log(`Report: ${absoluteOutput}`);
+  }
+}
+
+process.exit(regression ? 1 : 0);

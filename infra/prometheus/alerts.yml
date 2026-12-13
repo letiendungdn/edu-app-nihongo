@@ -61,3 +61,45 @@ groups:
           summary: "Event loop api-gateway bị chặn (p99 lag {{ $value | humanizeDuration }})"
           description: "Có code đồng bộ nặng (JSON lớn, regex, bcrypt) chặn mọi request. Profile CPU theo learn-performance-k6 mục 5."
           runbook: "docs/learn-performance-k6.md#5-profile-node-khi-cpu-là-nút-thắt"
+
+  - name: edu-ml-service
+    rules:
+      - alert: MlServiceTargetDown
+        expr: up{job="ml-service"} == 0
+        for: 2m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Prometheus không lấy được metric ML service"
+          description: "Kiểm tra container, healthcheck và endpoint nội bộ /metrics."
+          runbook: "docs/ml-learning-features.md"
+
+      - alert: MlServiceHighErrorRate
+        expr: |
+          (
+            sum(rate(ml_requests_total{job="ml-service",status=~"5.."}[5m]))
+            / sum(rate(ml_requests_total{job="ml-service"}[5m]))
+          ) > 0.05
+          and sum(rate(ml_requests_total{job="ml-service"}[5m])) > 0.02
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "ML service trả lỗi 5xx > 5%"
+          description: "Kiểm tra model artifact, Whisper cache và lỗi inference; gateway sẽ fallback ranking SRS sang SM-2."
+          runbook: "docs/ml-learning-features.md"
+
+      - alert: MlRecommendationHighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(ml_request_duration_seconds_bucket{job="ml-service",endpoint="/recommendations"}[5m]))
+          ) > 1
+          and sum(rate(ml_request_duration_seconds_count{job="ml-service",endpoint="/recommendations"}[5m])) > 0.02
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "p95 SRS ML inference vượt 1 giây"
+          description: "Kiểm tra model artifact, CPU saturation và số lượng card mỗi batch."
+          runbook: "docs/ml-learning-features.md"

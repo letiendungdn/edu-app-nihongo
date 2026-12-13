@@ -134,7 +134,7 @@ export function lexicalScore(question: string, pattern: string): number {
       return (
         common >= 3 || (common >= 2 && common === Math.min(r.length, p.length))
       );
-    }),
+    })
   )
     ? 1
     : 0;
@@ -142,18 +142,83 @@ export function lexicalScore(question: string, pattern: string): number {
 
 const LEXICAL_WEIGHT = 0.15;
 
+function tokenizeBm25(value: string): string[] {
+  return (
+    value
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\w]+/gu) ??
+    []
+  );
+}
+
+export function bm25Scores(
+  question: string,
+  documents: IndexedDoc[],
+  k1 = 1.5,
+  b = 0.75
+): number[] {
+  const terms = tokenizeBm25(question);
+  if (terms.length === 0) return documents.map(() => 0);
+  const tokenized = documents.map((doc) => tokenizeBm25(doc.text));
+  const avgLength =
+    tokenized.reduce((sum, doc) => sum + doc.length, 0) /
+    Math.max(tokenized.length, 1);
+  const docFrequency = new Map<string, number>();
+  for (const doc of tokenized) {
+    const unique = new Set(doc);
+    for (const term of unique) {
+      docFrequency.set(term, (docFrequency.get(term) ?? 0) + 1);
+    }
+  }
+  return tokenized.map((docTerms) => {
+    const frequencies = new Map<string, number>();
+    for (const term of docTerms) {
+      frequencies.set(term, (frequencies.get(term) ?? 0) + 1);
+    }
+    const lengthNorm = 1 - b + b * (docTerms.length / Math.max(avgLength, 1));
+    return terms.reduce((score, term) => {
+      const frequency = frequencies.get(term) ?? 0;
+      if (!frequency) return score;
+      const df = docFrequency.get(term) ?? 0;
+      const idf = Math.log(
+        1 + (documents.length - df + 0.5) / Math.max(df + 0.5, 1)
+      );
+      return (
+        score + idf * ((frequency * (k1 + 1)) / (frequency + k1 * lengthNorm))
+      );
+    }, 0);
+  });
+}
+
+export function ndcgAtK(relevantRanks: number[], k: number): number {
+  if (relevantRanks.length === 0) return 0;
+  const dcg = relevantRanks.reduce(
+    (sum, rank, index) => (index < k ? sum + 1 / Math.log2(rank + 2) : sum),
+    0
+  );
+  const ideal = relevantRanks
+    .slice()
+    .sort((a, b) => a - b)
+    .slice(0, k)
+    .reduce((sum, _, index) => sum + 1 / Math.log2(index + 2), 0);
+  return ideal === 0 ? 0 : dcg / ideal;
+}
+
 /** Xếp hạng kết hợp vector + chữ; gộp các dòng trùng mẫu (cùng mẫu có ở nhiều giáo trình). */
 export function rank(
   query: Float32Array,
   question: string,
   docs: IndexedDoc[],
-  k: number,
+  k: number
 ): RankedSource[] {
-  const scored = docs.map((d) => ({
+  const bm25 = bm25Scores(question, docs);
+  const scored = docs.map((d, index) => ({
     doc: d,
     score:
       (1 - LEXICAL_WEIGHT) * dot(query, d.vector) +
-      LEXICAL_WEIGHT * lexicalScore(question, d.pattern),
+      LEXICAL_WEIGHT *
+        (lexicalScore(question, d.pattern) + Math.min(1, bm25[index] / 10)),
   }));
   scored.sort((a, b) => b.score - a.score);
   const seen = new Set<string>();
@@ -188,7 +253,7 @@ export const SYSTEM_PROMPT = [
 
 export function buildUserPrompt(
   question: string,
-  sources: { text: string }[],
+  sources: { text: string }[]
 ): string {
   const numbered = sources.map((s, i) => `[${i + 1}]\n${s.text}`).join("\n\n");
   return `NGUỒN:\n${numbered}\n\nCÂU HỎI: ${question}`;
