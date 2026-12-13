@@ -327,27 +327,7 @@ jobs:
           target: google_apis
           disable-animations: true
           working-directory: apps/nihongo-android
-          script: |
-            chmod +x gradlew
-            attempt=1
-            while [ "$attempt" -le 3 ]; do
-              if ./gradlew connectedDebugAndroidTest > /tmp/android-instrumented-gradle.log 2>&1; then
-                cat /tmp/android-instrumented-gradle.log
-                exit 0
-              else
-                status=$?
-              fi
-
-              cat /tmp/android-instrumented-gradle.log
-              if [ "$attempt" -eq 3 ] || ! grep -Eq 'status code 429|Too Many Requests' /tmp/android-instrumented-gradle.log; then
-                exit "$status"
-              fi
-
-              delay=$((attempt * 30))
-              echo "Maven Central rate-limited the build; retrying in ${delay}s."
-              sleep "$delay"
-              attempt=$((attempt + 1))
-            done
+          script: sh ./ci-connected-android-tests.sh
       - name: Test report
         if: failure()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
