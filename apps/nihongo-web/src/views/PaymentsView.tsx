@@ -54,6 +54,9 @@ function paymentTitle(p: PaymentRecord): string {
   if (p.subscription) {
     return `Gói ${p.subscription.plan}`;
   }
+  if (p.storeOrder) {
+    return `Cửa hàng — ${p.storeOrder.items.map((item) => item.titleSnapshot).join(', ')}`;
+  }
   return `Giao dịch #${p.id}`;
 }
 

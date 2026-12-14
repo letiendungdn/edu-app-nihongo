@@ -122,6 +122,37 @@ export class AdminController {
     });
   }
 
+  @Get("store/products")
+  @ApiOperation({ summary: "Danh mục sản phẩm số (admin)" })
+  listStoreProducts(@CurrentUser() user: AuthUserPayload) {
+    return this.payments.request("GET", "/api/store/admin/products", { user });
+  }
+
+  @Post("store/products")
+  @ApiOperation({ summary: "Tạo sản phẩm số (admin)" })
+  createStoreProduct(
+    @CurrentUser() user: AuthUserPayload,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.payments.request("POST", "/api/store/admin/products", {
+      user,
+      body,
+    });
+  }
+
+  @Patch("store/products/:id")
+  @ApiOperation({ summary: "Cập nhật sản phẩm số (admin)" })
+  updateStoreProduct(
+    @CurrentUser() user: AuthUserPayload,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.payments.request("PATCH", `/api/store/admin/products/${id}`, {
+      user,
+      body,
+    });
+  }
+
   @Get("support/threads")
   @ApiOperation({ summary: "Danh sách hội thoại hỗ trợ (admin)" })
   listSupportThreads() {

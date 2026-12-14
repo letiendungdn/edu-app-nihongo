@@ -4,6 +4,7 @@ import type {
   AdminStats,
   AdminSupportThreadSummary,
   AdminUserSummary,
+  AdminDigitalProduct,
   AuthUser,
   CreateSubscriptionResponse,
   Exercise,
@@ -25,6 +26,10 @@ import type {
   Subscription,
   SubscriptionPlan,
   SubscriptionPlanConfig,
+  DigitalProduct,
+  DigitalLibraryItem,
+  StoreOrder,
+  StoreCheckoutResponse,
   SupportThreadResponse,
   RefundResult,
   SetupIntentResponse,
@@ -1591,6 +1596,61 @@ export function deletePaymentMethod(token: string, paymentMethodId: string) {
     method: 'DELETE',
     token,
   });
+}
+
+// ─── Digital store ────────────────────────────────────────────
+
+export function fetchStoreProducts() {
+  return apiRequest<DigitalProduct[]>('/store/products');
+}
+
+export function createStoreCheckout(token: string, productIds: number[]) {
+  return apiRequest<StoreCheckoutResponse>('/store/checkout', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ productIds }),
+  });
+}
+
+export function confirmStoreCheckout(token: string, orderId: number) {
+  return apiRequest<{ orderId: number; status: 'PAID' }>(
+    `/store/orders/${orderId}/confirm`,
+    { method: 'POST', token },
+  );
+}
+
+export function fetchMyDigitalLibrary(token: string) {
+  return apiRequest<DigitalLibraryItem[]>('/store/me/library', { token });
+}
+
+export function fetchMyStoreOrders(token: string) {
+  return apiRequest<StoreOrder[]>('/store/me/orders', { token });
+}
+
+export function fetchAdminStoreProducts(token: string) {
+  return apiRequest<AdminDigitalProduct[]>('/admin/store/products', { token });
+}
+
+export function saveAdminStoreProduct(
+  token: string,
+  product: Partial<AdminDigitalProduct> & {
+    slug: string;
+    kind: DigitalProduct['kind'];
+    title: string;
+    description: string;
+    priceUsdCents: number;
+    accessUrl: string;
+  },
+  id?: number,
+) {
+  return apiRequest<AdminDigitalProduct>(
+    id ? `/admin/store/products/${id}` : '/admin/store/products',
+    {
+      method: id ? 'PATCH' : 'POST',
+      token,
+      body: JSON.stringify(product),
+    },
+  );
 }
 
 export interface SentenceFeedback {

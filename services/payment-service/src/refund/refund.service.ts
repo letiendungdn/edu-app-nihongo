@@ -40,6 +40,12 @@ export class RefundService {
       subscription: {
         select: { id: true, plan: true, status: true },
       },
+      storeOrder: {
+        select: {
+          id: true,
+          items: { select: { titleSnapshot: true } },
+        },
+      },
     } as const;
   }
 
@@ -50,6 +56,7 @@ export class RefundService {
       include: {
         session: this.paymentInclude().session,
         subscription: this.paymentInclude().subscription,
+        storeOrder: this.paymentInclude().storeOrder,
       },
     });
   }

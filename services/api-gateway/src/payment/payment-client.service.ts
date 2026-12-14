@@ -1,7 +1,9 @@
 import {
   BadGatewayException,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
+  NotFoundException,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -32,6 +34,8 @@ export class PaymentClientService {
     if (status === 400) throw new BadRequestException(message);
     if (status === 401) throw new UnauthorizedException(message);
     if (status === 403) throw new ForbiddenException(message);
+    if (status === 404) throw new NotFoundException(message);
+    if (status === 409) throw new ConflictException(message);
     if (status === 503) throw new ServiceUnavailableException(message);
     throw new BadGatewayException(message);
   }

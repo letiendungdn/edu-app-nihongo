@@ -369,7 +369,12 @@ describe("WebhookService", () => {
       await callHandlePaymentSucceeded({ id: "pi_success" });
 
       expect(prisma.payment.updateMany).toHaveBeenCalledWith({
-        where: { stripePaymentIntentId: "pi_success" },
+        where: {
+          stripePaymentIntentId: "pi_success",
+          status: {
+            notIn: [PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED],
+          },
+        },
         data: expect.objectContaining({ status: PaymentStatus.SUCCEEDED }),
       });
     });
@@ -384,7 +389,12 @@ describe("WebhookService", () => {
       });
 
       expect(prisma.payment.updateMany).toHaveBeenCalledWith({
-        where: { stripePaymentIntentId: "pi_charge" },
+        where: {
+          stripePaymentIntentId: "pi_charge",
+          status: {
+            notIn: [PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED],
+          },
+        },
         data: expect.objectContaining({ stripeChargeId: "ch_saved" }),
       });
     });

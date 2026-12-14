@@ -1089,6 +1089,8 @@ model User {
   coachProfile            CoachProfile?
   learnerSessions         CoachingSession[]        @relation("LearnerSessions")
   payments                Payment[]
+  storeOrders            StoreOrder[]
+  digitalProductEntitlements DigitalProductEntitlement[]
   reviewsGiven            CoachReview[]
   sentMessages            ChatMessage[]            @relation("SentMessages")
   notifications           Notification[]
@@ -1558,6 +1560,18 @@ enum PaymentStatus {
   PARTIALLY_REFUNDED
 }
 
+enum DigitalProductKind {
+  COURSE
+  EBOOK
+}
+
+enum StoreOrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
 enum SessionStatus {
   PENDING
   CONFIRMED
@@ -1720,6 +1734,8 @@ model Payment {
   subscription          Subscription?    @relation(fields: [subscriptionId], references: [id])
   sessionId             Int?             @unique
   session               CoachingSession? @relation(fields: [sessionId], references: [id])
+  storeOrderId          Int?             @unique
+  storeOrder            StoreOrder?      @relation(fields: [storeOrderId], references: [id], onDelete: SetNull)
   refundedAt            DateTime?
   refundAmountCents     Int?
   refundReason          String?
@@ -1729,6 +1745,75 @@ model Payment {
 
   @@index([userId, createdAt])
   @@index([status])
+}
+
+// ─────────────────────────────────────────────
+// Digital Shop
+// ─────────────────────────────────────────────
+
+model DigitalProduct {
+  id            Int                         @id @default(autoincrement())
+  slug          String                      @unique
+  kind          DigitalProductKind
+  title         String
+  description   String                      @db.Text
+  priceUsdCents Int
+  accessUrl     String
+  imageUrl      String?
+  active        Boolean                     @default(true)
+  orderItems    StoreOrderItem[]
+  entitlements  DigitalProductEntitlement[]
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+
+  @@index([active, kind])
+}
+
+model StoreOrder {
+  id             Int              @id @default(autoincrement())
+  userId         Int
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status         StoreOrderStatus @default(PENDING)
+  amountUsdCents Int
+  currency       String           @default("usd")
+  items          StoreOrderItem[]
+  payment        Payment?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model StoreOrderItem {
+  id                Int                        @id @default(autoincrement())
+  orderId           Int
+  order             StoreOrder                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId         Int
+  product           DigitalProduct             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  titleSnapshot     String
+  priceUsdCents     Int
+  accessUrlSnapshot String
+  entitlement       DigitalProductEntitlement?
+  createdAt         DateTime                   @default(now())
+
+  @@unique([orderId, productId])
+  @@index([productId])
+}
+
+model DigitalProductEntitlement {
+  id          Int            @id @default(autoincrement())
+  userId      Int
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   Int
+  product     DigitalProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderItemId Int            @unique
+  orderItem   StoreOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  grantedAt   DateTime       @default(now())
+  revokedAt   DateTime?
+
+  @@unique([userId, productId])
+  @@index([userId, revokedAt])
 }
 
 // ─────────────────────────────────────────────

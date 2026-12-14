@@ -89,6 +89,9 @@ export const NAV_GROUPS = [
   {
     label: 'Khác',
     items: [
+      { href: '/shop',      icon: '店', label: 'Cửa hàng' },
+      { href: '/cart',      icon: '籠', label: 'Giỏ hàng' },
+      { href: '/my-library', icon: '蔵', label: 'Thư viện đã mua' },
       { href: '/community', icon: '友', label: 'Cộng đồng' },
       { href: '/support',   icon: '援', label: 'Hỗ trợ' },
       { href: '/pricing',   icon: '昇', label: 'Nâng cấp' },

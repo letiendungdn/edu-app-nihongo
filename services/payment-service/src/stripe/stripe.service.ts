@@ -121,14 +121,26 @@ export class StripeService {
     currency: string;
     customerId: string;
     metadata?: Record<string, string>;
+    idempotencyKey?: string;
   }): Promise<Stripe.PaymentIntent> {
-    return this.stripe.paymentIntents.create({
-      amount: params.amountCents,
-      currency: params.currency.toLowerCase(),
-      customer: params.customerId,
-      metadata: params.metadata ?? {},
-      payment_method_types: ["card"],
-    });
+    return this.stripe.paymentIntents.create(
+      {
+        amount: params.amountCents,
+        currency: params.currency.toLowerCase(),
+        customer: params.customerId,
+        metadata: params.metadata ?? {},
+        payment_method_types: ["card"],
+      },
+      params.idempotencyKey
+        ? { idempotencyKey: params.idempotencyKey }
+        : undefined,
+    );
+  }
+
+  async retrievePaymentIntent(
+    paymentIntentId: string,
+  ): Promise<Stripe.PaymentIntent> {
+    return this.stripe.paymentIntents.retrieve(paymentIntentId);
   }
 
   /** `idempotencyKey`: bấm hoàn tiền hai lần / hai request cùng lúc → Stripe trả đúng refund cũ. */

@@ -1,0 +1,269 @@
+.store-page {
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.store-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.store-header h1 {
+  margin: 0 0 0.4rem;
+}
+
+.store-header p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.store-eyebrow {
+  color: var(--primary-color) !important;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.4rem !important;
+}
+
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+
+.store-product {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+}
+
+.store-product h2,
+.store-cart-item h2 {
+  margin: 0.75rem 0 0.5rem;
+}
+
+.store-product p {
+  color: var(--text-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.store-kind {
+  color: var(--primary-color);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.store-product-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.store-product-footer strong,
+.store-total strong {
+  font-size: 1.2rem;
+}
+
+.store-empty {
+  padding: 2rem;
+  text-align: center;
+}
+
+.store-empty h2 {
+  margin-top: 0;
+}
+
+.store-notice,
+.store-error {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+}
+
+.store-notice {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 10%, transparent);
+}
+
+.store-error {
+  color: var(--primary-color);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.store-cart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  align-items: start;
+  gap: 1rem;
+}
+
+.store-cart-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.store-cart-item,
+.store-total,
+.store-checkout,
+.store-order {
+  padding: 1.1rem;
+}
+
+.store-cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.store-cart-item p {
+  margin-bottom: 0;
+}
+
+.store-total {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+
+.store-total small {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+}
+
+.store-checkout h2 {
+  margin-top: 0;
+}
+
+.store-checkout > .btn,
+.store-payment-form > .btn {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.store-payment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.store-payment-form .store-error {
+  margin: 0;
+}
+
+.store-orders {
+  margin-top: 2.5rem;
+}
+
+.store-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.store-order {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.store-order > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.store-order > div:last-child {
+  text-align: right;
+}
+
+.store-order span,
+.store-muted {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.store-admin-form {
+  padding: 1.25rem;
+}
+
+.store-admin-form h2 {
+  margin-top: 0;
+}
+
+.store-admin-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.store-admin-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.store-admin-fields input,
+.store-admin-fields select,
+.store-admin-fields textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.store-admin-wide {
+  grid-column: 1 / -1;
+}
+
+.store-admin-actions,
+.store-admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.store-admin-row-actions {
+  margin-top: 0;
+}
+
+@media (max-width: 720px) {
+  .store-header,
+  .store-cart-item,
+  .store-order {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .store-cart-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .store-order > div:last-child {
+    text-align: left;
+  }
+}
+
+@media (max-width: 520px) {
+  .store-admin-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .store-admin-wide {
+    grid-column: auto;
+  }
+}

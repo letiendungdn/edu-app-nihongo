@@ -46,6 +46,7 @@ import { MindMapDataService } from "./mind-map-data.service";
 import { FeatureFlagsController } from "./feature-flags/feature-flags.controller";
 import { FeatureFlagsService } from "./feature-flags/feature-flags.service";
 import { MlController } from "./ml.controller";
+import { StoreController } from "./store.controller";
 
 const httpImports: Array<Type | DynamicModule> = [RealtimeModule];
 
@@ -85,6 +86,7 @@ const httpImports: Array<Type | DynamicModule> = [RealtimeModule];
     MindMapsController,
     JlptPredictionController,
     MlController,
+    StoreController,
   ],
   providers: [
     PaymentClientService,

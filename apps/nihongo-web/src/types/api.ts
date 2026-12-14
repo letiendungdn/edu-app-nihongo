@@ -500,6 +500,10 @@ export interface PaymentRecord {
     plan: SubscriptionPlan;
     status: SubscriptionStatus;
   } | null;
+  storeOrder?: {
+    id: number;
+    items: Array<{ titleSnapshot: string }>;
+  } | null;
 }
 
 export interface AdminUserSummary {
@@ -517,6 +521,56 @@ export interface AdminPaymentRecord extends PaymentRecord {
     email: string;
     name: string | null;
   };
+}
+
+export type DigitalProductKind = 'COURSE' | 'EBOOK';
+export type StoreOrderStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+
+export interface DigitalProduct {
+  id: number;
+  slug: string;
+  kind: DigitalProductKind;
+  title: string;
+  description: string;
+  priceUsdCents: number;
+  imageUrl: string | null;
+}
+
+export interface AdminDigitalProduct extends DigitalProduct {
+  accessUrl: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DigitalLibraryItem {
+  id: number;
+  productId: number;
+  slug: string;
+  kind: DigitalProductKind;
+  title: string;
+  accessUrl: string;
+  priceUsdCents: number;
+  grantedAt: string;
+}
+
+export interface StoreOrder {
+  id: number;
+  status: StoreOrderStatus;
+  amountUsdCents: number;
+  currency: string;
+  createdAt: string;
+  items: Array<{
+    id: number;
+    titleSnapshot: string;
+    priceUsdCents: number;
+  }>;
+}
+
+export interface StoreCheckoutResponse {
+  orderId: number;
+  clientSecret: string | null;
+  alreadyPaid: boolean;
 }
 
 export interface AdminPaymentsList {

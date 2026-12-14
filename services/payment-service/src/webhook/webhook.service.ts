@@ -24,6 +24,7 @@ import {
 } from "../stripe/stripe.helpers";
 import { StripeService } from "../stripe/stripe.service";
 import { RefundService } from "../refund/refund.service";
+import { DigitalStoreService } from "../store/digital-store.service";
 import { NotificationService } from "../../../api-gateway/src/realtime/notification.service";
 
 @Injectable()
@@ -35,6 +36,7 @@ export class WebhookService {
     private readonly stripe: StripeService,
     private readonly refundService: RefundService,
     @Optional() private readonly notificationService?: NotificationService,
+    @Optional() private readonly digitalStore?: DigitalStoreService,
   ) {}
 
   async handleStripeEvent(rawBody: Buffer, signature: string): Promise<void> {
@@ -148,12 +150,28 @@ export class WebhookService {
   private async handlePaymentSucceeded(
     intent: Stripe.PaymentIntent,
   ): Promise<void> {
+    if (this.digitalStore) {
+      const chargeId =
+        typeof intent.latest_charge === "string"
+          ? intent.latest_charge
+          : (intent.latest_charge?.id ?? null);
+      await this.digitalStore.fulfillPaymentIntent(intent.id, chargeId);
+    }
+
     const payments = await this.prisma.$transaction(async (tx) => {
       await tx.payment.updateMany({
-        where: { stripePaymentIntentId: intent.id },
+        where: {
+          stripePaymentIntentId: intent.id,
+          status: {
+            notIn: [PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED],
+          },
+        },
         data: {
           status: PaymentStatus.SUCCEEDED,
-          stripeChargeId: intent.latest_charge as string,
+          stripeChargeId:
+            typeof intent.latest_charge === "string"
+              ? intent.latest_charge
+              : (intent.latest_charge?.id ?? null),
         },
       });
       const succeeded = await tx.payment.findMany({
@@ -240,6 +258,11 @@ export class WebhookService {
   private async handlePaymentFailed(
     intent: Stripe.PaymentIntent,
   ): Promise<void> {
+    if (this.digitalStore) {
+      await this.digitalStore.markPaymentFailed(intent.id);
+      return;
+    }
+
     await this.prisma.payment.updateMany({
       where: { stripePaymentIntentId: intent.id },
       data: { status: PaymentStatus.FAILED },
@@ -332,6 +355,16 @@ export class WebhookService {
     await this.refundService.refundByChargeId(charge.id, {
       amountCents: charge.amount_refunded,
       reason: "stripe_webhook",
+    });
+    const paymentIntentId =
+      typeof charge.payment_intent === "string"
+        ? charge.payment_intent
+        : (charge.payment_intent?.id ?? null);
+    await this.digitalStore?.syncRefundedCharge({
+      chargeId: charge.id,
+      paymentIntentId,
+      amountCents: charge.amount,
+      amountRefundedCents: charge.amount_refunded,
     });
   }
 }

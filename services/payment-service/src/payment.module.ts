@@ -10,6 +10,7 @@ import { CoachModule } from "./coach/coach.module";
 import { KafkaModule } from "./kafka/kafka.module";
 import { RefundModule } from "./refund/refund.module";
 import { PaymentMethodModule } from "./payment-method/payment-method.module";
+import { StoreModule } from "./store/store.module";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PaymentMethodModule } from "./payment-method/payment-method.module";
     WebhookModule,
     MarketplaceModule,
     CoachModule,
+    StoreModule,
   ],
   exports: [
     StripeModule,
@@ -35,6 +37,7 @@ import { PaymentMethodModule } from "./payment-method/payment-method.module";
     WebhookModule,
     MarketplaceModule,
     CoachModule,
+    StoreModule,
   ],
 })
 export class PaymentModule {}
