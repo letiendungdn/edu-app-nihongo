@@ -193,6 +193,7 @@
   background: none;
   color: inherit;
   font: inherit;
+  font-family: var(--font-jp, sans-serif);
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.3;

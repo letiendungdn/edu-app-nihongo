@@ -177,9 +177,11 @@ function mergeKnownOkuriganaSegments(
       const knownWordMatchesReading =
         token?.kind === 'common' &&
         token.reading?.replace(/\s+/g, '') === `${ruby}${suffix}`.replace(/\s+/g, '')
+      const wouldConsumeCopula =
+        suffix === 'で' && /^(?:です|でした|でしょう|でございます)/u.test(next[0]);
       const isIAdjectiveEnding =
         suffix === 'い' && /^(?:です|だ|でした|だった|で|ね|よ|[。！？、]|$)/u.test(remainder);
-      if (knownWordMatchesReading || isIAdjectiveEnding) {
+      if ((knownWordMatchesReading && !wouldConsumeCopula) || isIAdjectiveEnding) {
         match = { suffix, token: knownWordMatchesReading ? token : undefined };
         break;
       }

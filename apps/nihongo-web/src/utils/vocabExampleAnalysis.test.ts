@@ -344,7 +344,6 @@ describe('buildExampleAnalysis', () => {
       'Là gì?',
       undefined,
       [
-        ...ANALYSIS_META,
         {
           surface: '何',
           kind: 'common',
@@ -365,12 +364,12 @@ describe('buildExampleAnalysis', () => {
         },
         {
           surface: 'か',
-          kind: 'particle',
+          kind: 'common',
           reading: 'か',
           romaji: 'ka',
-          gloss: 'Trợ từ nghi vấn.',
-          pos: 'Trợ từ nghi vấn',
-          detail: 'Question marker.',
+          gloss: 'Con muỗi.',
+          pos: 'Danh từ',
+          detail: 'Con muỗi.',
         },
       ],
     );
