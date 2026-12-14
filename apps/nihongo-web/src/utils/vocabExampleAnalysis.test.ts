@@ -378,6 +378,62 @@ describe('buildExampleAnalysis', () => {
     expect(analysis.cards.find((part) => part.surface === '何')?.reading).toBe('なん');
   });
 
+  it('ghép động từ thể て với từ điển gốc thay vì tách nhầm okurigana thành từ riêng', () => {
+    const analysis = buildExampleAnalysis(
+      '鉛筆で名前を書いてください。',
+      'えんぴつでなまえをかいてください。',
+      'Hãy viết tên bằng bút chì.',
+      undefined,
+      [
+        {
+          surface: '書きます',
+          kind: 'common',
+          reading: 'かきます',
+          romaji: 'kakimasu',
+          gloss: 'viết, vẽ',
+          pos: 'động từ nhóm 1',
+          detail: 'viết, vẽ',
+        },
+        {
+          surface: 'い',
+          kind: 'common',
+          reading: 'い',
+          romaji: 'i',
+          gloss: 'dạ dày',
+          pos: 'danh từ',
+          detail: 'dạ dày',
+        },
+        {
+          surface: 'て',
+          kind: 'common',
+          reading: 'て',
+          romaji: 'te',
+          gloss: 'tay',
+          pos: 'danh từ',
+          detail: 'tay',
+        },
+        {
+          surface: 'ください',
+          kind: 'common',
+          reading: 'ください',
+          romaji: 'kudasai',
+          gloss: 'xin hãy cho, làm ơn',
+          pos: 'cách nói lịch sự',
+          detail: 'xin hãy cho, làm ơn',
+        },
+      ],
+    );
+
+    expect(analysis.cards.map((part) => part.surface)).toContain('書いて');
+    expect(analysis.cards.map((part) => part.surface)).not.toContain('い');
+    expect(analysis.cards.map((part) => part.surface)).not.toContain('て');
+    expect(analysis.cards.find((part) => part.surface === '書いて')).toMatchObject({
+      reading: 'かいて',
+      gloss: 'viết, vẽ',
+      pos: 'động từ nhóm 1',
+    });
+  });
+
   it('vẫn ghép từ đang học khi metadata từ điển chưa tải được', () => {
     const analysis = buildExampleAnalysis(
       'この本は面白いです。',

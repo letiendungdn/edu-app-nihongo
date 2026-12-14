@@ -1,3 +1,4 @@
+import { conjugateVerb } from './conjugate';
 import { splitKanaIntoMora } from './kana';
 import { kanaToRomaji } from './kanaToRomaji';
 import { hasKanji, toFurigana, type FuriganaSegment } from './toFurigana';
@@ -145,6 +146,22 @@ function splitKanaRun(text: string, metadata: VocabAnalysisTokenMeta[]): string[
   return out.filter(Boolean);
 }
 
+function findKnownTeForm(
+  surface: string,
+  reading: string,
+  metadata: VocabAnalysisTokenMeta[],
+): VocabAnalysisTokenMeta | undefined {
+  const compactReading = reading.replace(/\s+/g, '');
+  return metadata.find((token) => {
+    if (token.kind !== 'common' || !token.reading) return false;
+    const tokenSurface = token.surface.replace(/[\s　]/g, '');
+    const kanjiStem = tokenSurface.replace(/[ぁ-んァ-ンー]+$/u, '');
+    if (kanjiStem === tokenSurface || !surface.startsWith(kanjiStem)) return false;
+    const teForm = conjugateVerb(token.reading, token.surface)?.te;
+    return teForm?.replace(/\s+/g, '') === compactReading;
+  });
+}
+
 function mergeKnownOkuriganaSegments(
   segments: FuriganaSegment[],
   metadata: VocabAnalysisTokenMeta[],
@@ -168,12 +185,17 @@ function mergeKnownOkuriganaSegments(
     }
 
     let suffix = '';
-    let match: { suffix: string; token?: VocabAnalysisTokenMeta } | undefined;
+    let match: { suffix: string; token?: VocabAnalysisTokenMeta; reading?: string } | undefined;
     for (const character of next[0]) {
       if (!/^[ぁ-んァ-ンー]$/.test(character)) break;
       suffix += character;
       const token = metadataBySurface[`${surface}${suffix}`];
       const remainder = next[0].slice(suffix.length);
+      const inflectedToken = findKnownTeForm(
+        surface + suffix,
+        `${ruby}${suffix}`,
+        metadata,
+      );
       const knownWordMatchesReading =
         token?.kind === 'common' &&
         token.reading?.replace(/\s+/g, '') === `${ruby}${suffix}`.replace(/\s+/g, '')
@@ -181,8 +203,12 @@ function mergeKnownOkuriganaSegments(
         suffix === 'で' && /^(?:です|でした|でしょう|でございます)/u.test(next[0]);
       const isIAdjectiveEnding =
         suffix === 'い' && /^(?:です|だ|でした|だった|で|ね|よ|[。！？、]|$)/u.test(remainder);
-      if ((knownWordMatchesReading && !wouldConsumeCopula) || isIAdjectiveEnding) {
-        match = { suffix, token: knownWordMatchesReading ? token : undefined };
+      if ((knownWordMatchesReading && !wouldConsumeCopula) || inflectedToken || isIAdjectiveEnding) {
+        match = {
+          suffix,
+          token: knownWordMatchesReading ? token : inflectedToken,
+          reading: inflectedToken ? `${ruby}${suffix}` : undefined,
+        };
         break;
       }
     }
@@ -192,7 +218,10 @@ function mergeKnownOkuriganaSegments(
       continue;
     }
 
-    merged.push([surface + match.suffix, match.token?.reading || ruby + match.suffix]);
+    merged.push([
+      surface + match.suffix,
+      match.reading || match.token?.reading || ruby + match.suffix,
+    ]);
     const remainder = next[0].slice(match.suffix.length);
     if (remainder) merged.push([remainder, next[1]]);
     i += 1;
@@ -218,7 +247,8 @@ function metaForKanji(
             /^[ぁ-んァ-ンー]+$/.test(token.surface.slice(surface.length)) &&
             token.reading?.startsWith(reading),
         )
-      : undefined);
+      : undefined) ||
+    (reading ? findKnownTeForm(surface, reading, Object.values(metadata)) : undefined);
   const focusMatchesSurface =
     Boolean(focusKanji) &&
     (surface === focusKanji ||
