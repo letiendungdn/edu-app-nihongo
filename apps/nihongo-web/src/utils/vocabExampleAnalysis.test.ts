@@ -337,6 +337,48 @@ describe('buildExampleAnalysis', () => {
     expect(analysis.cards.some((part) => part.surface === 'い')).toBe(false);
   });
 
+  it('không ghép trợ động từ です vào từ 何で trong câu 何ですか', () => {
+    const analysis = buildExampleAnalysis(
+      '何ですか。',
+      'なんですか。',
+      'Là gì?',
+      undefined,
+      [
+        ...ANALYSIS_META,
+        {
+          surface: '何',
+          kind: 'common',
+          reading: 'なん',
+          romaji: 'nan',
+          gloss: 'Cái gì?',
+          pos: 'Đại từ nghi vấn',
+          detail: 'Cái gì?',
+        },
+        {
+          surface: '何で',
+          kind: 'common',
+          reading: 'なんで',
+          romaji: 'nande',
+          gloss: 'Bằng cách nào?',
+          pos: 'Từ nghi vấn',
+          detail: 'Bằng cách nào?',
+        },
+        {
+          surface: 'か',
+          kind: 'particle',
+          reading: 'か',
+          romaji: 'ka',
+          gloss: 'Trợ từ nghi vấn.',
+          pos: 'Trợ từ nghi vấn',
+          detail: 'Question marker.',
+        },
+      ],
+    );
+
+    expect(analysis.cards.map((part) => part.surface)).toEqual(['何', 'です', 'か']);
+    expect(analysis.cards.find((part) => part.surface === '何')?.reading).toBe('なん');
+  });
+
   it('vẫn ghép từ đang học khi metadata từ điển chưa tải được', () => {
     const analysis = buildExampleAnalysis(
       'この本は面白いです。',

@@ -159,6 +159,13 @@ function mergeKnownOkuriganaSegments(
       merged.push(segments[i]);
       continue;
     }
+    const startsWithParticle = metadata.some(
+      (token) => token.kind === 'particle' && next[0].startsWith(token.surface),
+    );
+    if (startsWithParticle) {
+      merged.push(segments[i]);
+      continue;
+    }
 
     let suffix = '';
     let match: { suffix: string; token?: VocabAnalysisTokenMeta } | undefined;
