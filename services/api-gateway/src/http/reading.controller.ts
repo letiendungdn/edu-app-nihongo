@@ -20,35 +20,62 @@ import {
   CreateReadingPassageDto,
   UpdateReadingPassageDto,
 } from "@app/contracts";
-import { Public, Roles, RolesGuard, type AuthUserPayload } from "@app/common";
+import {
+  OptionalJwtAuthGuard,
+  Public,
+  Roles,
+  RolesGuard,
+  type AuthUserPayload,
+} from "@app/common";
+import { ContentAccessService } from "./content-access.service";
+
+type AccessRecord = { id: number };
 
 @ApiTags("reading")
 @Controller("api/reading")
 export class ReadingController {
   constructor(
     @Inject("CONTENT_SERVICE") private readonly contentClient: ClientProxy,
+    private readonly contentAccess: ContentAccessService,
   ) {}
 
   @Get()
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "List reading passages" })
-  findAll(@Query("jlptLevel") jlptLevel?: string) {
-    return firstValueFrom(
+  async findAll(
+    @Query("jlptLevel") jlptLevel?: string,
+    @Req() req?: { user?: AuthUserPayload | null },
+  ) {
+    const passages = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_READING_PASSAGES, {
         jlptLevel,
       }),
+    );
+    return this.contentAccess.filterRecords(
+      "reading",
+      passages as AccessRecord[],
+      req?.user,
     );
   }
 
   @Get(":id")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Get reading passage with questions" })
-  findOne(@Param("id") id: string) {
-    return firstValueFrom(
+  async findOne(
+    @Param("id") id: string,
+    @Req() req: { user?: AuthUserPayload | null },
+  ) {
+    const passage = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_READING_PASSAGE, {
         id: +id,
       }),
     );
+    if (passage) {
+      await this.contentAccess.assertRecordAccess("reading", +id, req.user);
+    }
+    return passage;
   }
 
   @Post()
@@ -91,12 +118,18 @@ export class ReadingController {
 
   @Post(":id/submit")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Submit reading answers" })
-  submit(
+  async submit(
     @Param("id") id: string,
     @Body() body: { answers: Record<string, string> },
     @Req() req: { user?: AuthUserPayload | null },
   ) {
+    await this.contentAccess.assertRecordAccess(
+      "reading",
+      +id,
+      req.user,
+    );
     return firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.SUBMIT_READING, {
         passageId: +id,

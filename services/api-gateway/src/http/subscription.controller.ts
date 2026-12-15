@@ -50,6 +50,14 @@ export class SubscriptionController {
     return this.payments.request("GET", "/api/subscriptions/status", { user });
   }
 
+  @Get("history/me")
+  @ApiOperation({ summary: "Lịch sử thay đổi gói của user hiện tại" })
+  getUserHistory(@CurrentUser() user: AuthUserPayload) {
+    return this.payments.request("GET", "/api/subscriptions/history/me", {
+      user,
+    });
+  }
+
   @Public()
   @Get("wallet-config")
   @ApiOperation({

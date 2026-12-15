@@ -8,6 +8,7 @@ import {
   PaymentStatus,
   Role,
   SubscriptionPlan,
+  SubscriptionHistoryEventType,
   SubscriptionStatus,
 } from "@prisma/client";
 import { PrismaService } from "@app/prisma";
@@ -141,7 +142,11 @@ export class SubscriptionService {
 
   private async persist(
     userId: number,
-    sub: { plan: SubscriptionPlan } | null,
+    sub: {
+      plan: SubscriptionPlan;
+      status?: SubscriptionStatus;
+      cancelAtPeriodEnd?: boolean;
+    } | null,
     plan: SubscriptionPlan,
     stripeSub: Stripe.Subscription,
     stripeCustomerId: string,
@@ -154,12 +159,13 @@ export class SubscriptionService {
       currentPlan: sub?.plan,
     });
 
-    await this.prisma.subscription.upsert({
+    const status = mapStripeSubscriptionStatus(stripeSub.status);
+    const savedSubscription = await this.prisma.subscription.upsert({
       where: { userId },
       create: {
         userId,
         plan: planToPersist,
-        status: mapStripeSubscriptionStatus(stripeSub.status),
+        status,
         stripeCustomerId,
         stripeSubscriptionId: stripeSub.id,
         stripePriceId: priceId,
@@ -167,12 +173,39 @@ export class SubscriptionService {
       },
       update: {
         plan: planToPersist,
-        status: mapStripeSubscriptionStatus(stripeSub.status),
+        status,
         stripeSubscriptionId: stripeSub.id,
         stripePriceId: priceId,
         ...subscriptionPeriodPrismaData(period),
       },
     });
+
+    const eventType = !sub
+      ? SubscriptionHistoryEventType.STARTED
+      : sub.plan !== planToPersist
+        ? SubscriptionHistoryEventType.PLAN_CHANGED
+        : sub.status && sub.status !== status
+          ? SubscriptionHistoryEventType.STATUS_CHANGED
+          : null;
+    if (
+      eventType &&
+      (eventType === SubscriptionHistoryEventType.STATUS_CHANGED ||
+        status === SubscriptionStatus.ACTIVE ||
+        status === SubscriptionStatus.TRIALING)
+    ) {
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId,
+          subscriptionId: savedSubscription.id,
+          eventType,
+          fromPlan: sub?.plan ?? null,
+          toPlan: planToPersist,
+          fromStatus: sub?.status ?? null,
+          toStatus: status,
+          cancelAtPeriodEnd: stripeSub.cancel_at_period_end,
+        },
+      });
+    }
   }
 
   async cancel(userId: number): Promise<void> {
@@ -186,6 +219,20 @@ export class SubscriptionService {
       where: { userId },
       data: { cancelAtPeriodEnd: true },
     });
+    if (!sub.cancelAtPeriodEnd) {
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId,
+          subscriptionId: sub.id,
+          eventType: SubscriptionHistoryEventType.CANCEL_SCHEDULED,
+          fromPlan: sub.plan,
+          toPlan: sub.plan,
+          fromStatus: sub.status,
+          toStatus: sub.status,
+          cancelAtPeriodEnd: true,
+        },
+      });
+    }
   }
 
   async getStatus(userId: number) {
@@ -193,6 +240,38 @@ export class SubscriptionService {
       where: { userId },
       include: { payments: { orderBy: { createdAt: "desc" }, take: 5 } },
     });
+  }
+
+  getUserHistory(userId: number) {
+    return this.prisma.subscriptionHistoryEvent.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+  }
+
+  async getAdminHistory(userId?: number, page = 1, limit = 30) {
+    if (userId !== undefined && (!Number.isInteger(userId) || userId <= 0)) {
+      throw new BadRequestException("Invalid user ID");
+    }
+    const safePage = Number.isInteger(page) && page > 0 ? page : 1;
+    const safeLimit = Number.isInteger(limit)
+      ? Math.min(Math.max(limit, 1), 100)
+      : 30;
+    const where = userId ? { userId } : {};
+    const [items, total] = await Promise.all([
+      this.prisma.subscriptionHistoryEvent.findMany({
+        where,
+        include: {
+          user: { select: { id: true, email: true, name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (safePage - 1) * safeLimit,
+        take: safeLimit,
+      }),
+      this.prisma.subscriptionHistoryEvent.count({ where }),
+    ]);
+    return { items, total, page: safePage, limit: safeLimit };
   }
 
   async requestRefund(userId: number, reason?: string) {
@@ -227,6 +306,18 @@ export class SubscriptionService {
           status: SubscriptionStatus.CANCELED,
           cancelAtPeriodEnd: false,
           canceledAt: new Date(),
+        },
+      });
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId,
+          subscriptionId: sub.id,
+          eventType: SubscriptionHistoryEventType.CANCELED,
+          fromPlan: sub.plan,
+          toPlan: sub.plan,
+          fromStatus: sub.status,
+          toStatus: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
         },
       });
     }

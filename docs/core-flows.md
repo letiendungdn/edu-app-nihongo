@@ -545,11 +545,26 @@ sequenceDiagram
 
 1. Gateway nhận request và gọi gRPC `Dispatch` sang **content-service**.
 2. Content-service đọc cache Redis theo khóa của bài (`CacheKeys.vocabByLesson`). Trúng cache thì trả luôn, trượt thì đọc Postgres rồi ghi lại cache.
-3. Gateway bọc response `{ success, data }`.
+3. Gateway kiểm tra quyền theo gói đang hiệu lực hoặc sách đã mua, rồi mới trả dữ liệu phù hợp.
+4. Gateway bọc response `{ success, data }`.
 
 - **File:** `services/content-service/src/modules/*/…service.ts`, `services/api-gateway/src/http/*.controller.ts`.
 - **App mobile:** tải về DB local theo bài, đọc offline (mục 6).
 - **Cache ghi theo cặp `page` + `limit`:** mỗi bài chỉ giữ một trang trong cache. Đọc trang khác thì trượt cache và ghi đè trang cũ. App mobile luôn đọc `limit=100` nên ít gặp.
+
+### Quyền xem nội dung
+
+Gateway áp chính sách này ở backend cho cả danh sách lẫn API lấy một nội dung cụ thể; ẩn mục ở giao diện không được xem là kiểm soát quyền:
+
+| Người dùng | Quyền |
+|---|---|
+| Chưa đăng nhập hoặc gói không còn hiệu lực | Bài 1–10 |
+| BASIC đang `ACTIVE`/`TRIALING` | Bài 1–25; Kanji và đề thi thử N5/N4 |
+| PRO hoặc PRO_ANNUAL đang `ACTIVE`/`TRIALING` | Bài 1–50 và mọi cấp độ N1–N5 |
+| Đã mua sách số | Mở đúng cấp độ và kỹ năng của sách còn hiệu lực trong thư viện |
+| ADMIN | Toàn bộ nội dung |
+
+Entitlement sách được lấy từ `DigitalProductEntitlement` chưa bị thu hồi. Ví dụ sách từ vựng N3 chỉ mở từ vựng N3, không mở ngữ pháp hoặc cấp độ khác. Người chưa đăng nhập vẫn gọi được API công khai để nhận phần miễn phí; JWT tùy chọn giúp gateway nhận diện quyền nếu người dùng đã đăng nhập. API lấy nội dung bị khóa trả `403`. Các trang từ vựng/ngữ pháp hiển thị liên kết tới gói học và cửa hàng khi gặp lỗi này.
 
 ---
 
@@ -615,6 +630,7 @@ sequenceDiagram
 
 - **File:** `services/api-gateway/src/ai/grammar-qa/` — `grammar-qa.ts` (hàm thuần: ghép nội dung, xếp hạng, prompt, đọc trích dẫn), `embedding.service.ts`, `grammar-qa.service.ts`, `grammar-qa.controller.ts`; bảng `GrammarEmbedding` (migration `20261109090000_grammar_embedding`); web `apps/nihongo-web/src/views/GrammarQaView.tsx`.
 - **API:** `POST /ask` (đăng nhập, 30 lần / 10 phút), `GET /search?q=` (chỉ tìm nguồn, không gọi AI), `POST /reindex` và `GET /status` (ADMIN).
+- **Quyền nội dung:** cả `/ask` và `/search` chỉ nhận các mẫu ngữ pháp mà người dùng được xem theo gói/sách; cache tách theo tập ID được phép để không dùng lại câu trả lời có nguồn trả phí cho tài khoản khác.
 - **Tạo chỉ mục:** `POST /api/ai/grammar-qa/reindex` (admin). Lần đầu 1.689 mẫu mất **50 giây**; chạy lại chỉ **38 ms** vì so `contentHash` (hash của nội dung + tên model) và chỉ embed mẫu có thay đổi. Đổi model embedding thì mọi hash đổi → embed lại toàn bộ, dòng của model cũ bị xóa.
 - **Đánh giá:** `node services/api-gateway/scripts/grammar-qa-eval.mjs` (bộ câu hỏi trong `grammar-qa-eval.json`). Kết quả ngày 09/11/2026:
 

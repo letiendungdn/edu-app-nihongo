@@ -9,6 +9,7 @@ import {
   Inject,
   ParseIntPipe,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
@@ -20,13 +21,21 @@ import {
   CreateLessonDto,
   UpdateLessonDto,
 } from "@app/contracts";
-import { Public, Roles, RolesGuard } from "@app/common";
+import {
+  OptionalJwtAuthGuard,
+  Public,
+  Roles,
+  RolesGuard,
+  type AuthUserPayload,
+} from "@app/common";
+import { ContentAccessService } from "./content-access.service";
 
 @ApiTags("lessons")
 @Controller("api/lessons")
 export class LessonsController {
   constructor(
     @Inject("CONTENT_SERVICE") private readonly contentClient: ClientProxy,
+    private readonly contentAccess: ContentAccessService,
   ) {}
 
   @Post()
@@ -42,25 +51,33 @@ export class LessonsController {
 
   @Get()
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "List all lessons" })
-  findAll(
+  async findAll(
     @Query("has") has?: "grammar" | "vocab",
     @Query("jlptLevel") jlptLevel?: string,
     @Query("q") q?: string,
+    @Req() req?: { user?: AuthUserPayload | null },
   ) {
-    return firstValueFrom(
+    const lessons = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_LESSONS, {
         has,
         jlptLevel: jlptLevel?.trim() || undefined,
         query: q?.trim() || undefined,
       }),
     );
+    return this.contentAccess.filterLessons(lessons, req?.user);
   }
 
   @Get(":lessonNumber")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Get lesson by number" })
-  findOne(@Param("lessonNumber", ParseIntPipe) lessonNumber: number) {
+  async findOne(
+    @Param("lessonNumber", ParseIntPipe) lessonNumber: number,
+    @Req() req: { user?: AuthUserPayload | null },
+  ) {
+    await this.contentAccess.assertLessonAccess(lessonNumber, null, req.user);
     return firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_LESSON, { lessonNumber }),
     );

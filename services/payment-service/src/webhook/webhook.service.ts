@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import {
   SubscriptionPlan,
+  SubscriptionHistoryEventType,
   SubscriptionStatus,
   PaymentStatus,
   SessionStatus,
@@ -117,22 +118,50 @@ export class WebhookService {
     const period = getSubscriptionPeriod(stripeSub);
     const existing = await this.prisma.subscription.findFirst({
       where: { stripeSubscriptionId: stripeSub.id },
-      select: { plan: true },
+      select: {
+        id: true,
+        userId: true,
+        plan: true,
+        status: true,
+        cancelAtPeriodEnd: true,
+      },
     });
+
+    const plan = resolveSubscriptionPlan({
+      stripeStatus: stripeSub.status,
+      targetPlan:
+        (stripeSub.metadata?.plan as SubscriptionPlan | undefined) ??
+        existing?.plan ??
+        SubscriptionPlan.FREE,
+      currentPlan: existing?.plan,
+      metadataPlan: stripeSub.metadata?.plan,
+    });
+    const status = mapStripeSubscriptionStatus(stripeSub.status);
+    let eventType: SubscriptionHistoryEventType | null = null;
+    if (existing) {
+      if (existing.plan !== plan) {
+        eventType = SubscriptionHistoryEventType.PLAN_CHANGED;
+      } else if (!existing.cancelAtPeriodEnd && stripeSub.cancel_at_period_end) {
+        eventType = SubscriptionHistoryEventType.CANCEL_SCHEDULED;
+      } else if (
+        existing.cancelAtPeriodEnd &&
+        !stripeSub.cancel_at_period_end &&
+        status !== SubscriptionStatus.CANCELED
+      ) {
+        eventType = SubscriptionHistoryEventType.CANCEL_UNSCHEDULED;
+      } else if (existing.status !== status) {
+        eventType =
+          status === SubscriptionStatus.CANCELED
+            ? SubscriptionHistoryEventType.CANCELED
+            : SubscriptionHistoryEventType.STATUS_CHANGED;
+      }
+    }
 
     await this.prisma.subscription.updateMany({
       where: { stripeSubscriptionId: stripeSub.id },
       data: {
-        plan: resolveSubscriptionPlan({
-          stripeStatus: stripeSub.status,
-          targetPlan:
-            (stripeSub.metadata?.plan as SubscriptionPlan | undefined) ??
-            existing?.plan ??
-            SubscriptionPlan.FREE,
-          currentPlan: existing?.plan,
-          metadataPlan: stripeSub.metadata?.plan,
-        }),
-        status: mapStripeSubscriptionStatus(stripeSub.status),
+        plan,
+        status,
         ...subscriptionPeriodPrismaData(period),
         canceledAt: stripeSub.canceled_at
           ? new Date(stripeSub.canceled_at * 1000)
@@ -140,6 +169,21 @@ export class WebhookService {
         cancelAtPeriodEnd: stripeSub.cancel_at_period_end,
       },
     });
+
+    if (existing && eventType) {
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId: existing.userId,
+          subscriptionId: existing.id,
+          eventType,
+          fromPlan: existing.plan,
+          toPlan: plan,
+          fromStatus: existing.status,
+          toStatus: status,
+          cancelAtPeriodEnd: stripeSub.cancel_at_period_end,
+        },
+      });
+    }
   }
 
   /**
@@ -336,6 +380,20 @@ export class WebhookService {
       where: { id: sub.id },
       data: { status: SubscriptionStatus.ACTIVE },
     });
+    if (sub.status !== SubscriptionStatus.ACTIVE) {
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId: sub.userId,
+          subscriptionId: sub.id,
+          eventType: SubscriptionHistoryEventType.STATUS_CHANGED,
+          fromPlan: sub.plan,
+          toPlan: sub.plan,
+          fromStatus: sub.status,
+          toStatus: SubscriptionStatus.ACTIVE,
+          cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+        },
+      });
+    }
 
     const payment = await this.prisma.payment.findFirst({
       where: { stripePaymentIntentId: paymentIntentId },

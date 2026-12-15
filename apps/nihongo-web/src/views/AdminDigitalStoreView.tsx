@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { fetchAdminStoreProducts, saveAdminStoreProduct } from '@/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { adjustAdminStoreStock, fetchAdminStoreProducts, saveAdminStoreProduct } from '@/api';
 import { useAuth } from '@/hooks/useAuth';
 import type { AdminDigitalProduct, DigitalProductKind } from '@/types/api';
 import './StoreView.css';
@@ -52,8 +52,10 @@ export default function AdminDigitalStoreView() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [stockRequestCounts, setStockRequestCounts] = useState<Record<number, number>>({});
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const stockRequestIds = useRef(new Map<number, number>());
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -64,7 +66,9 @@ export default function AdminDigitalStoreView() {
   useEffect(() => {
     if (!token) return;
     void refresh()
-      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Không tải được sản phẩm'))
+      .catch((cause) =>
+        setError(cause instanceof Error ? cause.message : 'Không tải được sản phẩm'),
+      )
       .finally(() => setLoading(false));
   }, [refresh, token]);
 
@@ -150,13 +154,47 @@ export default function AdminDigitalStoreView() {
     }
   }
 
+  async function adjustStock(product: AdminDigitalProduct, delta: -1 | 1) {
+    if (!token) return;
+    const requestId = (stockRequestIds.current.get(product.id) ?? 0) + 1;
+    stockRequestIds.current.set(product.id, requestId);
+    setStockRequestCounts((current) => ({
+      ...current,
+      [product.id]: (current[product.id] ?? 0) + 1,
+    }));
+    try {
+      const updated = await adjustAdminStoreStock(token, product.id, delta);
+      setProducts((current) =>
+        current.map((item) =>
+          item.id === updated.id && updated.stockVersion >= item.stockVersion ? updated : item,
+        ),
+      );
+      if (stockRequestIds.current.get(product.id) === requestId) {
+        setError('');
+        setMessage(`Tồn kho “${product.title}”: ${updated.stockQuantity} cuốn.`);
+      }
+    } catch (cause) {
+      if (stockRequestIds.current.get(product.id) === requestId) {
+        setError(cause instanceof Error ? cause.message : 'Không thể cập nhật tồn kho');
+      }
+    } finally {
+      setStockRequestCounts((current) => {
+        const remaining = (current[product.id] ?? 1) - 1;
+        const next = { ...current };
+        if (remaining > 0) next[product.id] = remaining;
+        else delete next[product.id];
+        return next;
+      });
+    }
+  }
+
   return (
     <div className="admin-dashboard admin-dashboard--wide">
       <header className="admin-topbar glass-panel">
         <div>
           <h1>Cửa hàng số</h1>
           <p>
-            Quản lý khóa học và sách tiếng Nhật. Giá được lưu bằng cent USD.
+            Danh mục thực hành Stripe test; không dùng giao dịch thật. Giá được lưu bằng cent USD.
             Hãy bảo vệ riêng nội dung ở đường dẫn truy cập trước khi mở bán.
           </p>
         </div>
@@ -170,37 +208,71 @@ export default function AdminDigitalStoreView() {
         <div className="store-admin-fields">
           <label>
             Slug
-            <input required value={form.slug} onChange={(event) => setField('slug', event.target.value)} placeholder="jlpt-n5-course" />
+            <input
+              required
+              value={form.slug}
+              onChange={(event) => setField('slug', event.target.value)}
+              placeholder="jlpt-n5-course"
+            />
           </label>
           <label>
             Loại
-            <select value={form.kind} onChange={(event) => setField('kind', event.target.value as DigitalProductKind)}>
+            <select
+              value={form.kind}
+              onChange={(event) => setField('kind', event.target.value as DigitalProductKind)}
+            >
               <option value="COURSE">Khóa học</option>
               <option value="EBOOK">Sách số</option>
             </select>
           </label>
           <label>
             Tên sản phẩm
-            <input required value={form.title} onChange={(event) => setField('title', event.target.value)} />
+            <input
+              required
+              value={form.title}
+              onChange={(event) => setField('title', event.target.value)}
+            />
           </label>
           <label>
             Giá (USD)
-            <input required type="number" min="0.50" step="0.01" value={form.price} onChange={(event) => setField('price', event.target.value)} />
+            <input
+              required
+              type="number"
+              min="0.50"
+              step="0.01"
+              value={form.price}
+              onChange={(event) => setField('price', event.target.value)}
+            />
           </label>
           <label className="store-admin-wide">
             Mô tả
-            <textarea required rows={3} value={form.description} onChange={(event) => setField('description', event.target.value)} />
+            <textarea
+              required
+              rows={3}
+              value={form.description}
+              onChange={(event) => setField('description', event.target.value)}
+            />
           </label>
           <label className="store-admin-wide">
             Đường dẫn nội dung trong ứng dụng
-            <input required value={form.accessUrl} onChange={(event) => setField('accessUrl', event.target.value)} placeholder="/mori" />
+            <input
+              required
+              value={form.accessUrl}
+              onChange={(event) => setField('accessUrl', event.target.value)}
+              placeholder="/mori"
+            />
             <small>
-              Chỉ hiện liên kết trong thư viện người mua; trang đích vẫn cần tự kiểm tra quyền truy cập.
+              Chỉ hiện liên kết trong thư viện người mua; trang đích vẫn cần tự kiểm tra quyền truy
+              cập.
             </small>
           </label>
           <label className="store-admin-wide">
             URL ảnh (không bắt buộc)
-            <input type="url" value={form.imageUrl} onChange={(event) => setField('imageUrl', event.target.value)} />
+            <input
+              type="url"
+              value={form.imageUrl}
+              onChange={(event) => setField('imageUrl', event.target.value)}
+            />
           </label>
         </div>
         <div className="store-admin-actions">
@@ -225,18 +297,63 @@ export default function AdminDigitalStoreView() {
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
-                <tr><th>Sản phẩm</th><th>Loại</th><th>Giá</th><th>Trạng thái</th><th /></tr>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th>Loại</th>
+                  <th>Giá</th>
+                  <th>Tồn kho</th>
+                  <th>Trạng thái</th>
+                  <th />
+                </tr>
               </thead>
               <tbody>
                 {products.map((product) => (
                   <tr key={product.id}>
-                    <td><strong>{product.title}</strong><br /><small>{product.slug}</small></td>
+                    <td>
+                      <strong>{product.title}</strong>
+                      <br />
+                      <small>{product.slug}</small>
+                    </td>
                     <td>{product.kind === 'COURSE' ? 'Khóa học' : 'Sách số'}</td>
                     <td>{formatPrice(product.priceUsdCents)}</td>
+                    <td>
+                      <div className="store-stock-controls">
+                        <button
+                          className="btn btn-outline btn-sm"
+                          type="button"
+                          aria-label={`Giảm tồn kho ${product.title}`}
+                          disabled={product.stockQuantity < 1}
+                          onClick={() => void adjustStock(product, -1)}
+                        >
+                          −
+                        </button>
+                        <strong aria-live="polite">{product.stockQuantity}</strong>
+                        <button
+                          className="btn btn-outline btn-sm"
+                          type="button"
+                          aria-label={`Tăng tồn kho ${product.title}`}
+                          onClick={() => void adjustStock(product, 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                      {stockRequestCounts[product.id] > 0 && <small>Đang cập nhật…</small>}
+                    </td>
                     <td>{product.active ? 'Đang bán' : 'Đã ẩn'}</td>
                     <td className="store-admin-row-actions">
-                      <button className="btn btn-outline btn-sm" type="button" onClick={() => edit(product)}>Sửa</button>
-                      <button className="btn btn-outline btn-sm" type="button" disabled={saving} onClick={() => void toggleActive(product)}>
+                      <button
+                        className="btn btn-outline btn-sm"
+                        type="button"
+                        onClick={() => edit(product)}
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        className="btn btn-outline btn-sm"
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void toggleActive(product)}
+                      >
                         {product.active ? 'Ẩn' : 'Mở bán'}
                       </button>
                     </td>

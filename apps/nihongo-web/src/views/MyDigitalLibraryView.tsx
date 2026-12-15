@@ -32,7 +32,9 @@ export default function MyDigitalLibraryView() {
         setLibrary(items);
         setOrders(orderHistory);
       })
-      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Không tải được thư viện'))
+      .catch((cause) =>
+        setError(cause instanceof Error ? cause.message : 'Không tải được thư viện'),
+      )
       .finally(() => setLoading(false));
   }, [ready, token]);
 
@@ -44,13 +46,21 @@ export default function MyDigitalLibraryView() {
           <h1>Thư viện đã mua</h1>
           <p>Truy cập khóa học và sách số gắn với tài khoản của bạn.</p>
         </div>
-        <Link className="btn btn-outline" href="/shop">Đến cửa hàng</Link>
+        <Link className="btn btn-outline" href="/shop">
+          Đến cửa hàng
+        </Link>
       </header>
 
       {searchParams.get('purchase') === 'success' && (
-        <p className="store-notice" role="status">Thanh toán thành công. Sản phẩm đã được thêm vào thư viện.</p>
+        <p className="store-notice" role="status">
+          Thanh toán thành công. Sản phẩm đã được thêm vào thư viện.
+        </p>
       )}
-      {error && <p className="store-error" role="alert">{error}</p>}
+      {error && (
+        <p className="store-error" role="alert">
+          {error}
+        </p>
+      )}
       {loading ? (
         <div className="page-loading">Đang tải thư viện...</div>
       ) : (
@@ -60,7 +70,9 @@ export default function MyDigitalLibraryView() {
             {library.length === 0 ? (
               <div className="store-empty glass-panel">
                 <p>Bạn chưa có sản phẩm nào.</p>
-                <Link className="btn btn-primary" href="/shop">Khám phá cửa hàng</Link>
+                <Link className="btn btn-primary" href="/shop">
+                  Khám phá cửa hàng
+                </Link>
               </div>
             ) : (
               <div className="store-grid">
@@ -70,8 +82,13 @@ export default function MyDigitalLibraryView() {
                       {item.kind === 'COURSE' ? 'Khóa học' : 'Sách số'}
                     </span>
                     <h2>{item.title}</h2>
-                    <p>Đã mua {new Date(item.grantedAt).toLocaleDateString('vi-VN')} · {formatPrice(item.priceUsdCents)}</p>
-                    <Link className="btn btn-primary" href={item.accessUrl}>Mở sản phẩm</Link>
+                    <p>
+                      Đã mua {new Date(item.grantedAt).toLocaleDateString('vi-VN')} ·{' '}
+                      {formatPrice(item.priceUsdCents)}
+                    </p>
+                    <Link className="btn btn-primary" href={item.accessUrl}>
+                      Mở sản phẩm
+                    </Link>
                   </article>
                 ))}
               </div>
@@ -88,11 +105,17 @@ export default function MyDigitalLibraryView() {
                   <article className="store-order glass-panel" key={order.id}>
                     <div>
                       <strong>Đơn #{order.id}</strong>
-                      <span>{order.items.map((item) => item.titleSnapshot).join(', ')}</span>
+                      <span>
+                        {order.items
+                          .map((item) => `${item.titleSnapshot} × ${item.quantity}`)
+                          .join(', ')}
+                      </span>
                     </div>
                     <div>
                       <strong>{formatPrice(order.amountUsdCents)}</strong>
-                      <span>{order.status} · {new Date(order.createdAt).toLocaleDateString('vi-VN')}</span>
+                      <span>
+                        {order.status} · {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                      </span>
                     </div>
                   </article>
                 ))}

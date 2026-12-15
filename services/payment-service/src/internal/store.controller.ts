@@ -61,8 +61,7 @@ export class InternalStoreController {
     @Headers() headers: Record<string, string | undefined>,
     @Body() body: unknown
   ) {
-    const payload = this.body<{ productIds?: unknown }>(body);
-    return this.store.createCheckout(this.userId(headers), payload.productIds);
+    return this.store.createCheckout(this.userId(headers), this.body(body));
   }
 
   @Post("orders/:id/confirm")
@@ -101,5 +100,19 @@ export class InternalStoreController {
       id,
       this.body<Partial<DigitalProductInput>>(body)
     );
+  }
+
+  @Patch("admin/products/:id/stock")
+  adjustInventory(
+    @Headers() headers: Record<string, string | undefined>,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: unknown
+  ) {
+    this.admin(headers);
+    const payload = this.body<{ delta?: unknown }>(body);
+    if (typeof payload.delta !== "number") {
+      throw new BadRequestException("Thay đổi tồn kho không hợp lệ");
+    }
+    return this.store.adjustInventory(id, payload.delta);
   }
 }

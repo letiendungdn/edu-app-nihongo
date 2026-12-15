@@ -3,6 +3,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { createHash } from "node:crypto";
 import { PrismaService } from "@app/prisma";
 import { AiService } from "../ai.service";
 import { EmbeddingService } from "./embedding.service";
@@ -56,7 +57,7 @@ export class GrammarQaService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
-    private readonly embedder: EmbeddingService,
+    private readonly embedder: EmbeddingService
   ) {}
 
   /** Tạo / cập nhật embedding. Chỉ embed lại mẫu có nội dung hoặc model đổi (so `contentHash`). */
@@ -74,7 +75,7 @@ export class GrammarQaService {
         await this.prisma.grammarEmbedding.findMany({
           select: { grammarId: true, contentHash: true },
         })
-      ).map((e) => [e.grammarId, e.contentHash]),
+      ).map((e) => [e.grammarId, e.contentHash])
     );
 
     const todo = docs
@@ -100,7 +101,7 @@ export class GrammarQaService {
             create: { grammarId: b.doc.grammarId, ...data },
             update: data,
           });
-        }),
+        })
       );
     }
 
@@ -136,6 +137,7 @@ export class GrammarQaService {
   async search(
     question: string,
     k = TOP_K,
+    allowedGrammarIds?: readonly number[]
   ): Promise<{ sources: RankedSource[]; embedMs: number; searchMs: number }> {
     const index = await this.getIndex();
     const t0 = Date.now();
@@ -143,17 +145,33 @@ export class GrammarQaService {
       this.embedder.queryText(question),
     ]);
     const t1 = Date.now();
-    const sources = rank(normalize(raw), question, index, k);
+    const allowed = allowedGrammarIds ? new Set(allowedGrammarIds) : undefined;
+    const searchable = allowed
+      ? index.filter((doc) => allowed.has(doc.grammarId))
+      : index;
+    const sources = rank(normalize(raw), question, searchable, k);
     return { sources, embedMs: t1 - t0, searchMs: Date.now() - t1 };
   }
 
-  async ask(question: string): Promise<GrammarQaAnswer> {
-    const key = cacheKey(question);
+  async ask(
+    question: string,
+    allowedGrammarIds?: readonly number[]
+  ): Promise<GrammarQaAnswer> {
+    const accessScope = allowedGrammarIds
+      ? createHash("sha256")
+          .update([...allowedGrammarIds].sort((a, b) => a - b).join(","))
+          .digest("hex")
+      : "all";
+    const key = `${cacheKey(question)}:${accessScope}`;
     const hit = this.cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS)
       return { ...hit.value, cached: true };
 
-    const { sources, embedMs, searchMs } = await this.search(question);
+    const { sources, embedMs, searchMs } = await this.search(
+      question,
+      TOP_K,
+      allowedGrammarIds
+    );
     const best = sources[0]?.score ?? 0;
     const strip = (s: RankedSource, i: number, cited: boolean) => {
       const { text: _text, ...rest } = s;
@@ -182,7 +200,7 @@ export class GrammarQaService {
         {
           temperature: 0.2,
           maxTokens: 700,
-        },
+        }
       )
     ).trim();
     const llm = Date.now() - t0;
@@ -223,7 +241,7 @@ export class GrammarQaService {
         grounded: value.grounded,
         cited: value.sources.filter((s) => s.cited).length,
         ...value.timingsMs,
-      }),
+      })
     );
   }
 
@@ -260,7 +278,7 @@ export class GrammarQaService {
     });
     if (rows.length === 0) {
       throw new ServiceUnavailableException(
-        "Chưa tạo chỉ mục hỏi đáp ngữ pháp. Admin chạy: POST /api/ai/grammar-qa/reindex",
+        "Chưa tạo chỉ mục hỏi đáp ngữ pháp. Admin chạy: POST /api/ai/grammar-qa/reindex"
       );
     }
     const index = rows.map((r) => {

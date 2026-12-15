@@ -168,7 +168,11 @@ export interface KanjiEntry {
   mnemonicVi?: string | null;
   imageUrl?: string | null;
   sortOrder?: number;
-  lesson?: { lessonNumber: number; title: string | null; jlptLevel: string | null };
+  lesson?: {
+    lessonNumber: number;
+    title: string | null;
+    jlptLevel: string | null;
+  };
   /** Sách khác cũng có chữ này, kèm bài để mở. */
   alsoInTextbooks?: AlsoInTextbook[];
   vocabularies?: Array<{
@@ -465,6 +469,40 @@ export interface Subscription {
   cancelAtPeriodEnd: boolean;
 }
 
+export type SubscriptionHistoryEventType =
+  | 'BASELINE'
+  | 'STARTED'
+  | 'PLAN_CHANGED'
+  | 'CANCEL_SCHEDULED'
+  | 'CANCEL_UNSCHEDULED'
+  | 'CANCELED'
+  | 'STATUS_CHANGED';
+
+export interface SubscriptionHistoryEvent {
+  id: number;
+  userId: number;
+  subscriptionId: number | null;
+  eventType: SubscriptionHistoryEventType;
+  fromPlan: SubscriptionPlan | null;
+  toPlan: SubscriptionPlan | null;
+  fromStatus: SubscriptionStatus | null;
+  toStatus: SubscriptionStatus | null;
+  cancelAtPeriodEnd: boolean | null;
+  createdAt: string;
+  user?: {
+    id: number;
+    email: string;
+    name: string | null;
+  };
+}
+
+export interface AdminSubscriptionHistory {
+  items: SubscriptionHistoryEvent[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface CreateSubscriptionResponse {
   /** null khi đổi gói trên subscription đang có hiệu lực: Stripe tự tính chênh lệch, không cần nhập thẻ */
   clientSecret: string | null;
@@ -472,12 +510,7 @@ export interface CreateSubscriptionResponse {
   changedPlan?: boolean;
 }
 
-export type PaymentStatus =
-  | 'PENDING'
-  | 'SUCCEEDED'
-  | 'FAILED'
-  | 'REFUNDED'
-  | 'PARTIALLY_REFUNDED';
+export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
 
 export interface PaymentRecord {
   id: number;
@@ -533,12 +566,14 @@ export interface DigitalProduct {
   title: string;
   description: string;
   priceUsdCents: number;
+  stockQuantity: number;
   imageUrl: string | null;
 }
 
 export interface AdminDigitalProduct extends DigitalProduct {
   accessUrl: string;
   active: boolean;
+  stockVersion: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -564,6 +599,7 @@ export interface StoreOrder {
     id: number;
     titleSnapshot: string;
     priceUsdCents: number;
+    quantity: number;
   }>;
 }
 

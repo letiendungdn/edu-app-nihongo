@@ -351,7 +351,68 @@ User B đọc: quantity = 1 → còn hàng → INSERT order  ← cùng lúc, ch�
 → Cả 2 INSERT thành công → oversell
 ```
 
-### Giải pháp 1 — Atomic UPDATE (đơn giản nhất, dùng trước)
+### Cách project này xử lý
+
+Trong shop, `DigitalProduct.stockQuantity` là số cuốn còn có thể đặt; `StoreOrderItem.quantity` lưu số lượng trong đơn. Không tin số tồn kho, giá hay số lượng do trình duyệt gửi lên — backend tải giá từ DB và kiểm tra lại tồn kho lúc checkout.
+
+Luồng phía frontend:
+
+1. `GET /api/store/products` lấy danh sách kèm tồn kho để hiển thị và giới hạn nút `+`.
+2. Nút `+/-` trong giỏ chỉ cập nhật state và local storage; không gọi API cho từng lần bấm.
+3. Bấm checkout gửi `POST /api/store/checkout` với `{ items: [{ productId, quantity }] }`.
+4. Nếu backend trả `409 Conflict`, frontend tải lại sản phẩm và báo tồn kho vừa thay đổi. Người dùng điều chỉnh giỏ rồi thử lại.
+
+Luồng phía backend:
+
+Backend kiểm tra số lượng mỗi dòng từ `1` đến `20`, xác nhận sản phẩm còn bán và tự tính giá từ DB. Việc giữ tồn kho và tạo đơn cùng các dòng hàng diễn ra trong một transaction:
+
+```typescript
+await this.prisma.$transaction(async (tx) => {
+  for (const item of items) {
+    const reserved = await tx.digitalProduct.updateMany({
+      where: {
+        id: item.productId,
+        active: true,
+        stockQuantity: { gte: item.quantity },
+      },
+      data: {
+        stockQuantity: { decrement: item.quantity },
+        stockVersion: { increment: 1 },
+      },
+    });
+
+    if (reserved.count !== 1) {
+      throw new ConflictException('Số lượng tồn kho vừa thay đổi');
+    }
+  }
+
+  // Tạo StoreOrder và các StoreOrderItem trong cùng transaction.
+});
+```
+
+`updateMany` là phép giữ hàng có điều kiện. Với cuốn cuối, transaction đầu tiên giảm tồn kho `1 → 0`; request còn lại không khớp `stockQuantity >= 1`, nên nhận `409`. Lỗi làm rollback toàn transaction — không tạo đơn dở dang và không giữ một phần giỏ hàng.
+
+Sau khi giữ hàng, backend mới tạo Stripe PaymentIntent. Nếu tạo PaymentIntent thất bại, backend giải phóng tồn kho; nếu Stripe đã tạo PaymentIntent thì backend hủy nó trước. Đơn bị hủy cũng trả tồn kho. Hoàn tiền toàn phần trả kho đúng một lần. Lỗi thẻ có thể thử lại trên PaymentIntent đang chờ nên giữ hàng cho lần retry đó. **Giới hạn hiện tại:** đơn đang chờ bị bỏ quên chưa có job tự hết hạn/giải phóng; hệ thống production cần thêm thời hạn giữ hàng và cơ chế hủy PaymentIntent trước khi trả hàng.
+
+### Hai API cập nhật tồn kho chạy chồng nhau
+
+Nút `+/-` **tồn kho trong trang admin** khác với nút số lượng trong giỏ. Admin gửi delta `+1` hoặc `-1`, không gửi một giá trị tuyệt đối kiểu “đặt tồn kho thành 4”. Backend cộng/trừ nguyên tử và tăng `stockVersion` cùng một lần cập nhật. Vì vậy hai lệnh tăng hợp lệ đều được tính, bất kể response về theo thứ tự nào.
+
+Response chứa tồn kho mới và `stockVersion`. Admin UI chỉ áp dụng response có version không cũ hơn state hiện tại; response cũ về trễ không thể làm số hiển thị lùi lại. Nếu giảm khi kho đã bằng 0, backend trả conflict và UI báo lỗi.
+
+Ví dụ kho đang là 3, người admin bấm `+` ba lần trong lúc request còn chạy: ba delta `+1` cuối cùng cho kho bằng 6. Không nên coi response lần hai về trễ là lý do ghi đè kết quả lần ba.
+
+Nếu sau này thêm API **đặt tồn kho thành một số tuyệt đối**, dùng optimistic concurrency: gửi `expectedVersion`; backend chỉ cập nhật khi version hiện tại vẫn khớp. Request cũ nhận `409`, frontend tải state mới rồi để người dùng quyết định thử lại — không retry mù với dữ liệu cũ.
+
+Test tập trung cho số lượng, checkout tranh cuốn cuối, và hoàn/giải phóng tồn kho:
+
+```bash
+npm test -w @edu/nihongo-services -- --runInBand payment-service/src/store/digital-store.service.spec.ts
+```
+
+Code liên quan: [DigitalStoreService](../services/payment-service/src/store/digital-store.service.ts), [DigitalStoreService tests](../services/payment-service/src/store/digital-store.service.spec.ts), [Prisma schema](../packages/prisma-nihongo/schema.prisma), [InternalStoreController](../services/payment-service/src/internal/store.controller.ts), [StoreCartView](../apps/nihongo-web/src/views/StoreCartView.tsx), [AdminDigitalStoreView](../apps/nihongo-web/src/views/AdminDigitalStoreView.tsx).
+
+### Giải pháp 1 — Atomic UPDATE (mẫu tổng quát)
 
 Không check rồi update — **update có điều kiện trong 1 câu SQL duy nhất**:
 
@@ -539,7 +600,7 @@ async syncInventoryToRedis() {
 | Conflict rate thấp, read-heavy | Optimistic Locking | Không block concurrent reads |
 | Flash sale 10k+ concurrent | Redis + Lua | PostgreSQL lock là bottleneck |
 
-**Senior answer:** Luôn bắt đầu bằng Atomic UPDATE — đơn giản nhất, đúng nhất. Chỉ leo thang lên Redis khi thực sự có throughput problem đã đo được, không phải vì "có thể sẽ cần".
+**Senior answer:** Với shop hiện tại, dùng transaction + conditional atomic update trong PostgreSQL; không cần Redis hay `SELECT FOR UPDATE` thủ công. Chỉ chuyển sang phương án phức tạp hơn khi đo được throughput thực sự đòi hỏi nó. Khi nói về request về sai thứ tự, phân biệt lệnh delta (có thể áp dụng hết) với lệnh set tuyệt đối (cần version/CAS).
 
 <!-- nav:start -->
 

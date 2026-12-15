@@ -44,7 +44,7 @@ export class AdminController {
     private readonly adminService: AdminService,
     private readonly payments: PaymentClientService,
     private readonly supportChat: SupportChatService,
-    private readonly emailTemplate: EmailTemplateService,
+    private readonly emailTemplate: EmailTemplateService
   ) {}
 
   @Get("stats")
@@ -63,7 +63,7 @@ export class AdminController {
   @ApiOperation({ summary: "Đổi role user (USER | TEACHER | ADMIN)" })
   updateUserRole(
     @Param("id", ParseIntPipe) id: number,
-    @Body() body: { role: Role },
+    @Body() body: { role: Role }
   ) {
     return this.adminService.updateUserRole(id, body.role);
   }
@@ -93,7 +93,7 @@ export class AdminController {
     @Query("userId") userId?: string,
     @Query("status") status?: PaymentStatus,
     @Query("page") page?: string,
-    @Query("limit") limit?: string,
+    @Query("limit") limit?: string
   ) {
     return this.payments.request("GET", "/api/payments/admin", {
       user,
@@ -107,6 +107,20 @@ export class AdminController {
     return this.payments.request("GET", `/api/payments/admin/users/${userId}`);
   }
 
+  @Get("subscription-history")
+  @ApiOperation({ summary: "Lịch sử thay đổi gói của users (admin)" })
+  listSubscriptionHistory(
+    @CurrentUser() user: AuthUserPayload,
+    @Query("userId") userId?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string
+  ) {
+    return this.payments.request("GET", "/api/subscriptions/history/admin", {
+      user,
+      query: { userId, page, limit },
+    });
+  }
+
   @Post("payments/:id/refund")
   @ApiOperation({
     summary: "Admin hoàn tiền giao dịch (toàn phần hoặc một phần)",
@@ -114,7 +128,7 @@ export class AdminController {
   refundPayment(
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
-    @Body() dto: RequestRefundDto,
+    @Body() dto: RequestRefundDto
   ) {
     return this.payments.request("POST", `/api/payments/admin/${id}/refund`, {
       user,
@@ -132,7 +146,7 @@ export class AdminController {
   @ApiOperation({ summary: "Tạo sản phẩm số (admin)" })
   createStoreProduct(
     @CurrentUser() user: AuthUserPayload,
-    @Body() body: Record<string, unknown>,
+    @Body() body: Record<string, unknown>
   ) {
     return this.payments.request("POST", "/api/store/admin/products", {
       user,
@@ -145,12 +159,26 @@ export class AdminController {
   updateStoreProduct(
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
-    @Body() body: Record<string, unknown>,
+    @Body() body: Record<string, unknown>
   ) {
     return this.payments.request("PATCH", `/api/store/admin/products/${id}`, {
       user,
       body,
     });
+  }
+
+  @Patch("store/products/:id/stock")
+  @ApiOperation({ summary: "Tăng hoặc giảm tồn kho sản phẩm số (admin)" })
+  adjustStoreProductStock(
+    @CurrentUser() user: AuthUserPayload,
+    @Param("id", ParseIntPipe) id: number,
+    @Body() body: { delta: number }
+  ) {
+    return this.payments.request(
+      "PATCH",
+      `/api/store/admin/products/${id}/stock`,
+      { user, body }
+    );
   }
 
   @Get("support/threads")
@@ -170,14 +198,14 @@ export class AdminController {
   async sendSupportMessage(
     @CurrentUser() user: AuthUserPayload,
     @Param("id", ParseIntPipe) id: number,
-    @Body() body: { content: string; fileUrl?: string; fileType?: string },
+    @Body() body: { content: string; fileUrl?: string; fileType?: string }
   ) {
     const { message } = await this.supportChat.saveMessage(
       id,
       user.id,
       body.content.trim(),
       body.fileUrl,
-      body.fileType,
+      body.fileType
     );
     return { message };
   }
@@ -186,7 +214,7 @@ export class AdminController {
   @ApiOperation({ summary: "Admin đánh dấu đã đọc hội thoại" })
   async markSupportRead(
     @CurrentUser() user: AuthUserPayload,
-    @Param("id", ParseIntPipe) id: number,
+    @Param("id", ParseIntPipe) id: number
   ) {
     await this.supportChat.markRead(id, user.id, Role.ADMIN);
     return { ok: true };
@@ -215,7 +243,7 @@ export class AdminController {
   upsertEmailTemplate(
     @CurrentUser() user: AuthUserPayload,
     @Param("name") name: string,
-    @Body() dto: UpdateEmailTemplateDto,
+    @Body() dto: UpdateEmailTemplateDto
   ) {
     return this.emailTemplate.upsert(name, dto, user.id);
   }
@@ -232,7 +260,7 @@ export class AdminController {
   @ApiOperation({ summary: "Xem trước template với vars tuỳ chọn" })
   previewEmailTemplate(
     @Param("name") name: string,
-    @Body() dto: PreviewEmailTemplateDto,
+    @Body() dto: PreviewEmailTemplateDto
   ) {
     return this.emailTemplate.preview(name, dto.vars);
   }
@@ -244,7 +272,7 @@ export class AdminController {
   async testSendEmailTemplate(
     @CurrentUser() user: AuthUserPayload,
     @Param("name") name: string,
-    @Body() dto: TestSendEmailTemplateDto,
+    @Body() dto: TestSendEmailTemplateDto
   ) {
     const toEmail = dto.toEmail ?? user.email;
     return this.emailTemplate.testSend(name, toEmail);
@@ -266,7 +294,7 @@ export class AdminController {
   sendTemplateToUser(
     @CurrentUser() user: AuthUserPayload,
     @Param("name") name: string,
-    @Body() dto: SendToUserDto,
+    @Body() dto: SendToUserDto
   ) {
     return this.emailTemplate.sendToUser(name, dto, user.id);
   }
@@ -278,7 +306,7 @@ export class AdminController {
   broadcastTemplate(
     @CurrentUser() user: AuthUserPayload,
     @Param("name") name: string,
-    @Body() dto: BroadcastDto,
+    @Body() dto: BroadcastDto
   ) {
     return this.emailTemplate.broadcast(name, dto.filter, user.id);
   }
@@ -298,7 +326,7 @@ export class AdminController {
   listBroadcasts(@Query("page") page?: string, @Query("limit") limit?: string) {
     return this.emailTemplate.listBroadcasts(
       page ? Number(page) : 1,
-      limit ? Number(limit) : 20,
+      limit ? Number(limit) : 20
     );
   }
 

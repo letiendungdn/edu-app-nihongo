@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
@@ -25,21 +26,46 @@ import {
   UpdateKanjiEntryDto,
   UpdateKanjiLessonDto,
 } from "@app/contracts";
-import { Public, Roles, RolesGuard } from "@app/common";
+import {
+  OptionalJwtAuthGuard,
+  Public,
+  Roles,
+  RolesGuard,
+  type AuthUserPayload,
+} from "@app/common";
+import { ContentAccessService } from "./content-access.service";
+
+type AccessRecord = { id: number };
+type AccessCollection<T> = T[] | { data: T[]; [key: string]: unknown };
+type KanjiLessonAccessRecord = {
+  lessonNumber: number;
+  jlptLevel: string | null;
+};
 
 @ApiTags("kanji")
 @Controller("api")
 export class KanjiController {
   constructor(
     @Inject("CONTENT_SERVICE") private readonly contentClient: ClientProxy,
+    private readonly contentAccess: ContentAccessService,
   ) {}
 
   @Get("kanji-lessons")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "List kanji lessons" })
-  findAllLessons() {
-    return firstValueFrom(
+  async findAllLessons(@Req() req: { user?: AuthUserPayload | null }) {
+    const lessons = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_KANJI_LESSONS, {}),
+    ) as KanjiLessonAccessRecord[];
+    return this.contentAccess.filterDescriptors(
+      "kanji",
+      lessons,
+      (lesson) => ({
+        jlptLevel: lesson.jlptLevel,
+        lessonNumber: lesson.lessonNumber,
+      }),
+      req.user,
     );
   }
 
@@ -94,28 +120,50 @@ export class KanjiController {
 
   @Get("kanji")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "List kanji entries" })
-  findEntries(
+  async findEntries(
     @Query("lessonNumber") lessonNumber?: string,
     @Query("q") q?: string,
     @Query("jlptLevel") jlptLevel?: string,
+    @Req() req?: { user?: AuthUserPayload | null },
   ) {
-    return firstValueFrom(
+    if (lessonNumber) {
+      await this.contentAccess.assertLessonAccess(
+        +lessonNumber,
+        "kanji",
+        req?.user,
+      );
+    }
+    const entries = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_KANJI_ENTRIES, {
         lessonNumber: lessonNumber ? +lessonNumber : undefined,
         query: q?.trim() || undefined,
         jlptLevel: jlptLevel?.trim() || undefined,
       }),
     );
+    return this.contentAccess.filterRecords(
+      "kanji",
+      entries as AccessCollection<AccessRecord>,
+      req?.user,
+    );
   }
 
   @Get("kanji/:id")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Get kanji entry by id" })
-  findOne(@Param("id") id: string) {
-    return firstValueFrom(
+  async findOne(
+    @Param("id") id: string,
+    @Req() req: { user?: AuthUserPayload | null },
+  ) {
+    const entry = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_KANJI_ENTRY, { id: +id }),
     );
+    if (entry) {
+      await this.contentAccess.assertRecordAccess("kanji", +id, req.user);
+    }
+    return entry;
   }
 
   @Post("kanji")

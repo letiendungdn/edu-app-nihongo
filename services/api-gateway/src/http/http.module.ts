@@ -47,6 +47,7 @@ import { FeatureFlagsController } from "./feature-flags/feature-flags.controller
 import { FeatureFlagsService } from "./feature-flags/feature-flags.service";
 import { MlController } from "./ml.controller";
 import { StoreController } from "./store.controller";
+import { ContentAccessService } from "./content-access.service";
 
 const httpImports: Array<Type | DynamicModule> = [RealtimeModule];
 
@@ -102,6 +103,7 @@ const httpImports: Array<Type | DynamicModule> = [RealtimeModule];
     MindMapsService,
     JlptPredictionService,
     MindMapDataService,
+    ContentAccessService,
   ],
 })
 export class HttpModule {}

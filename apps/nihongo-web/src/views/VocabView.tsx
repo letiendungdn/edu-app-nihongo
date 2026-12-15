@@ -10,6 +10,7 @@ import TextbookFrameworkNote from '../components/TextbookFrameworkNote';
 import PlayAllButton from '../components/PlayAllButton';
 import VocabWordList from '../components/VocabWordList';
 import VocabExampleLine from '../components/VocabExampleLine';
+import ContentAccessNotice from '../components/ContentAccessNotice';
 import PronunciationAssessmentControl from '../components/PronunciationAssessmentControl';
 import { usePlayAll } from '../hooks/usePlayAll';
 import { useAuth } from '../hooks/useAuth';
@@ -31,7 +32,7 @@ import { logActivity } from '../api';
 import SpeakerIcon from '../components/SpeakerIcon';
 import './VocabView.css';
 import { lessonHeading, lessonShortLabel } from '../utils/lessonHeading';
-import type { VocabularySearchHit } from '../types/api';
+import { ApiError, type VocabularySearchHit } from '../types/api';
 
 function useCopyText() {
   const [copied, setCopied] = useState(false);
@@ -166,7 +167,7 @@ export default function VocabView({
   const { copied: flashcardCopied, copy: copyFlashcard } = useCopyText();
   const { isAdmin } = useAuth();
   const { data: lessons = [] } = useLessons();
-  const { data: lessonVocab = [], isLoading: loading } = useVocab(currentLesson);
+  const { data: lessonVocab = [], isLoading: loading, error: vocabError } = useVocab(currentLesson);
   const { data: lessonGrammar = [] } = useGrammar(currentLesson);
   const lessonGrammarLinks = useMemo(
     () =>
@@ -649,6 +650,7 @@ export default function VocabView({
   );
 
   const showBody = Boolean(currentVocab) || isAdmin;
+  const accessDenied = vocabError instanceof ApiError && vocabError.status === 403;
 
   return (
     <div className="container vocab-view vocab-view--study">
@@ -831,12 +833,16 @@ export default function VocabView({
       ) : (
         <>
           {vocabHeader}
-          <div className="empty-state">
-            <p>
-              Dữ liệu từ vựng cho Bài {currentLesson} chưa có sẵn. Hãy chọn bài khác
-              nhé!
-            </p>
-          </div>
+          {accessDenied ? (
+            <ContentAccessNotice message={`Bài ${currentLesson} cần gói học phù hợp hoặc sách từ vựng tương ứng.`} />
+          ) : (
+            <div className="empty-state">
+              <p>
+                Dữ liệu từ vựng cho Bài {currentLesson} chưa có sẵn. Hãy chọn bài khác
+                nhé!
+              </p>
+            </div>
+          )}
         </>
       )}
     </div>

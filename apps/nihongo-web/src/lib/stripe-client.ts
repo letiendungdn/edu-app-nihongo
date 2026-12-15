@@ -1,8 +1,6 @@
 import { loadStripe } from '@stripe/stripe-js';
 
-export const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '',
-);
+export const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '');
 
 export const stripeAppearance = {
   theme: 'night' as const,
@@ -16,6 +14,10 @@ export const stripeAppearance = {
 
 export function isStripeConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
+}
+
+export function isStripeTestConfigured(): boolean {
+  return process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.startsWith('pk_test_') ?? false;
 }
 
 /** Elements options khi đã có clientSecret (SetupIntent / PaymentIntent). */

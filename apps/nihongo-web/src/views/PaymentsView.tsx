@@ -5,13 +5,15 @@ import Link from 'next/link';
 import {
   cancelSubscription,
   fetchMyPayments,
+  fetchMySubscriptionHistory,
   fetchSubscriptionStatus,
   requestPaymentRefund,
   requestSubscriptionRefund,
 } from '@/api';
+import SubscriptionHistory from '@/components/SubscriptionHistory';
 import { useAuth } from '@/hooks/useAuth';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
-import type { PaymentRecord, Subscription } from '@/types/api';
+import type { PaymentRecord, Subscription, SubscriptionHistoryEvent } from '@/types/api';
 import { ApiError } from '@/types/api';
 import './PaymentsView.css';
 
@@ -78,6 +80,7 @@ export default function PaymentsView() {
   const { token } = useAuth();
 
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [history, setHistory] = useState<SubscriptionHistoryEvent[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -90,12 +93,14 @@ export default function PaymentsView() {
     setLoading(true);
     setError('');
     try {
-      const [payData, subData] = await Promise.all([
+      const [payData, subData, historyData] = await Promise.all([
         fetchMyPayments(token),
         fetchSubscriptionStatus(token),
+        fetchMySubscriptionHistory(token),
       ]);
       setPayments(payData);
       setSubscription(subData);
+      setHistory(historyData);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không tải được lịch sử');
     } finally {
@@ -217,6 +222,8 @@ export default function PaymentsView() {
           </p>
         </section>
       )}
+
+      <SubscriptionHistory events={history} />
 
       {payments.length === 0 ? (
         <div className="payments-empty glass-panel">

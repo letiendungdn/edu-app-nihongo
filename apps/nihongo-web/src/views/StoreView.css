@@ -52,6 +52,10 @@
   white-space: pre-wrap;
 }
 
+.store-stock {
+  font-size: 0.9rem;
+}
+
 .store-kind {
   color: var(--primary-color);
   font-size: 0.75rem;
@@ -126,6 +130,25 @@
 
 .store-cart-item p {
   margin-bottom: 0;
+}
+
+.store-cart-actions,
+.store-quantity-controls,
+.store-stock-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.store-quantity-controls span,
+.store-stock-controls strong {
+  min-width: 1.5rem;
+  text-align: center;
+}
+
+.store-cart-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .store-total {

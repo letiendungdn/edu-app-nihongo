@@ -64,6 +64,12 @@ KEYCLOAK_ADMIN / KEYCLOAK_ADMIN_PASSWORD
 POSTGRES_PASSWORD / KEYCLOAK_DB_PASSWORD
 ```
 
+## Lịch sử gói
+
+- Người dùng xem các lần bắt đầu dùng thử, đổi gói, lên lịch hủy và thay đổi trạng thái tại `/payments`; giao dịch đã thu vẫn nằm ở bảng lịch sử thanh toán riêng.
+- Admin xem và lọc lịch sử theo user tại `/admin/subscription-history`.
+- Migration tạo một bản ghi mốc trạng thái hiện tại cho các subscription đã tồn tại; các sự kiện mới được ghi từ thời điểm triển khai migration.
+
 ## Tài liệu liên quan
 
 | File | Nội dung |

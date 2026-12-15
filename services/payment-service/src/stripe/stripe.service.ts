@@ -31,7 +31,7 @@ export class StripeService {
     const publishableKey = this.config.get<string>("STRIPE_PUBLISHABLE_KEY");
     if (!publishableKey?.startsWith("pk_")) {
       throw new ServiceUnavailableException(
-        "Thanh toán bằng ví chưa được cấu hình (thiếu STRIPE_PUBLISHABLE_KEY)",
+        "Thanh toán bằng ví chưa được cấu hình (thiếu STRIPE_PUBLISHABLE_KEY)"
       );
     }
     return {
@@ -42,15 +42,28 @@ export class StripeService {
     };
   }
 
+  assertTestMode(): void {
+    const secretKey = this.config.get<string>("STRIPE_SECRET_KEY");
+    const publishableKey = this.config.get<string>("STRIPE_PUBLISHABLE_KEY");
+    if (
+      !secretKey?.startsWith("sk_test_") ||
+      !publishableKey?.startsWith("pk_test_")
+    ) {
+      throw new ServiceUnavailableException(
+        "Cửa hàng chỉ cho phép Stripe test mode; hãy cấu hình STRIPE_SECRET_KEY và STRIPE_PUBLISHABLE_KEY dạng test"
+      );
+    }
+  }
+
   /** `idempotencyKey`: gọi lại cùng khóa trong 24h thì Stripe trả đúng customer cũ, không tạo thêm. */
   async createCustomer(
     email: string,
     name?: string,
-    idempotencyKey?: string,
+    idempotencyKey?: string
   ): Promise<Stripe.Customer> {
     return this.stripe.customers.create(
       { email, name },
-      idempotencyKey ? { idempotencyKey } : undefined,
+      idempotencyKey ? { idempotencyKey } : undefined
     );
   }
 
@@ -80,13 +93,13 @@ export class StripeService {
       },
       params.idempotencyKey
         ? { idempotencyKey: params.idempotencyKey }
-        : undefined,
+        : undefined
     );
   }
 
   /** Lấy subscription kèm các trường cần để lấy lại client secret (dùng lại khi chưa thanh toán xong). */
   async retrieveSubscription(
-    stripeSubId: string,
+    stripeSubId: string
   ): Promise<Stripe.Subscription> {
     return this.stripe.subscriptions.retrieve(stripeSubId, {
       expand: SUBSCRIPTION_EXPAND,
@@ -95,7 +108,7 @@ export class StripeService {
 
   async cancelSubscription(
     stripeSubId: string,
-    atPeriodEnd = true,
+    atPeriodEnd = true
   ): Promise<Stripe.Subscription> {
     if (atPeriodEnd) {
       return this.stripe.subscriptions.update(stripeSubId, {
@@ -107,7 +120,7 @@ export class StripeService {
 
   async updateSubscription(
     stripeSubId: string,
-    newPriceId: string,
+    newPriceId: string
   ): Promise<Stripe.Subscription> {
     const sub = await this.stripe.subscriptions.retrieve(stripeSubId);
     return this.stripe.subscriptions.update(stripeSubId, {
@@ -133,28 +146,32 @@ export class StripeService {
       },
       params.idempotencyKey
         ? { idempotencyKey: params.idempotencyKey }
-        : undefined,
+        : undefined
     );
   }
 
   async retrievePaymentIntent(
-    paymentIntentId: string,
+    paymentIntentId: string
   ): Promise<Stripe.PaymentIntent> {
     return this.stripe.paymentIntents.retrieve(paymentIntentId);
+  }
+
+  async cancelPaymentIntent(paymentIntentId: string): Promise<void> {
+    await this.stripe.paymentIntents.cancel(paymentIntentId);
   }
 
   /** `idempotencyKey`: bấm hoàn tiền hai lần / hai request cùng lúc → Stripe trả đúng refund cũ. */
   async refundPayment(
     chargeId: string,
     amountCents?: number,
-    idempotencyKey?: string,
+    idempotencyKey?: string
   ): Promise<Stripe.Refund> {
     return this.stripe.refunds.create(
       {
         charge: chargeId,
         amount: amountCents,
       },
-      idempotencyKey ? { idempotencyKey } : undefined,
+      idempotencyKey ? { idempotencyKey } : undefined
     );
   }
 
@@ -173,7 +190,7 @@ export class StripeService {
   }
 
   async listCardPaymentMethods(
-    customerId: string,
+    customerId: string
   ): Promise<Stripe.PaymentMethod[]> {
     const result = await this.stripe.paymentMethods.list({
       customer: customerId,
@@ -189,7 +206,7 @@ export class StripeService {
   async setDefaultPaymentMethod(
     customerId: string,
     paymentMethodId: string,
-    stripeSubscriptionId?: string | null,
+    stripeSubscriptionId?: string | null
   ): Promise<void> {
     await this.stripe.customers.update(customerId, {
       invoice_settings: { default_payment_method: paymentMethodId },
@@ -202,7 +219,7 @@ export class StripeService {
   }
 
   async getCustomerDefaultPaymentMethodId(
-    customerId: string,
+    customerId: string
   ): Promise<string | null> {
     const customer = await this.stripe.customers.retrieve(customerId);
     if (customer.deleted) return null;
@@ -222,7 +239,7 @@ export class StripeService {
   async createAccountLink(
     accountId: string,
     refreshUrl: string,
-    returnUrl: string,
+    returnUrl: string
   ): Promise<Stripe.AccountLink> {
     return this.stripe.accountLinks.create({
       account: accountId,
@@ -249,14 +266,14 @@ export class StripeService {
       },
       params.idempotencyKey
         ? { idempotencyKey: params.idempotencyKey }
-        : undefined,
+        : undefined
     );
   }
 
   constructWebhookEvent(
     payload: Buffer,
     signature: string,
-    secret: string,
+    secret: string
   ): Stripe.Event {
     return this.stripe.webhooks.constructEvent(payload, signature, secret);
   }

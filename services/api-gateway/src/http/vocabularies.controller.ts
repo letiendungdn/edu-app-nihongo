@@ -8,6 +8,7 @@ import {
   Param,
   Delete,
   Query,
+  Req,
   Inject,
   UseGuards,
 } from "@nestjs/common";
@@ -23,8 +24,18 @@ import {
   ReorderVocabularyDto,
   UpdateVocabularyDto,
 } from "@app/contracts";
-import { Public, Roles, RolesGuard } from "@app/common";
+import {
+  OptionalJwtAuthGuard,
+  Public,
+  Roles,
+  RolesGuard,
+  type AuthUserPayload,
+} from "@app/common";
 import { PrismaService } from "@app/prisma";
+import { ContentAccessService } from "./content-access.service";
+
+type AccessRecord = { id: number; kind?: string };
+type AccessCollection<T> = T[] | { data: T[]; [key: string]: unknown };
 
 @ApiTags("vocabularies")
 @Controller("api/vocabularies")
@@ -32,12 +43,16 @@ export class VocabulariesController {
   constructor(
     @Inject("CONTENT_SERVICE") private readonly contentClient: ClientProxy,
     private readonly prisma: PrismaService,
+    private readonly contentAccess: ContentAccessService
   ) {}
 
   @Get("analysis-meta")
   @Public()
-  @ApiOperation({ summary: "Metadata phân tích câu ví dụ từ từ điển và trợ từ" })
-  async analysisMeta() {
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({
+    summary: "Metadata phân tích câu ví dụ từ từ điển và trợ từ",
+  })
+  async analysisMeta(@Req() req: { user?: AuthUserPayload | null }) {
     const [tokens, vocabularies] = await Promise.all([
       this.prisma.vocabAnalysisToken.findMany({
         orderBy: [{ kind: "asc" }, { sortOrder: "asc" }, { surface: "asc" }],
@@ -58,7 +73,9 @@ export class VocabulariesController {
     ]);
 
     const reservedSurfaces = new Set(
-      tokens.filter((token) => token.kind !== "common").map((token) => token.surface),
+      tokens
+        .filter((token) => token.kind !== "common")
+        .map((token) => token.surface)
     );
     const vocabularyTokens = new Map<
       string,
@@ -78,7 +95,12 @@ export class VocabulariesController {
     for (const vocabulary of vocabularies) {
       const surface = vocabulary.kanji?.trim() || vocabulary.kana.trim();
       const meaning = vocabulary.meaning.trim();
-      if (!surface || !meaning || reservedSurfaces.has(surface) || vocabularyTokens.has(surface)) {
+      if (
+        !surface ||
+        !meaning ||
+        reservedSurfaces.has(surface) ||
+        vocabularyTokens.has(surface)
+      ) {
         continue;
       }
       const token = {
@@ -109,9 +131,29 @@ export class VocabulariesController {
     }
 
     const databaseSurfaces = new Set(vocabularyTokens.keys());
-    return [
-      ...tokens.filter((token) => token.kind !== "common" || !databaseSurfaces.has(token.surface)),
+    const analysisTokens = [
+      ...tokens.filter(
+        (token) =>
+          token.kind !== "common" || !databaseSurfaces.has(token.surface)
+      ),
       ...vocabularyTokens.values(),
+    ];
+    const freeReferenceTokens = analysisTokens.filter(
+      (token) => token.kind !== "common"
+    );
+    const courseVocabulary = analysisTokens.filter(
+      (token) => token.kind === "common"
+    );
+    const accessibleVocabulary = await this.contentAccess.filterRecords(
+      "vocabulary",
+      courseVocabulary as AccessRecord[],
+      req.user
+    );
+    return [
+      ...freeReferenceTokens,
+      ...(Array.isArray(accessibleVocabulary)
+        ? accessibleVocabulary
+        : accessibleVocabulary.data),
     ];
   }
 
@@ -122,18 +164,29 @@ export class VocabulariesController {
   @ApiOperation({ summary: "Create vocabulary entry (admin)" })
   create(@Body() dto: CreateVocabularyDto) {
     return firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.CREATE_VOCABULARY, dto),
+      this.contentClient.send(CONTENT_PATTERNS.CREATE_VOCABULARY, dto)
     );
   }
 
   @Get()
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   // SPA (mora / từ điển tranh / chia động từ…) đọc nhiều trang; ceiling toàn cục 120
   // dễ 429 khi tải dải bài. GET công khai này nới hơn — auth/AI vẫn giữ limit chặt.
   @Throttle({ default: { ttl: 60_000, limit: 300 } })
   @ApiOperation({ summary: "List vocabularies, optionally by lesson" })
-  findAll(@Query() query: LessonPaginationDto) {
-    return firstValueFrom(
+  async findAll(
+    @Query() query: LessonPaginationDto,
+    @Req() req: { user?: AuthUserPayload | null }
+  ) {
+    if (query.lessonNumber) {
+      await this.contentAccess.assertLessonAccess(
+        query.lessonNumber,
+        "vocabulary",
+        req.user
+      );
+    }
+    const result = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_VOCABULARIES, {
         lessonNumber: query.lessonNumber,
         page: query.page ?? 1,
@@ -141,7 +194,12 @@ export class VocabulariesController {
         jlptLevel: query.jlptLevel,
         query: query.q,
         script: query.script,
-      }),
+      })
+    );
+    return this.contentAccess.filterRecords(
+      "vocabulary",
+      result as AccessCollection<AccessRecord>,
+      req.user
     );
   }
 
@@ -155,17 +213,25 @@ export class VocabulariesController {
       this.contentClient.send(CONTENT_PATTERNS.REORDER_VOCABULARY, {
         lessonId: dto.lessonId,
         orderedIds: dto.orderedIds,
-      }),
+      })
     );
   }
 
   @Get(":id")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Get vocabulary by id" })
-  findOne(@Param("id") id: string) {
-    return firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_VOCABULARY, { id: +id }),
+  async findOne(
+    @Param("id") id: string,
+    @Req() req: { user?: AuthUserPayload | null }
+  ) {
+    const vocabulary = await firstValueFrom(
+      this.contentClient.send(CONTENT_PATTERNS.GET_VOCABULARY, { id: +id })
     );
+    if (vocabulary) {
+      await this.contentAccess.assertRecordAccess("vocabulary", +id, req.user);
+    }
+    return vocabulary;
   }
 
   @Patch(":id")
@@ -178,7 +244,7 @@ export class VocabulariesController {
       this.contentClient.send(CONTENT_PATTERNS.UPDATE_VOCABULARY, {
         id: +id,
         dto,
-      }),
+      })
     );
   }
 
@@ -189,7 +255,7 @@ export class VocabulariesController {
   @ApiOperation({ summary: "Delete vocabulary (admin)" })
   remove(@Param("id") id: string) {
     return firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.DELETE_VOCABULARY, { id: +id }),
+      this.contentClient.send(CONTENT_PATTERNS.DELETE_VOCABULARY, { id: +id })
     );
   }
 }

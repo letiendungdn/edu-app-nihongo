@@ -5,13 +5,15 @@ import {
   HttpCode,
   Post,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { IsNotEmpty, IsString, MaxLength } from "class-validator";
 import { Role } from "@prisma/client";
-import { Roles, RolesGuard } from "@app/common";
+import { Roles, RolesGuard, type AuthUserPayload } from "@app/common";
 import { GrammarQaService } from "./grammar-qa.service";
+import { ContentAccessService } from "../../http/content-access.service";
 
 export class GrammarQaDto {
   @IsString() @IsNotEmpty() @MaxLength(500) question: string;
@@ -34,19 +36,35 @@ const QA_THROTTLE = { default: { ttl: 600_000, limit: 30 } };
  */
 @Controller("api/ai/grammar-qa")
 export class GrammarQaController {
-  constructor(private readonly qa: GrammarQaService) {}
+  constructor(
+    private readonly qa: GrammarQaService,
+    private readonly contentAccess: ContentAccessService
+  ) {}
 
   @Post("ask")
   @HttpCode(200)
   @Throttle(QA_THROTTLE)
-  ask(@Body() dto: GrammarQaDto) {
-    return this.qa.ask(dto.question);
+  async ask(@Body() dto: GrammarQaDto, @Req() req: { user: AuthUserPayload }) {
+    const allowedIds = await this.contentAccess.getAccessibleGrammarIds(
+      req.user
+    );
+    return this.qa.ask(dto.question, allowedIds);
   }
 
   @Get("search")
   @Throttle({ default: { ttl: 60_000, limit: 60 } })
-  async search(@Query() dto: SearchQueryDto) {
-    const { sources, embedMs, searchMs } = await this.qa.search(dto.q);
+  async search(
+    @Query() dto: SearchQueryDto,
+    @Req() req: { user: AuthUserPayload }
+  ) {
+    const allowedIds = await this.contentAccess.getAccessibleGrammarIds(
+      req.user
+    );
+    const { sources, embedMs, searchMs } = await this.qa.search(
+      dto.q,
+      undefined,
+      allowedIds
+    );
     return {
       sources: sources.map(({ text: _text, ...s }) => s),
       timingsMs: { embed: embedMs, search: searchMs },

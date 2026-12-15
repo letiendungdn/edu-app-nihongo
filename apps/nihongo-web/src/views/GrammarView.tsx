@@ -18,9 +18,10 @@ import {
   stopAudio,
   type SpeechSequenceItem,
 } from '../utils/speech';
-import type { Grammar } from '../types/api';
+import { ApiError, type Grammar } from '../types/api';
 import LessonSelector from '../components/LessonSelector';
 import TextbookFrameworkNote from '../components/TextbookFrameworkNote';
+import ContentAccessNotice from '../components/ContentAccessNotice';
 import AlsoInBooks from '../components/AlsoInBooks';
 import PlayAllButton from '../components/PlayAllButton';
 import { usePlayAll } from '../hooks/usePlayAll';
@@ -221,7 +222,8 @@ export default function GrammarView({
   const queryClient = useQueryClient();
   const { data: lessons = [] } = useLessons();
   const { data: grammarLessons = [] } = useLessons({ has: 'grammar' });
-  const { data: lessonGrammar = [], isLoading: loading } = useGrammar(currentLesson);
+  const { data: lessonGrammar = [], isLoading: loading, error: grammarError } = useGrammar(currentLesson);
+  const accessDenied = grammarError instanceof ApiError && grammarError.status === 403;
   const { data: lessonVocab = [] } = useVocab(currentLesson);
   const { data: analysisMeta = [] } = useVocabAnalysisMeta();
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
@@ -840,6 +842,8 @@ export default function GrammarView({
           <div className="empty-state glass-panel" style={{ textAlign: 'center', padding: '3rem' }}>
             <p>Đang tải dữ liệu...</p>
           </div>
+        ) : accessDenied ? (
+          <ContentAccessNotice message={`Bài ${currentLesson} cần gói học phù hợp hoặc sách ngữ pháp tương ứng.`} />
         ) : (
           <>
             {canEdit && adding

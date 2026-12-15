@@ -34,6 +34,9 @@ import {
 } from "@app/common";
 import type { AuthUserPayload } from "@app/common";
 import { SubmitMockExamDto } from "./dto/mock-exam.dto";
+import { ContentAccessService } from "./content-access.service";
+
+type MockExamAccessRecord = { id: number };
 
 async function sendExam<T>(
   client: ClientProxy,
@@ -56,13 +59,24 @@ async function sendExam<T>(
 export class MockExamsController {
   constructor(
     @Inject("EXAM_SERVICE") private readonly examClient: ClientProxy,
+    private readonly contentAccess: ContentAccessService,
   ) {}
 
   @Get()
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "List published mock exam templates" })
-  list() {
-    return sendExam(this.examClient, EXAM_PATTERNS.LIST_TEMPLATES, {});
+  async list(@Req() req: { user?: AuthUserPayload | null }) {
+    const templates = await sendExam<MockExamAccessRecord[]>(
+      this.examClient,
+      EXAM_PATTERNS.LIST_TEMPLATES,
+      {},
+    );
+    return this.contentAccess.filterRecords(
+      "mockExam",
+      templates,
+      req.user,
+    );
   }
 
   @Get("admin")
@@ -200,9 +214,15 @@ export class MockExamsController {
 
   @Post(":key/start")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Start a mock exam by slug or id" })
-  start(@Param("key") key: string) {
-    return sendExam(this.examClient, EXAM_PATTERNS.START_EXAM, { key });
+  start(
+    @Param("key") key: string,
+    @Req() req: { user?: AuthUserPayload | null },
+  ) {
+    return this.contentAccess.assertMockExamAccess(key, req.user).then(() =>
+      sendExam(this.examClient, EXAM_PATTERNS.START_EXAM, { key }),
+    );
   }
 
   @Post(":examId/submit")

@@ -6,6 +6,7 @@ import {
   Get,
   Headers,
   Post,
+  Query,
 } from "@nestjs/common";
 import { SubscriptionService } from "../subscription/subscription.service";
 
@@ -52,6 +53,24 @@ export class InternalSubscriptionController {
   @Get("status")
   status(@Headers() headers: Record<string, string | undefined>) {
     return this.subscriptionService.getStatus(this.userId(headers));
+  }
+
+  @Get("history/me")
+  userHistory(@Headers() headers: Record<string, string | undefined>) {
+    return this.subscriptionService.getUserHistory(this.userId(headers));
+  }
+
+  @Get("history/admin")
+  adminHistory(
+    @Query("userId") userId?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+  ) {
+    return this.subscriptionService.getAdminHistory(
+      userId ? Number(userId) : undefined,
+      page ? Number(page) : 1,
+      limit ? Number(limit) : 30,
+    );
   }
 
   @Get("wallet-config")

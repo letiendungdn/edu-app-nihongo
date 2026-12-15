@@ -27,6 +27,11 @@ export interface DigitalProductInput {
   active?: boolean;
 }
 
+interface CheckoutItem {
+  productId: number;
+  quantity: number;
+}
+
 @Injectable()
 export class DigitalStoreService {
   constructor(
@@ -44,6 +49,7 @@ export class DigitalStoreService {
         title: true,
         description: true,
         priceUsdCents: true,
+        stockQuantity: true,
         imageUrl: true,
       },
       orderBy: [{ kind: "asc" }, { title: "asc" }],
@@ -93,6 +99,7 @@ export class DigitalStoreService {
             id: true,
             titleSnapshot: true,
             priceUsdCents: true,
+            quantity: true,
           },
         },
       },
@@ -100,27 +107,31 @@ export class DigitalStoreService {
     });
   }
 
-  async createCheckout(userId: number, productIds: unknown) {
-    if (!Array.isArray(productIds)) {
-      throw new BadRequestException("Danh sách sản phẩm không hợp lệ");
-    }
-    const ids = productIds.filter(
-      (id: unknown): id is number => Number.isSafeInteger(id) && Number(id) > 0
-    );
-    if (
-      ids.length < 1 ||
-      ids.length > 20 ||
-      ids.length !== productIds.length ||
-      new Set(ids).size !== ids.length
-    ) {
-      throw new BadRequestException("Danh sách sản phẩm không hợp lệ");
-    }
+  async createCheckout(userId: number, request: unknown) {
+    const items = this.parseCheckoutItems(request);
+    this.stripe.assertTestMode();
+    const ids = items.map((item) => item.productId);
 
     const products = await this.prisma.digitalProduct.findMany({
       where: { id: { in: ids }, active: true },
     });
     if (products.length !== ids.length) {
       throw new NotFoundException("Một hoặc nhiều sản phẩm không còn bán");
+    }
+    const productsById = new Map(
+      products.map((product) => [product.id, product])
+    );
+    const amountUsdCents = items.reduce((total, item) => {
+      const product = productsById.get(item.productId);
+      if (!product) return total;
+      return total + product.priceUsdCents * item.quantity;
+    }, 0);
+    if (
+      !Number.isSafeInteger(amountUsdCents) ||
+      amountUsdCents < MIN_STRIPE_AMOUNT_CENTS ||
+      amountUsdCents > MAX_STRIPE_AMOUNT_CENTS
+    ) {
+      throw new BadRequestException("Tổng tiền giỏ hàng không hợp lệ");
     }
 
     const alreadyOwned = await this.prisma.digitalProductEntitlement.findMany({
@@ -142,19 +153,22 @@ export class DigitalStoreService {
         items: { some: { productId: { in: ids } } },
       },
       include: {
-        items: { select: { productId: true } },
+        items: { select: { productId: true, quantity: true } },
         payment: { select: { stripePaymentIntentId: true } },
       },
       orderBy: { createdAt: "desc" },
     });
-    const requestedIds = [...ids].sort((a, b) => a - b).join(",");
+    const requestedItems = [...items]
+      .sort((a, b) => a.productId - b.productId)
+      .map((item) => `${item.productId}:${item.quantity}`)
+      .join(",");
     let reusableCheckout: { orderId: number; clientSecret: string } | undefined;
     for (const pendingOrder of pendingOrders) {
       const pendingIds = pendingOrder.items
-        .map((item) => item.productId)
-        .sort((a, b) => a - b)
+        .map((item) => `${item.productId}:${item.quantity}`)
+        .sort((a, b) => Number(a.split(":")[0]) - Number(b.split(":")[0]))
         .join(",");
-      if (pendingIds !== requestedIds) {
+      if (pendingIds !== requestedItems) {
         throw new ConflictException(
           "Hoàn tất hoặc thử lại đơn hàng đang chờ trước khi thay đổi giỏ hàng"
         );
@@ -195,18 +209,6 @@ export class DigitalStoreService {
       return { ...reusableCheckout, alreadyPaid: false };
     }
 
-    const amountUsdCents = products.reduce(
-      (total, product) => total + product.priceUsdCents,
-      0
-    );
-    if (
-      !Number.isSafeInteger(amountUsdCents) ||
-      amountUsdCents < MIN_STRIPE_AMOUNT_CENTS ||
-      amountUsdCents > MAX_STRIPE_AMOUNT_CENTS
-    ) {
-      throw new BadRequestException("Tổng tiền giỏ hàng không hợp lệ");
-    }
-
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { email: true, name: true },
@@ -228,23 +230,52 @@ export class DigitalStoreService {
         )
       ).id;
 
-    const order = await this.prisma.storeOrder.create({
-      data: {
-        userId,
-        amountUsdCents,
-        currency: "usd",
-        items: {
-          create: products.map((product) => ({
-            productId: product.id,
-            titleSnapshot: product.title,
-            priceUsdCents: product.priceUsdCents,
-            accessUrlSnapshot: product.accessUrl,
-          })),
+    const order = await this.prisma.$transaction(async (tx) => {
+      for (const item of items) {
+        const reserved = await tx.digitalProduct.updateMany({
+          where: {
+            id: item.productId,
+            active: true,
+            stockQuantity: { gte: item.quantity },
+          },
+          data: {
+            stockQuantity: { decrement: item.quantity },
+            stockVersion: { increment: 1 },
+          },
+        });
+        if (reserved.count !== 1) {
+          throw new ConflictException(
+            "Số lượng tồn kho vừa thay đổi. Tải lại cửa hàng rồi thử lại."
+          );
+        }
+      }
+
+      return tx.storeOrder.create({
+        data: {
+          userId,
+          amountUsdCents,
+          currency: "usd",
+          items: {
+            create: items.map((item) => {
+              const product = productsById.get(item.productId);
+              if (!product) {
+                throw new NotFoundException("Không tìm thấy sản phẩm");
+              }
+              return {
+                productId: product.id,
+                titleSnapshot: product.title,
+                priceUsdCents: product.priceUsdCents,
+                quantity: item.quantity,
+                accessUrlSnapshot: product.accessUrl,
+              };
+            }),
+          },
         },
-      },
-      include: { items: true },
+        include: { items: true },
+      });
     });
 
+    let paymentIntentId: string | null = null;
     try {
       const intent = await this.stripe.createPaymentIntent({
         amountCents: amountUsdCents,
@@ -253,6 +284,7 @@ export class DigitalStoreService {
         metadata: { userId: String(userId), storeOrderId: String(order.id) },
         idempotencyKey: `digital-store-order-${order.id}`,
       });
+      paymentIntentId = intent.id;
       if (!intent.client_secret) {
         throw new Error("Stripe did not return a payment client secret");
       }
@@ -273,12 +305,44 @@ export class DigitalStoreService {
         alreadyPaid: false,
       };
     } catch (error) {
-      await this.prisma.storeOrder.update({
-        where: { id: order.id },
-        data: { status: StoreOrderStatus.FAILED },
-      });
+      if (paymentIntentId) {
+        await this.stripe.cancelPaymentIntent(paymentIntentId);
+      }
+      await this.releasePendingOrderInventory(order.id);
       throw error;
     }
+  }
+
+  async adjustInventory(id: number, delta: number) {
+    if (
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      !Number.isSafeInteger(delta) ||
+      Math.abs(delta) !== 1
+    ) {
+      throw new BadRequestException("Thay đổi tồn kho không hợp lệ");
+    }
+
+    const result = await this.prisma.digitalProduct.updateMany({
+      where: {
+        id,
+        stockQuantity: delta < 0 ? { gte: 1 } : { lt: 2_147_483_647 },
+      },
+      data: {
+        stockQuantity: delta > 0 ? { increment: 1 } : { decrement: 1 },
+        stockVersion: { increment: 1 },
+      },
+    });
+    if (result.count !== 1) {
+      const product = await this.prisma.digitalProduct.findUnique({
+        where: { id },
+        select: { id: true },
+      });
+      if (!product) throw new NotFoundException("Không tìm thấy sản phẩm");
+      throw new ConflictException("Tồn kho không thể giảm xuống dưới 0");
+    }
+
+    return this.prisma.digitalProduct.findUniqueOrThrow({ where: { id } });
   }
 
   async confirmCheckout(userId: number, orderId: number) {
@@ -331,8 +395,20 @@ export class DigitalStoreService {
       if (!payment?.storeOrder) return;
       if (payment.status === PaymentStatus.REFUNDED) return;
 
-      await tx.payment.update({
-        where: { id: payment.id },
+      const orderUpdated = await tx.storeOrder.updateMany({
+        where: {
+          id: payment.storeOrder.id,
+          status: { in: [StoreOrderStatus.PENDING, StoreOrderStatus.PAID] },
+        },
+        data: { status: StoreOrderStatus.PAID },
+      });
+      if (orderUpdated.count !== 1) return;
+
+      const paymentUpdated = await tx.payment.updateMany({
+        where: {
+          id: payment.id,
+          status: { not: PaymentStatus.REFUNDED },
+        },
         data: {
           status:
             payment.status === PaymentStatus.PARTIALLY_REFUNDED
@@ -341,10 +417,7 @@ export class DigitalStoreService {
           stripeChargeId: chargeId,
         },
       });
-      await tx.storeOrder.update({
-        where: { id: payment.storeOrder.id },
-        data: { status: StoreOrderStatus.PAID },
-      });
+      if (paymentUpdated.count !== 1) return;
       for (const item of payment.storeOrder.items) {
         await tx.digitalProductEntitlement.upsert({
           where: {
@@ -386,19 +459,22 @@ export class DigitalStoreService {
         return;
       }
 
-      await tx.payment.update({
-        where: { id: payment.id },
+      if (canceled && payment.storeOrderId) {
+        await this.releasePendingOrderInventory(payment.storeOrderId, tx);
+      }
+      await tx.payment.updateMany({
+        where: {
+          id: payment.id,
+          status: {
+            notIn: [
+              PaymentStatus.SUCCEEDED,
+              PaymentStatus.REFUNDED,
+              PaymentStatus.PARTIALLY_REFUNDED,
+            ],
+          },
+        },
         data: { status: PaymentStatus.FAILED },
       });
-      if (canceled && payment.storeOrderId) {
-        await tx.storeOrder.updateMany({
-          where: {
-            id: payment.storeOrderId,
-            status: StoreOrderStatus.PENDING,
-          },
-          data: { status: StoreOrderStatus.FAILED },
-        });
-      }
     });
   }
 
@@ -420,6 +496,41 @@ export class DigitalStoreService {
       });
       if (!payment?.storeOrderId) return;
 
+      if (refunded) {
+        const order = await tx.storeOrder.findUnique({
+          where: { id: payment.storeOrderId },
+          include: { items: { select: { productId: true, quantity: true } } },
+        });
+        if (!order) return;
+        const updatedOrder = await tx.storeOrder.updateMany({
+          where: {
+            id: payment.storeOrderId,
+            status: {
+              in: [StoreOrderStatus.PENDING, StoreOrderStatus.PAID],
+            },
+          },
+          data: { status: StoreOrderStatus.REFUNDED },
+        });
+        if (updatedOrder.count === 1) {
+          for (const item of order.items) {
+            await tx.digitalProduct.update({
+              where: { id: item.productId },
+              data: {
+                stockQuantity: { increment: item.quantity },
+                stockVersion: { increment: 1 },
+              },
+            });
+          }
+        }
+        await tx.digitalProductEntitlement.updateMany({
+          where: {
+            orderItem: { orderId: payment.storeOrderId },
+            revokedAt: null,
+          },
+          data: { revokedAt: new Date() },
+        });
+      }
+
       await tx.payment.update({
         where: { id: payment.id },
         data: {
@@ -431,19 +542,6 @@ export class DigitalStoreService {
           refundAmountCents: params.amountRefundedCents,
           refundReason: "stripe_webhook",
         },
-      });
-      if (!refunded) return;
-
-      await tx.storeOrder.updateMany({
-        where: { id: payment.storeOrderId },
-        data: { status: StoreOrderStatus.REFUNDED },
-      });
-      await tx.digitalProductEntitlement.updateMany({
-        where: {
-          orderItem: { orderId: payment.storeOrderId },
-          revokedAt: null,
-        },
-        data: { revokedAt: new Date() },
       });
     });
   }
@@ -614,5 +712,84 @@ export class DigitalStoreService {
       data.active = input.active;
     }
     return data;
+  }
+
+  private parseCheckoutItems(request: unknown): CheckoutItem[] {
+    const payload =
+      request && typeof request === "object" && !Array.isArray(request)
+        ? (request as { items?: unknown; productIds?: unknown })
+        : null;
+    const rawItems = Array.isArray(request)
+      ? request.map((productId) => ({ productId, quantity: 1 }))
+      : Array.isArray(payload?.items)
+      ? payload.items
+      : Array.isArray(payload?.productIds)
+      ? payload.productIds.map((productId) => ({
+          productId,
+          quantity: 1,
+        }))
+      : null;
+    if (!rawItems || rawItems.length < 1 || rawItems.length > 20) {
+      throw new BadRequestException("Danh sách sản phẩm không hợp lệ");
+    }
+
+    const items: CheckoutItem[] = [];
+    for (const rawItem of rawItems) {
+      if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
+        throw new BadRequestException("Danh sách sản phẩm không hợp lệ");
+      }
+      const item = rawItem as { productId?: unknown; quantity?: unknown };
+      if (
+        !Number.isSafeInteger(item.productId) ||
+        Number(item.productId) <= 0 ||
+        !Number.isSafeInteger(item.quantity) ||
+        Number(item.quantity) < 1 ||
+        Number(item.quantity) > 20
+      ) {
+        throw new BadRequestException("Số lượng sản phẩm không hợp lệ");
+      }
+      items.push({
+        productId: Number(item.productId),
+        quantity: Number(item.quantity),
+      });
+    }
+    if (new Set(items.map((item) => item.productId)).size !== items.length) {
+      throw new BadRequestException("Danh sách sản phẩm không hợp lệ");
+    }
+    return items;
+  }
+
+  private async releasePendingOrderInventory(
+    orderId: number,
+    tx?: Prisma.TransactionClient
+  ): Promise<void> {
+    if (!tx) {
+      await this.prisma.$transaction((transaction) =>
+        this.releasePendingOrderInventory(orderId, transaction)
+      );
+      return;
+    }
+
+    const order = await tx.storeOrder.findUnique({
+      where: { id: orderId },
+      include: { items: { select: { productId: true, quantity: true } } },
+    });
+    if (!order || order.status !== StoreOrderStatus.PENDING) return;
+
+    const updated = await tx.storeOrder.updateMany({
+      where: { id: orderId, status: StoreOrderStatus.PENDING },
+      data: { status: StoreOrderStatus.FAILED },
+    });
+    if (updated.count !== 1) return;
+
+    for (const item of order.items) {
+      await tx.digitalProduct.update({
+        where: { id: item.productId },
+        data: {
+          stockQuantity: { increment: item.quantity },
+          stockVersion: { increment: 1 },
+        },
+      });
+    }
   }
 }

@@ -18,6 +18,11 @@ describe("SubscriptionService", () => {
       upsert: jest.Mock;
       update: jest.Mock;
     };
+    subscriptionHistoryEvent: {
+      create: jest.Mock;
+      findMany: jest.Mock;
+      count: jest.Mock;
+    };
   };
   let stripe: {
     createCustomer: jest.Mock;
@@ -30,6 +35,33 @@ describe("SubscriptionService", () => {
   const userId = 1;
   const mockUser = { id: userId, email: "user@test.com", name: "Test User" };
 
+  describe("subscription history", () => {
+    it("returns admin history filtered by user with pagination", async () => {
+      prisma.subscriptionHistoryEvent.findMany.mockResolvedValue([{ id: 2 }]);
+      prisma.subscriptionHistoryEvent.count.mockResolvedValue(31);
+
+      const result = await service.getAdminHistory(3, 2, 30);
+
+      expect(prisma.subscriptionHistoryEvent.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 3 },
+          skip: 30,
+          take: 30,
+          include: {
+            user: { select: { id: true, email: true, name: true } },
+          },
+        }),
+      );
+      expect(result).toEqual({ items: [{ id: 2 }], total: 31, page: 2, limit: 30 });
+    });
+
+    it("rejects invalid admin user filters", async () => {
+      await expect(service.getAdminHistory(0)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
   beforeEach(async () => {
     prisma = {
       user: { findUniqueOrThrow: jest.fn() },
@@ -39,6 +71,11 @@ describe("SubscriptionService", () => {
         findUniqueOrThrow: jest.fn(),
         upsert: jest.fn(),
         update: jest.fn(),
+      },
+      subscriptionHistoryEvent: {
+        create: jest.fn(),
+        findMany: jest.fn(),
+        count: jest.fn(),
       },
     };
     stripe = {
@@ -90,7 +127,7 @@ describe("SubscriptionService", () => {
         stripeCustomerId: "cus_existing",
         stripeSubscriptionId: "sub_old",
       });
-      prisma.subscription.upsert.mockResolvedValue({});
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
     });
 
     it("chưa thanh toán xong cùng gói → DÙNG LẠI, không tạo subscription mới", async () => {
@@ -146,6 +183,17 @@ describe("SubscriptionService", () => {
           update: expect.objectContaining({
             stripeSubscriptionId: "sub_old",
             stripePriceId: "price_pro",
+          }),
+        }),
+      );
+      expect(prisma.subscriptionHistoryEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            userId,
+            eventType: "PLAN_CHANGED",
+            fromPlan: SubscriptionPlan.BASIC,
+            toPlan: SubscriptionPlan.PRO,
+            toStatus: SubscriptionStatus.ACTIVE,
           }),
         }),
       );
@@ -218,7 +266,7 @@ describe("SubscriptionService", () => {
           payment_intent: { client_secret: "pi_secret_new" },
         },
       });
-      prisma.subscription.upsert.mockResolvedValue({});
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
 
       await service.createOrUpgrade(userId, SubscriptionPlan.PRO);
 
@@ -255,7 +303,7 @@ describe("SubscriptionService", () => {
           payment_intent: { client_secret: "pi_secret_existing" },
         },
       });
-      prisma.subscription.upsert.mockResolvedValue({});
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
 
       await service.createOrUpgrade(userId, SubscriptionPlan.PRO);
 
@@ -283,7 +331,7 @@ describe("SubscriptionService", () => {
           payment_intent: { client_secret: "pi_secret" },
         },
       });
-      prisma.subscription.upsert.mockResolvedValue({});
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
 
       await service.createOrUpgrade(userId, SubscriptionPlan.PRO);
 
@@ -296,6 +344,16 @@ describe("SubscriptionService", () => {
             status: SubscriptionStatus.TRIALING,
             stripeCustomerId: "cus_1",
             stripeSubscriptionId: "sub_1",
+          }),
+        }),
+      );
+      expect(prisma.subscriptionHistoryEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            userId,
+            eventType: "STARTED",
+            toPlan: SubscriptionPlan.PRO,
+            toStatus: SubscriptionStatus.TRIALING,
           }),
         }),
       );
@@ -318,7 +376,7 @@ describe("SubscriptionService", () => {
           payment_intent: { client_secret: "cs_test_secret" },
         },
       });
-      prisma.subscription.upsert.mockResolvedValue({});
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
 
       const result = await service.createOrUpgrade(
         userId,
@@ -347,7 +405,7 @@ describe("SubscriptionService", () => {
         pending_setup_intent: { client_secret: "seti_123_secret_abc" },
         latest_invoice: { payment_intent: null },
       });
-      prisma.subscription.upsert.mockResolvedValue({});
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
 
       const result = await service.createOrUpgrade(
         userId,

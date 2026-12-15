@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   Query,
+  Req,
   Inject,
   UseGuards,
 } from "@nestjs/common";
@@ -19,13 +20,24 @@ import {
   CreateExerciseDto,
   UpdateExerciseDto,
 } from "@app/contracts";
-import { Public, Roles, RolesGuard } from "@app/common";
+import {
+  OptionalJwtAuthGuard,
+  Public,
+  Roles,
+  RolesGuard,
+  type AuthUserPayload,
+} from "@app/common";
+import { ContentAccessService } from "./content-access.service";
+
+type AccessRecord = { id: number };
+type AccessCollection<T> = T[] | { data: T[]; [key: string]: unknown };
 
 @ApiTags("exercises")
 @Controller("api/exercises")
 export class ExercisesController {
   constructor(
     @Inject("CONTENT_SERVICE") private readonly contentClient: ClientProxy,
+    private readonly contentAccess: ContentAccessService,
   ) {}
 
   @Post()
@@ -41,15 +53,24 @@ export class ExercisesController {
 
   @Get()
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "List exercises, optionally by lesson" })
-  findAll(
+  async findAll(
     @Query("lessonNumber") lessonNumber?: string,
     @Query("jlptLevel") jlptLevel?: string,
     @Query("q") q?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
+    @Req() req?: { user?: AuthUserPayload | null },
   ) {
-    return firstValueFrom(
+    if (lessonNumber) {
+      await this.contentAccess.assertLessonAccess(
+        +lessonNumber,
+        "exercise",
+        req?.user,
+      );
+    }
+    const result = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_EXERCISES, {
         lessonNumber: lessonNumber ? +lessonNumber : undefined,
         jlptLevel: jlptLevel?.trim() || undefined,
@@ -58,15 +79,28 @@ export class ExercisesController {
         limit: limit ? +limit : undefined,
       }),
     );
+    return this.contentAccess.filterRecords(
+      "exercise",
+      result as AccessCollection<AccessRecord>,
+      req?.user,
+    );
   }
 
   @Get(":id")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Get exercise by id" })
-  findOne(@Param("id") id: string) {
-    return firstValueFrom(
+  async findOne(
+    @Param("id") id: string,
+    @Req() req: { user?: AuthUserPayload | null },
+  ) {
+    const exercise = await firstValueFrom(
       this.contentClient.send(CONTENT_PATTERNS.GET_EXERCISE, { id: +id }),
     );
+    if (exercise) {
+      await this.contentAccess.assertRecordAccess("exercise", +id, req.user);
+    }
+    return exercise;
   }
 
   @Patch(":id")

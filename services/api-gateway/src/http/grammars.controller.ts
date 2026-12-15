@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
@@ -20,8 +21,15 @@ import {
   LessonPaginationDto,
   UpdateGrammarDto,
 } from "@app/contracts";
-import { Public, Roles, RolesGuard } from "@app/common";
+import {
+  OptionalJwtAuthGuard,
+  Public,
+  Roles,
+  RolesGuard,
+  type AuthUserPayload,
+} from "@app/common";
 import { KanaRomajiService } from "./kana-romaji.service";
+import { ContentAccessService } from "./content-access.service";
 
 type GrammarExampleRow = {
   id: number;
@@ -53,6 +61,7 @@ export class GrammarsController {
   constructor(
     @Inject("CONTENT_SERVICE") private readonly contentClient: ClientProxy,
     private readonly kanaRomaji: KanaRomajiService,
+    private readonly contentAccess: ContentAccessService,
   ) {}
 
   @Post()
@@ -68,8 +77,19 @@ export class GrammarsController {
 
   @Get()
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "List grammars, optionally by lesson" })
-  async findAll(@Query() query: LessonPaginationDto) {
+  async findAll(
+    @Query() query: LessonPaginationDto,
+    @Req() req: { user?: AuthUserPayload | null },
+  ) {
+    if (query.lessonNumber) {
+      await this.contentAccess.assertLessonAccess(
+        query.lessonNumber,
+        "grammar",
+        req.user,
+      );
+    }
     const result = await firstValueFrom(
       this.contentClient.send<GrammarListResponse>(
         CONTENT_PATTERNS.GET_GRAMMARS,
@@ -82,19 +102,30 @@ export class GrammarsController {
         },
       ),
     );
-    return this.enrichGrammarList(result);
+    const accessible = await this.contentAccess.filterRecords(
+      "grammar",
+      result,
+      req.user,
+    );
+    const data = Array.isArray(accessible) ? accessible : accessible.data;
+    return this.enrichGrammarList({ ...result, data });
   }
 
   @Get(":id")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Get grammar by id" })
-  async findOne(@Param("id") id: string) {
+  async findOne(
+    @Param("id") id: string,
+    @Req() req: { user?: AuthUserPayload | null },
+  ) {
     const grammar = await firstValueFrom(
       this.contentClient.send<GrammarRow | null>(CONTENT_PATTERNS.GET_GRAMMAR, {
         id: +id,
       }),
     );
     if (!grammar) return grammar;
+    await this.contentAccess.assertRecordAccess("grammar", +id, req.user);
     return this.enrichGrammar(grammar);
   }
 

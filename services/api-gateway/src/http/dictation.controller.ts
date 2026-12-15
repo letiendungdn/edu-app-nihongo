@@ -1,20 +1,47 @@
-import { Body, Controller, Get, Post, Query, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { PrismaService } from "@app/prisma";
-import { Public, type AuthUserPayload } from "@app/common";
+import {
+  OptionalJwtAuthGuard,
+  Public,
+  type AuthUserPayload,
+} from "@app/common";
+import { ContentAccessService } from "./content-access.service";
+
+type AccessRecord = { id: number };
 
 @ApiTags("dictation")
 @Controller("api/dictation")
 export class DictationController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly contentAccess: ContentAccessService,
+  ) {}
 
   @Get("vocab")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Get vocabulary list for dictation practice" })
   async getVocab(
     @Query("lessonNumber") lessonNumber?: string,
     @Query("limit") limit?: string,
+    @Req() req?: { user?: AuthUserPayload | null },
   ) {
+    if (lessonNumber) {
+      await this.contentAccess.assertLessonAccess(
+        +lessonNumber,
+        "vocabulary",
+        req?.user,
+      );
+    }
     const lessonId = lessonNumber
       ? (
           await this.prisma.lesson.findUnique({
@@ -24,7 +51,7 @@ export class DictationController {
         )?.id
       : undefined;
 
-    return this.prisma.vocabulary.findMany({
+    const vocabularies = await this.prisma.vocabulary.findMany({
       where: lessonId ? { lessonId } : undefined,
       select: {
         id: true,
@@ -37,23 +64,33 @@ export class DictationController {
       orderBy: { id: "asc" },
       take: limit ? +limit : 30,
     });
+    return this.contentAccess.filterRecords(
+      "vocabulary",
+      vocabularies as AccessRecord[],
+      req?.user,
+    );
   }
 
   @Post("attempt")
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: "Record a dictation attempt" })
   recordAttempt(
     @Body() body: { vocabId: number; userInput: string; correct: boolean },
     @Req() req: { user?: AuthUserPayload | null },
   ) {
-    return this.prisma.dictationAttempt.create({
-      data: {
-        vocabId: body.vocabId,
-        userInput: body.userInput,
-        correct: body.correct,
-        userId: req.user?.id ?? null,
-      },
-    });
+    return this.contentAccess
+      .assertRecordAccess("vocabulary", body.vocabId, req.user)
+      .then(() =>
+        this.prisma.dictationAttempt.create({
+          data: {
+            vocabId: body.vocabId,
+            userInput: body.userInput,
+            correct: body.correct,
+            userId: req.user?.id ?? null,
+          },
+        }),
+      );
   }
 
   @Get("stats")

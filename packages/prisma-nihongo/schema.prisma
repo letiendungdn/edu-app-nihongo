@@ -123,52 +123,52 @@ model Lesson {
 }
 
 model Vocabulary {
-  id            Int                   @id @default(autoincrement())
-  kanji         String?
-  kana          String
-  romaji        String
-  meaning       String
-  meaningEn     String?
+  id              Int                   @id @default(autoincrement())
+  kanji           String?
+  kana            String
+  romaji          String
+  meaning         String
+  meaningEn       String?
   /// Nguồn của meaningEn: manual (người soạn), jmdict (từ điển JMdict, CC BY-SA 4.0), ai (dịch máy)
   meaningEnSource String?
   /// Âm Hán Việt của cả từ, ghép từ KanjiEntry.hanViet: 感動 → CẢM ĐỘNG
-  hanViet       String?
+  hanViet         String?
   /// Furigana dạng JSON [[chữ, cách đọc], …], tính từ kanji + kana (toFurigana trong nest-common)
-  furigana      String?
-  partOfSpeech  String?
-  jlptLevel     JlptLevel?
-  pitchAccent   String?
-  audioUrl      String?
-  imageUrl      String?
-  frequencyRank Int?
-  sortOrder     Int                   @default(0)
-  lessonId      Int
-  lesson        Lesson                @relation(fields: [lessonId], references: [id])
-  dictations    DictationAttempt[]
-  kanjiVocabs   KanjiVocab[]
-  kanjiLinks    VocabularyKanjiLink[]
-  examples      VocabularyExample[]
-  createdAt     DateTime              @default(now())
-  updatedAt     DateTime              @updatedAt
+  furigana        String?
+  partOfSpeech    String?
+  jlptLevel       JlptLevel?
+  pitchAccent     String?
+  audioUrl        String?
+  imageUrl        String?
+  frequencyRank   Int?
+  sortOrder       Int                   @default(0)
+  lessonId        Int
+  lesson          Lesson                @relation(fields: [lessonId], references: [id])
+  dictations      DictationAttempt[]
+  kanjiVocabs     KanjiVocab[]
+  kanjiLinks      VocabularyKanjiLink[]
+  examples        VocabularyExample[]
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
   @@index([lessonId, sortOrder])
   @@index([jlptLevel])
 }
 
 model Grammar {
-  id             Int        @id @default(autoincrement())
+  id             Int               @id @default(autoincrement())
   pattern        String
   meaning        String
   explanation    String?
   jlptLevel      JlptLevel?
   formalityLevel String?
-  sortOrder      Int        @default(0)
+  sortOrder      Int               @default(0)
   lessonId       Int
-  lesson         Lesson     @relation(fields: [lessonId], references: [id])
+  lesson         Lesson            @relation(fields: [lessonId], references: [id])
   examples       Example[]
   embedding      GrammarEmbedding?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 
   @@index([lessonId, sortOrder])
   @@index([jlptLevel])
@@ -1068,39 +1068,40 @@ model User {
   emailVerifiedAt DateTime?
   emailBounced    Boolean   @default(false)
 
-  srsCards                SrsCard[]
-  mlConsent               MlConsent?
-  mlStudyEvents           MlStudyEvent[]
-  mlExperimentAssignments MlExperimentAssignment[]
-  mlExperimentExposures   MlExperimentExposure[]
-  pushTokens              PushDeviceToken[]
-  emailVerificationTokens EmailVerificationToken[]
-  emailPrefs              EmailPrefs?
-  examResults             ExamResult[]
-  listeningLogs           ListeningLog[]
-  studySessions           StudySession[]
-  studyStreak             StudyStreak?
-  dailyNotes              DailyNote[]
-  dailyGoals              DailyGoal[]
-  dailyActivities         DailyActivity[]
-  refreshTokens           RefreshToken[]
-  passwordResetTokens     PasswordResetToken[]
-  subscription            Subscription?
-  coachProfile            CoachProfile?
-  learnerSessions         CoachingSession[]        @relation("LearnerSessions")
-  payments                Payment[]
-  storeOrders            StoreOrder[]
+  srsCards                   SrsCard[]
+  mlConsent                  MlConsent?
+  mlStudyEvents              MlStudyEvent[]
+  mlExperimentAssignments    MlExperimentAssignment[]
+  mlExperimentExposures      MlExperimentExposure[]
+  pushTokens                 PushDeviceToken[]
+  emailVerificationTokens    EmailVerificationToken[]
+  emailPrefs                 EmailPrefs?
+  examResults                ExamResult[]
+  listeningLogs              ListeningLog[]
+  studySessions              StudySession[]
+  studyStreak                StudyStreak?
+  dailyNotes                 DailyNote[]
+  dailyGoals                 DailyGoal[]
+  dailyActivities            DailyActivity[]
+  refreshTokens              RefreshToken[]
+  passwordResetTokens        PasswordResetToken[]
+  subscription               Subscription?
+  subscriptionHistory        SubscriptionHistoryEvent[]
+  coachProfile               CoachProfile?
+  learnerSessions            CoachingSession[]           @relation("LearnerSessions")
+  payments                   Payment[]
+  storeOrders                StoreOrder[]
   digitalProductEntitlements DigitalProductEntitlement[]
-  reviewsGiven            CoachReview[]
-  sentMessages            ChatMessage[]            @relation("SentMessages")
-  notifications           Notification[]
-  supportThread           SupportThread?
-  supportMessages         SupportMessage[]         @relation("SupportMessages")
-  createdLearnerChats     LearnerChatRoom[]        @relation("CreatedLearnerChats")
-  learnerChatMembers      LearnerChatMember[]
-  learnerChatMessages     LearnerChatMessage[]     @relation("LearnerChatMessages")
-  liveSessions            LiveSession[]
-  personalWords           PersonalWord[]
+  reviewsGiven               CoachReview[]
+  sentMessages               ChatMessage[]               @relation("SentMessages")
+  notifications              Notification[]
+  supportThread              SupportThread?
+  supportMessages            SupportMessage[]            @relation("SupportMessages")
+  createdLearnerChats        LearnerChatRoom[]           @relation("CreatedLearnerChats")
+  learnerChatMembers         LearnerChatMember[]
+  learnerChatMessages        LearnerChatMessage[]        @relation("LearnerChatMessages")
+  liveSessions               LiveSession[]
+  personalWords              PersonalWord[]
 
   @@index([role])
 }
@@ -1201,23 +1202,23 @@ model MlConsent {
 }
 
 model MlStudyEvent {
-  id                     BigInt   @id @default(autoincrement())
-  userId                 Int
-  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  vocabularyId           Int
-  exposureId             String?
-  exposure               MlExperimentExposure? @relation(fields: [exposureId], references: [id], onDelete: SetNull)
-  experimentKey          String
-  experimentVariant      String
-  quality                Int
-  intervalBefore         Int
-  repetitionsBefore      Int
-  easeFactorBefore       Float
-  correctCountBefore     Int
-  wrongCountBefore       Int
-  overdueDaysBefore      Float
-  daysSinceReviewBefore  Float
-  occurredAt             DateTime @default(now())
+  id                    BigInt                @id @default(autoincrement())
+  userId                Int
+  user                  User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabularyId          Int
+  exposureId            String?
+  exposure              MlExperimentExposure? @relation(fields: [exposureId], references: [id], onDelete: SetNull)
+  experimentKey         String
+  experimentVariant     String
+  quality               Int
+  intervalBefore        Int
+  repetitionsBefore     Int
+  easeFactorBefore      Float
+  correctCountBefore    Int
+  wrongCountBefore      Int
+  overdueDaysBefore     Float
+  daysSinceReviewBefore Float
+  occurredAt            DateTime              @default(now())
 
   @@index([userId, occurredAt])
   @@index([occurredAt])
@@ -1225,11 +1226,11 @@ model MlStudyEvent {
 }
 
 model MlExperimentAssignment {
-  id        BigInt   @id @default(autoincrement())
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  key       String
-  variant   String
+  id         BigInt   @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key        String
+  variant    String
   assignedAt DateTime @default(now())
 
   @@unique([userId, key])
@@ -1237,33 +1238,33 @@ model MlExperimentAssignment {
 }
 
 model MlExperimentExposure {
-  id            String   @id @default(uuid())
-  userId        Int
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  key           String
-  variant       String
-  modelVersion  String?
-  modelSource   String
-  cardIds       Int[]
-  exposedAt     DateTime @default(now())
-  studyEvents   MlStudyEvent[]
+  id           String         @id @default(uuid())
+  userId       Int
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key          String
+  variant      String
+  modelVersion String?
+  modelSource  String
+  cardIds      Int[]
+  exposedAt    DateTime       @default(now())
+  studyEvents  MlStudyEvent[]
 
   @@index([key, variant, exposedAt])
   @@index([userId, exposedAt])
 }
 
 model MlModelRegistry {
-  id          BigInt   @id @default(autoincrement())
+  id          BigInt    @id @default(autoincrement())
   modelType   String
   version     String
   source      String
   artifactUri String
-  status      String   @default("candidate")
+  status      String    @default("candidate")
   metricsJson Json
   gitCommit   String?
   datasetHash String?
   promotedAt  DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   @@unique([modelType, version])
   @@index([modelType, status, createdAt])
@@ -1552,6 +1553,16 @@ enum SubscriptionPlan {
   PRO_ANNUAL
 }
 
+enum SubscriptionHistoryEventType {
+  BASELINE
+  STARTED
+  PLAN_CHANGED
+  CANCEL_SCHEDULED
+  CANCEL_UNSCHEDULED
+  CANCELED
+  STATUS_CHANGED
+}
+
 enum PaymentStatus {
   PENDING
   SUCCEEDED
@@ -1614,25 +1625,44 @@ model SubscriptionPlanConfig {
 }
 
 model Subscription {
-  id                   Int                @id @default(autoincrement())
-  userId               Int                @unique
-  user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan                 SubscriptionPlan   @default(FREE)
-  status               SubscriptionStatus @default(ACTIVE)
+  id                   Int                        @id @default(autoincrement())
+  userId               Int                        @unique
+  user                 User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan                 SubscriptionPlan           @default(FREE)
+  status               SubscriptionStatus         @default(ACTIVE)
   stripeCustomerId     String?
-  stripeSubscriptionId String?            @unique
+  stripeSubscriptionId String?                    @unique
   stripePriceId        String?
   currentPeriodStart   DateTime?
   currentPeriodEnd     DateTime?
   trialEnd             DateTime?
   canceledAt           DateTime?
-  cancelAtPeriodEnd    Boolean            @default(false)
+  cancelAtPeriodEnd    Boolean                    @default(false)
   payments             Payment[]
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  history              SubscriptionHistoryEvent[]
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
 
   @@index([stripeCustomerId])
   @@index([status])
+}
+
+model SubscriptionHistoryEvent {
+  id                Int                          @id @default(autoincrement())
+  userId            Int
+  user              User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId    Int?
+  subscription      Subscription?                @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  eventType         SubscriptionHistoryEventType
+  fromPlan          SubscriptionPlan?
+  toPlan            SubscriptionPlan?
+  fromStatus        SubscriptionStatus?
+  toStatus          SubscriptionStatus?
+  cancelAtPeriodEnd Boolean?
+  createdAt         DateTime                     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([eventType, createdAt])
 }
 
 // ─────────────────────────────────────────────
@@ -1758,6 +1788,8 @@ model DigitalProduct {
   title         String
   description   String                      @db.Text
   priceUsdCents Int
+  stockQuantity Int                         @default(0)
+  stockVersion  Int                         @default(0)
   accessUrl     String
   imageUrl      String?
   active        Boolean                     @default(true)
@@ -1793,6 +1825,7 @@ model StoreOrderItem {
   product           DigitalProduct             @relation(fields: [productId], references: [id], onDelete: Restrict)
   titleSnapshot     String
   priceUsdCents     Int
+  quantity          Int                        @default(1)
   accessUrlSnapshot String
   entitlement       DigitalProductEntitlement?
   createdAt         DateTime                   @default(now())

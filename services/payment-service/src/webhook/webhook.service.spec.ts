@@ -18,6 +18,7 @@ describe("WebhookService", () => {
       updateMany: jest.Mock;
     };
     subscription: { updateMany: jest.Mock; findFirst: jest.Mock };
+    subscriptionHistoryEvent: { create: jest.Mock };
     payment: { updateMany: jest.Mock; findMany: jest.Mock };
     coachingSession: { updateMany: jest.Mock };
     outboxEvent: { create: jest.Mock };
@@ -42,6 +43,7 @@ describe("WebhookService", () => {
         updateMany: jest.fn(),
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      subscriptionHistoryEvent: { create: jest.fn() },
       payment: { updateMany: jest.fn(), findMany: jest.fn() },
       coachingSession: { updateMany: jest.fn() },
       outboxEvent: { create: jest.fn() },
@@ -324,6 +326,37 @@ describe("WebhookService", () => {
         expect.objectContaining({
           data: expect.objectContaining({
             status: SubscriptionStatus.CANCELED,
+          }),
+        }),
+      );
+    });
+
+    it("records when cancellation is scheduled", async () => {
+      prisma.subscription.findFirst.mockResolvedValue({
+        id: 8,
+        userId: 3,
+        plan: "PRO",
+        status: SubscriptionStatus.ACTIVE,
+        cancelAtPeriodEnd: false,
+      });
+      prisma.subscription.updateMany.mockResolvedValue({ count: 1 });
+
+      await callHandleSubscriptionChange({
+        id: "sub_scheduled_cancel",
+        status: "active",
+        current_period_start: 1_700_000_000,
+        current_period_end: 1_700_086_400,
+        cancel_at_period_end: true,
+        canceled_at: null,
+      } as unknown as Partial<Stripe.Subscription>);
+
+      expect(prisma.subscriptionHistoryEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            userId: 3,
+            subscriptionId: 8,
+            eventType: "CANCEL_SCHEDULED",
+            cancelAtPeriodEnd: true,
           }),
         }),
       );

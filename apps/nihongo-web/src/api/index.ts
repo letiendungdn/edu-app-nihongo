@@ -1,6 +1,7 @@
 import { apiRequest } from '../lib/api-client';
 import type {
   AdminPaymentsList,
+  AdminSubscriptionHistory,
   AdminStats,
   AdminSupportThreadSummary,
   AdminUserSummary,
@@ -24,6 +25,7 @@ import type {
   PaymentRecord,
   PaymentStatus,
   Subscription,
+  SubscriptionHistoryEvent,
   SubscriptionPlan,
   SubscriptionPlanConfig,
   DigitalProduct,
@@ -64,9 +66,7 @@ async function fetchPaginatedAll<T>(
   let total = Number.POSITIVE_INFINITY;
 
   while (all.length < total) {
-    const res = await apiRequest<PaginatedResponse<T> | T[]>(
-      buildPath(page, pageSize),
-    );
+    const res = await apiRequest<PaginatedResponse<T> | T[]>(buildPath(page, pageSize));
 
     if (Array.isArray(res)) return res;
 
@@ -93,8 +93,8 @@ export function fetchKatakanaVocabularies() {
 }
 
 export function fetchVocabularies(lessonNumber: number) {
-  return fetchPaginatedAll<Vocabulary>((page, limit) =>
-    `/vocabularies?lessonNumber=${lessonNumber}&page=${page}&limit=${limit}`,
+  return fetchPaginatedAll<Vocabulary>(
+    (page, limit) => `/vocabularies?lessonNumber=${lessonNumber}&page=${page}&limit=${limit}`,
   );
 }
 
@@ -123,7 +123,9 @@ export function fetchAllVocabulariesForMora() {
 
 /** Feature flag đang bật cho người xem (gửi token nếu có để nhận cờ theo vai trò). */
 export async function fetchFeatureFlags(token?: string | null): Promise<string[]> {
-  const res = await apiRequest<{ enabled: string[] }>('/feature-flags', { token: token ?? undefined });
+  const res = await apiRequest<{ enabled: string[] }>('/feature-flags', {
+    token: token ?? undefined,
+  });
   return res?.enabled ?? [];
 }
 
@@ -147,9 +149,9 @@ export type CreateVocabularyInput = {
   imageUrl?: string | null;
 };
 
-export type UpdateVocabularyInput = Partial<
-  Omit<CreateVocabularyInput, 'lessonId'>
-> & { lessonId?: number };
+export type UpdateVocabularyInput = Partial<Omit<CreateVocabularyInput, 'lessonId'>> & {
+  lessonId?: number;
+};
 
 export function createVocabulary(data: CreateVocabularyInput, token: string) {
   return apiRequest<Vocabulary>('/vocabularies', {
@@ -159,11 +161,7 @@ export function createVocabulary(data: CreateVocabularyInput, token: string) {
   });
 }
 
-export function updateVocabulary(
-  id: number,
-  data: UpdateVocabularyInput,
-  token: string,
-) {
+export function updateVocabulary(id: number, data: UpdateVocabularyInput, token: string) {
   return apiRequest<Vocabulary>(`/vocabularies/${id}`, {
     method: 'PATCH',
     token,
@@ -178,11 +176,7 @@ export function deleteVocabulary(id: number, token: string) {
   });
 }
 
-export function reorderVocabularies(
-  lessonId: number,
-  orderedIds: number[],
-  token: string,
-) {
+export function reorderVocabularies(lessonId: number, orderedIds: number[], token: string) {
   return apiRequest<Vocabulary[]>('/vocabularies/reorder', {
     method: 'PUT',
     token,
@@ -231,15 +225,14 @@ export async function fetchVocabulariesRange(
 }
 
 export function fetchGrammars(lessonNumber: number) {
-  return fetchPaginatedAll<Grammar>((page, limit) =>
-    `/grammars?lessonNumber=${lessonNumber}&page=${page}&limit=${limit}`,
+  return fetchPaginatedAll<Grammar>(
+    (page, limit) => `/grammars?lessonNumber=${lessonNumber}&page=${page}&limit=${limit}`,
   );
 }
 
 export function searchGrammars(query: string) {
   return fetchPaginatedAll<Grammar>(
-    (page, limit) =>
-      `/grammars?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`,
+    (page, limit) => `/grammars?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`,
   );
 }
 
@@ -309,9 +302,12 @@ export function fetchExercisesFiltered(params: {
   if (params.q) usp.set('q', params.q);
   usp.set('page', String(params.page ?? 1));
   usp.set('limit', String(params.limit ?? 50));
-  return apiRequest<{ data: Exercise[]; total: number; page: number; limit: number }>(
-    `/exercises?${usp.toString()}`,
-  );
+  return apiRequest<{
+    data: Exercise[];
+    total: number;
+    page: number;
+    limit: number;
+  }>(`/exercises?${usp.toString()}`);
 }
 
 export function fetchKanjiLessons() {
@@ -450,10 +446,11 @@ export function createKanjiVocab(
   data: import('../types/api').CreateKanjiVocabInput,
   token: string,
 ) {
-  return apiRequest<import('../types/api').KanjiVocabItem>(
-    `/kanji/${entryId}/vocabularies`,
-    { method: 'POST', token, body: JSON.stringify(data) },
-  );
+  return apiRequest<import('../types/api').KanjiVocabItem>(`/kanji/${entryId}/vocabularies`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify(data),
+  });
 }
 
 export function updateKanjiVocab(
@@ -475,14 +472,14 @@ export function deleteKanjiVocab(id: number, token: string) {
   });
 }
 
-export function reorderKanjiVocab(
-  entryId: number,
-  orderedIds: number[],
-  token: string,
-) {
+export function reorderKanjiVocab(entryId: number, orderedIds: number[], token: string) {
   return apiRequest<import('../types/api').KanjiVocabItem[]>(
     `/kanji/${entryId}/vocabularies/reorder`,
-    { method: 'PUT', token, body: JSON.stringify({ orderedIds }) },
+    {
+      method: 'PUT',
+      token,
+      body: JSON.stringify({ orderedIds }),
+    },
   );
 }
 
@@ -507,13 +504,12 @@ export function fetchMockExamTemplatesAdmin(token: string) {
 }
 
 export function fetchMockExamTemplateAdmin(id: number, token: string) {
-  return apiRequest<MockExamTemplateAdmin>(`/mock-exams/admin/${id}`, { token });
+  return apiRequest<MockExamTemplateAdmin>(`/mock-exams/admin/${id}`, {
+    token,
+  });
 }
 
-export function createMockExamTemplate(
-  data: MockExamTemplateInput,
-  token: string,
-) {
+export function createMockExamTemplate(data: MockExamTemplateInput, token: string) {
   return apiRequest<MockExamTemplateAdmin>('/mock-exams', {
     method: 'POST',
     token,
@@ -543,7 +539,9 @@ export function deleteMockExamTemplate(id: number, token: string) {
 export function fetchMockExamQuestions(templateId: number, token: string) {
   return apiRequest<import('../types/api').MockExamQuestionAdmin[]>(
     `/mock-exams/admin/${templateId}/questions`,
-    { token },
+    {
+      token,
+    },
   );
 }
 
@@ -554,7 +552,11 @@ export function createMockExamQuestion(
 ) {
   return apiRequest<import('../types/api').MockExamQuestionAdmin>(
     `/mock-exams/admin/${templateId}/questions`,
-    { method: 'POST', token, body: JSON.stringify(data) },
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    },
   );
 }
 
@@ -566,18 +568,21 @@ export function updateMockExamQuestion(
 ) {
   return apiRequest<import('../types/api').MockExamQuestionAdmin>(
     `/mock-exams/admin/${templateId}/questions/${questionId}`,
-    { method: 'PATCH', token, body: JSON.stringify(data) },
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify(data),
+    },
   );
 }
 
-export function deleteMockExamQuestion(
-  templateId: number,
-  questionId: number,
-  token: string,
-) {
+export function deleteMockExamQuestion(templateId: number, questionId: number, token: string) {
   return apiRequest<{ id: number; deleted: boolean }>(
     `/mock-exams/admin/${templateId}/questions/${questionId}`,
-    { method: 'DELETE', token },
+    {
+      method: 'DELETE',
+      token,
+    },
   );
 }
 
@@ -613,10 +618,11 @@ export function createVocabSuffixGroup(
   data: import('../types/reference').CreateVocabSuffixGroupInput,
   token: string,
 ) {
-  return apiRequest<import('../types/reference').VocabSuffixGroup>(
-    '/vocab-suffixes/groups',
-    { method: 'POST', token, body: JSON.stringify(data) },
-  );
+  return apiRequest<import('../types/reference').VocabSuffixGroup>('/vocab-suffixes/groups', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(data),
+  });
 }
 
 export function updateVocabSuffixGroup(
@@ -626,14 +632,21 @@ export function updateVocabSuffixGroup(
 ) {
   return apiRequest<import('../types/reference').VocabSuffixGroup>(
     `/vocab-suffixes/groups/${encodeURIComponent(slug)}`,
-    { method: 'PATCH', token, body: JSON.stringify(data) },
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify(data),
+    },
   );
 }
 
 export function deleteVocabSuffixGroup(slug: string, token: string) {
   return apiRequest<{ ok: boolean; slug: string }>(
     `/vocab-suffixes/groups/${encodeURIComponent(slug)}`,
-    { method: 'DELETE', token },
+    {
+      method: 'DELETE',
+      token,
+    },
   );
 }
 
@@ -641,10 +654,11 @@ export function createVocabSuffixItem(
   data: import('../types/reference').CreateVocabSuffixItemInput,
   token: string,
 ) {
-  return apiRequest<import('../types/reference').VocabSuffixItem>(
-    '/vocab-suffixes/items',
-    { method: 'POST', token, body: JSON.stringify(data) },
-  );
+  return apiRequest<import('../types/reference').VocabSuffixItem>('/vocab-suffixes/items', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(data),
+  });
 }
 
 export function updateVocabSuffixItem(
@@ -652,10 +666,11 @@ export function updateVocabSuffixItem(
   data: import('../types/reference').UpdateVocabSuffixItemInput,
   token: string,
 ) {
-  return apiRequest<import('../types/reference').VocabSuffixItem>(
-    `/vocab-suffixes/items/${id}`,
-    { method: 'PATCH', token, body: JSON.stringify(data) },
-  );
+  return apiRequest<import('../types/reference').VocabSuffixItem>(`/vocab-suffixes/items/${id}`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify(data),
+  });
 }
 
 export function deleteVocabSuffixItem(id: number, token: string) {
@@ -665,11 +680,7 @@ export function deleteVocabSuffixItem(id: number, token: string) {
   });
 }
 
-export function reorderVocabSuffixItems(
-  groupSlug: string,
-  orderedIds: number[],
-  token: string,
-) {
+export function reorderVocabSuffixItems(groupSlug: string, orderedIds: number[], token: string) {
   return apiRequest<import('../types/reference').VocabSuffixGroup>(
     '/vocab-suffixes/items/reorder',
     {
@@ -693,9 +704,7 @@ export function fetchJapaneseRoleplay() {
 }
 
 export function fetchJapanesePronunciationRules() {
-  return fetchReference<JapanesePronunciationRulesPayload>(
-    'japanese-pronunciation-rules',
-  );
+  return fetchReference<JapanesePronunciationRulesPayload>('japanese-pronunciation-rules');
 }
 
 export function fetchEnglishKatakana() {
@@ -724,7 +733,9 @@ export function fetchJlptDaNangScheduleStatic() {
 }
 
 export function startMockExam(level: string) {
-  return apiRequest<Record<string, unknown>>(`/mock-exams/${level}/start`, { method: 'POST' });
+  return apiRequest<Record<string, unknown>>(`/mock-exams/${level}/start`, {
+    method: 'POST',
+  });
 }
 
 export function submitMockExam(examId: string, answers: Record<string, string>) {
@@ -844,7 +855,9 @@ export type AdminExamResult = {
 };
 
 export function fetchAdminExamResults(token: string, limit = 100) {
-  return apiRequest<AdminExamResult[]>(`/admin/exam-results?limit=${limit}`, { token });
+  return apiRequest<AdminExamResult[]>(`/admin/exam-results?limit=${limit}`, {
+    token,
+  });
 }
 
 export function deleteAdminExamResult(token: string, id: number) {
@@ -854,10 +867,7 @@ export function deleteAdminExamResult(token: string, id: number) {
   });
 }
 
-export function createLesson(
-  data: { lessonNumber: number; title?: string },
-  token: string,
-) {
+export function createLesson(data: { lessonNumber: number; title?: string }, token: string) {
   return apiRequest<Lesson>('/lessons', {
     method: 'POST',
     token,
@@ -975,11 +985,15 @@ export function fetchAdminPayments(token: string, filters: AdminPaymentsFilters 
   if (filters.page) params.set('page', String(filters.page));
   if (filters.limit) params.set('limit', String(filters.limit));
   const qs = params.toString();
-  return apiRequest<AdminPaymentsList>(`/admin/payments${qs ? `?${qs}` : ''}`, { token });
+  return apiRequest<AdminPaymentsList>(`/admin/payments${qs ? `?${qs}` : ''}`, {
+    token,
+  });
 }
 
 export function fetchAdminUserPayments(token: string, userId: number) {
-  return apiRequest<PaymentRecord[]>(`/admin/users/${userId}/payments`, { token });
+  return apiRequest<PaymentRecord[]>(`/admin/users/${userId}/payments`, {
+    token,
+  });
 }
 
 export function adminRefundPayment(
@@ -1004,18 +1018,27 @@ export function sendSupportMessage(
   fileUrl?: string,
   fileType?: string,
 ) {
-  return apiRequest<{ threadId: number; message: import('../types/chat').SupportMessage }>(
-    '/support/messages',
-    { method: 'POST', token, body: JSON.stringify({ content, fileUrl, fileType }) },
-  );
+  return apiRequest<{
+    threadId: number;
+    message: import('../types/chat').SupportMessage;
+  }>('/support/messages', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ content, fileUrl, fileType }),
+  });
 }
 
 export function markSupportRead(token: string) {
-  return apiRequest<{ ok: boolean }>('/support/read', { method: 'PATCH', token });
+  return apiRequest<{ ok: boolean }>('/support/read', {
+    method: 'PATCH',
+    token,
+  });
 }
 
 export function fetchAdminSupportThreads(token: string) {
-  return apiRequest<AdminSupportThreadSummary[]>('/admin/support/threads', { token });
+  return apiRequest<AdminSupportThreadSummary[]>('/admin/support/threads', {
+    token,
+  });
 }
 
 export function fetchAdminSupportThread(token: string, threadId: number) {
@@ -1033,7 +1056,11 @@ export function sendAdminSupportMessage(
 ) {
   return apiRequest<{ message: import('../types/chat').SupportMessage }>(
     `/admin/support/threads/${threadId}/messages`,
-    { method: 'POST', token, body: JSON.stringify({ content, fileUrl, fileType }) },
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ content, fileUrl, fileType }),
+    },
   );
 }
 
@@ -1051,10 +1078,9 @@ export function fetchCommunityRooms(token: string) {
 }
 
 export function fetchCommunityRoom(token: string, roomId: number) {
-  return apiRequest<import('../types/api').CommunityRoomResponse>(
-    `/community/rooms/${roomId}`,
-    { token },
-  );
+  return apiRequest<import('../types/api').CommunityRoomResponse>(`/community/rooms/${roomId}`, {
+    token,
+  });
 }
 
 export function sendCommunityMessage(
@@ -1066,15 +1092,20 @@ export function sendCommunityMessage(
 ) {
   return apiRequest<{ message: import('../types/chat').GroupChatMessage }>(
     `/community/rooms/${roomId}/messages`,
-    { method: 'POST', token, body: JSON.stringify({ content, fileUrl, fileType }) },
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ content, fileUrl, fileType }),
+    },
   );
 }
 
 export function getPresignedUploadUrl(token: string, contentType: string, folder = 'chat') {
-  return apiRequest<{ url: string; key: string; publicUrl: string }>(
-    '/upload/presigned-url',
-    { method: 'POST', token, body: JSON.stringify({ contentType, folder }) },
-  );
+  return apiRequest<{ url: string; key: string; publicUrl: string }>('/upload/presigned-url', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ contentType, folder }),
+  });
 }
 
 export interface CallTicket {
@@ -1094,7 +1125,9 @@ export function fetchCallTicket(token: string, sessionId: number) {
 export function fetchSessionMessages(token: string, sessionId: number) {
   return apiRequest<import('../types/chat').SessionChatMessage[]>(
     `/marketplace/sessions/${sessionId}/messages`,
-    { token },
+    {
+      token,
+    },
   );
 }
 
@@ -1107,7 +1140,11 @@ export function sendSessionMessage(
 ) {
   return apiRequest<import('../types/chat').SessionChatMessage>(
     `/marketplace/sessions/${sessionId}/messages`,
-    { method: 'POST', token, body: JSON.stringify({ content, fileUrl, fileType }) },
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ content, fileUrl, fileType }),
+    },
   );
 }
 
@@ -1118,11 +1155,7 @@ export function markCommunityRead(token: string, roomId: number) {
   });
 }
 
-export function createCommunityGroup(
-  token: string,
-  name: string,
-  memberIds: number[],
-) {
+export function createCommunityGroup(token: string, name: string, memberIds: number[]) {
   return apiRequest<import('../types/api').CommunityRoomResponse>('/community/rooms/group', {
     method: 'POST',
     token,
@@ -1141,7 +1174,9 @@ export function createDirectChat(token: string, userId: number) {
 export function searchCommunityUsers(token: string, q: string) {
   return apiRequest<import('../types/api').CommunityChatUser[]>(
     `/community/users?q=${encodeURIComponent(q)}`,
-    { token },
+    {
+      token,
+    },
   );
 }
 
@@ -1229,7 +1264,12 @@ export interface ReadingResult {
   correct: number;
   total: number;
   percent: number;
-  results: { questionId: number; correct: boolean; correctAnswer: string; explanation: string | null }[];
+  results: {
+    questionId: number;
+    correct: boolean;
+    correctAnswer: string;
+    explanation: string | null;
+  }[];
 }
 
 export function fetchReadingPassages(jlptLevel?: string) {
@@ -1271,7 +1311,11 @@ export function createReadingPassage(data: ReadingPassageInput, token: string) {
   });
 }
 
-export function updateReadingPassage(id: number, data: Partial<ReadingPassageInput>, token: string) {
+export function updateReadingPassage(
+  id: number,
+  data: Partial<ReadingPassageInput>,
+  token: string,
+) {
   return apiRequest<ReadingPassage>(`/reading/${id}`, {
     method: 'PATCH',
     token,
@@ -1432,7 +1476,13 @@ export interface AnalyticsData {
     passedExams: number;
   };
   studySessions: { date: string; seconds: number; cardsReviewed: number }[];
-  examHistory: { submittedAt: string; percent: number; passed: boolean; level: string; title: string }[];
+  examHistory: {
+    submittedAt: string;
+    percent: number;
+    passed: boolean;
+    level: string;
+    title: string;
+  }[];
   listeningHistory: { date: string; seconds: number }[];
 }
 
@@ -1480,11 +1530,7 @@ export function fetchDailyGoals(token: string) {
   return apiRequest<DailyGoalsRow[]>('/progress/goals', { token });
 }
 
-export function upsertDailyGoals(
-  token: string,
-  date: string,
-  items: DailyGoalItemRow[],
-) {
+export function upsertDailyGoals(token: string, date: string, items: DailyGoalItemRow[]) {
   return apiRequest<DailyGoalsRow>('/progress/goals', {
     method: 'PUT',
     token,
@@ -1523,6 +1569,26 @@ export function fetchSubscriptionStatus(token: string) {
   return apiRequest<Subscription | null>('/subscriptions/status', { token });
 }
 
+export function fetchMySubscriptionHistory(token: string) {
+  return apiRequest<SubscriptionHistoryEvent[]>('/subscriptions/history/me', {
+    token,
+  });
+}
+
+export function fetchAdminSubscriptionHistory(
+  token: string,
+  filters: { userId?: number; page?: number; limit?: number } = {},
+) {
+  const params = new URLSearchParams();
+  if (filters.userId) params.set('userId', String(filters.userId));
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  const qs = params.toString();
+  return apiRequest<AdminSubscriptionHistory>(`/admin/subscription-history${qs ? `?${qs}` : ''}`, {
+    token,
+  });
+}
+
 export function createSubscription(
   token: string | null,
   plan: SubscriptionPlan,
@@ -1559,11 +1625,7 @@ export function fetchMyPayments(token: string) {
   return apiRequest<PaymentRecord[]>('/payments/me', { token });
 }
 
-export function requestPaymentRefund(
-  token: string,
-  paymentId: number,
-  reason?: string,
-) {
+export function requestPaymentRefund(token: string, paymentId: number, reason?: string) {
   return apiRequest<RefundResult>(`/payments/${paymentId}/refund`, {
     method: 'POST',
     token,
@@ -1604,19 +1666,22 @@ export function fetchStoreProducts() {
   return apiRequest<DigitalProduct[]>('/store/products');
 }
 
-export function createStoreCheckout(token: string, productIds: number[]) {
+export function createStoreCheckout(
+  token: string,
+  items: Array<{ productId: number; quantity: number }>,
+) {
   return apiRequest<StoreCheckoutResponse>('/store/checkout', {
     method: 'POST',
     token,
-    body: JSON.stringify({ productIds }),
+    body: JSON.stringify({ items }),
   });
 }
 
 export function confirmStoreCheckout(token: string, orderId: number) {
-  return apiRequest<{ orderId: number; status: 'PAID' }>(
-    `/store/orders/${orderId}/confirm`,
-    { method: 'POST', token },
-  );
+  return apiRequest<{ orderId: number; status: 'PAID' }>(`/store/orders/${orderId}/confirm`, {
+    method: 'POST',
+    token,
+  });
 }
 
 export function fetchMyDigitalLibrary(token: string) {
@@ -1651,6 +1716,14 @@ export function saveAdminStoreProduct(
       body: JSON.stringify(product),
     },
   );
+}
+
+export function adjustAdminStoreStock(token: string, productId: number, delta: -1 | 1) {
+  return apiRequest<AdminDigitalProduct>(`/admin/store/products/${productId}/stock`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ delta }),
+  });
 }
 
 export interface SentenceFeedback {
@@ -1693,9 +1766,14 @@ export function fetchPersonalWords(lesson?: number) {
 }
 
 export function createPersonalWord(data: NewPersonalWord) {
-  return apiRequest<PersonalWord>('/personal-words', { method: 'POST', body: JSON.stringify(data) });
+  return apiRequest<PersonalWord>('/personal-words', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
 }
 
 export function deletePersonalWord(id: number) {
-  return apiRequest<{ ok: true }>(`/personal-words/${id}`, { method: 'DELETE' });
+  return apiRequest<{ ok: true }>(`/personal-words/${id}`, {
+    method: 'DELETE',
+  });
 }

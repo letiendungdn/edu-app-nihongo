@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -50,6 +51,7 @@ function sleep(ms: number) {
 }
 
 export default function PricingView() {
+  const queryClient = useQueryClient();
   const { token, isAuthenticated } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -83,7 +85,7 @@ export default function PricingView() {
       if (!token) return;
       setPendingPlan(purchasedPlan);
       setSyncingPurchase(true);
-      setSuccessMsg('Thanh toán thành công! Đang kích hoạt gói của bạn...');
+      setSuccessMsg('Đăng ký/đổi gói đã được xác nhận. Đang đồng bộ...');
 
       for (let attempt = 0; attempt < SYNC_MAX_ATTEMPTS; attempt += 1) {
         if (attempt > 0) await sleep(SYNC_POLL_MS);
@@ -91,17 +93,19 @@ export default function PricingView() {
         if (sub && isSubscriptionEntitled(sub) && sub.plan === purchasedPlan) {
           setPendingPlan(null);
           setSyncingPurchase(false);
-          setSuccessMsg('Thanh toán thành công! Gói của bạn đã được kích hoạt.');
+          setSuccessMsg('Gói của bạn đã được cập nhật.');
+          await queryClient.invalidateQueries();
           return;
         }
       }
 
       setSyncingPurchase(false);
       setSuccessMsg(
-        `Đã thanh toán gói ${purchasedPlan}. Hệ thống đang đồng bộ — làm mới trang nếu chưa thấy cập nhật.`,
+        `Yêu cầu gói ${purchasedPlan} đã được gửi. Hệ thống đang đồng bộ — làm mới trang nếu chưa thấy cập nhật.`,
       );
+      await queryClient.invalidateQueries();
     },
-    [token, reloadSubscription],
+    [queryClient, token, reloadSubscription],
   );
 
   useEffect(() => {
@@ -110,7 +114,7 @@ export default function PricingView() {
     void (async () => {
       const sub = await reloadSubscription();
       if (sub && isSubscriptionEntitled(sub) && sub.plan !== 'FREE') {
-        setSuccessMsg('Thanh toán thành công! Gói của bạn đã được kích hoạt.');
+        setSuccessMsg('Gói của bạn đã được cập nhật.');
       }
       router.replace('/pricing', { scroll: false });
     })();
