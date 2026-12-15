@@ -113,6 +113,12 @@
   width: 100%;
 }
 
+.counters-play-top {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .counters-view .btn-play-all {
   background: var(--surface-color-light);
   color: var(--text-primary);
@@ -132,7 +138,48 @@
 }
 
 .counters-view .btn-play-all.playing {
-  background: linear-gradient(135deg, var(--primary-color), #f97316);
+  color: #fff;
+  background: linear-gradient(110deg, var(--primary-color), #f97316, var(--primary-color));
+  background-size: 200% 100%;
+  animation: counters-button-shimmer 2s linear infinite, counters-button-pulse 1.4s ease-in-out infinite;
+}
+
+.counters-now-playing {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.counter-speaking-bars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 1.3rem;
+  height: 1.2rem;
+  color: var(--primary-color);
+}
+
+.counter-speaking-bars i {
+  width: 3px;
+  height: 35%;
+  border-radius: 999px;
+  background: currentColor;
+  animation: counter-sound-wave 0.7s ease-in-out infinite alternate;
+}
+
+.counter-speaking-bars i:nth-child(2) {
+  height: 90%;
+  animation-delay: 0.18s;
+}
+
+.counter-speaking-bars i:nth-child(3) {
+  height: 55%;
+  animation-delay: 0.36s;
 }
 
 .counters-play-bottom .btn-play-all {
@@ -172,6 +219,28 @@
 .counter-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
+}
+
+.counter-card.is-speaking {
+  z-index: 1;
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 12%, var(--surface-color-light));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--primary-color) 48%, transparent),
+    0 12px 30px color-mix(in srgb, var(--primary-color) 28%, transparent);
+  animation: counter-card-speaking 1.1s ease-in-out infinite alternate;
+}
+
+.counter-card.is-speaking .counter-kanji,
+.counter-card.is-speaking .counter-kana {
+  color: var(--primary-color);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--primary-color) 35%, transparent);
+}
+
+.counter-card.is-speaking .counter-speaking-bars {
+  position: absolute;
+  top: 0.7rem;
+  right: 2.45rem;
 }
 
 .counter-num {
@@ -282,6 +351,38 @@
   line-height: 1.1;
   margin-top: 0.15rem;
   color: var(--text-primary);
+}
+
+@keyframes counters-button-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes counters-button-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary-color) 16%, transparent);
+  }
+}
+
+@keyframes counter-card-speaking {
+  to {
+    transform: translateY(-4px) scale(1.025);
+  }
+}
+
+@keyframes counter-sound-wave {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counters-view .btn-play-all.playing,
+  .counter-card.is-speaking,
+  .counter-speaking-bars i {
+    animation: none;
+  }
 }
 
 .counter-kana--btn {

@@ -109,6 +109,7 @@ export default function CountersView() {
   const [qIndex, setQIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState({ ok: 0, n: 0 });
+  const [playingIndex, setPlayingIndex] = useState<number | null>(null);
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
 
   const [popupItem, setPopupItem] = useState<CounterItem | null>(null);
@@ -145,6 +146,19 @@ export default function CountersView() {
     });
   }, [category]);
 
+  useEffect(() => {
+    if (!isPlayingAll) setPlayingIndex(null);
+  }, [isPlayingAll]);
+
+  useEffect(() => {
+    if (playingIndex === null) return;
+    const card = document.querySelector(`[data-counter-index="${playingIndex}"]`);
+    const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth';
+    card?.scrollIntoView?.({ block: 'nearest', behavior });
+  }, [playingIndex]);
+
   if (isLoading || !category) {
     return (
       <div className="container counters-view">
@@ -154,7 +168,14 @@ export default function CountersView() {
   }
 
   const handlePlayAll = () => {
-    startPlayAll(category.items.map((item) => item.kana));
+    setPlayingIndex(null);
+    void startPlayAll(
+      category.items.map((item, index) => ({ text: item.kana, cue: index })),
+      {
+        onItemIndex: setPlayingIndex,
+        onComplete: () => setPlayingIndex(null),
+      },
+    );
   };
 
   const playItem = (kana: string, event?: React.MouseEvent) => {
@@ -181,7 +202,12 @@ export default function CountersView() {
           <button
             type="button"
             className={`tab-btn ${tab === 'drill' ? 'active' : ''}`}
-            onClick={() => { setTab('drill'); setPicked(null); setQIndex(0); }}
+            onClick={() => {
+              stopPlayAll();
+              setTab('drill');
+              setPicked(null);
+              setQIndex(0);
+            }}
           >
             Đếm trong câu
           </button>
@@ -223,16 +249,30 @@ export default function CountersView() {
             onStop={stopPlayAll}
             label="Phát tất cả"
           />
+          {playingIndex !== null && category.items[playingIndex] && (
+            <p className="counters-now-playing" role="status">
+              <span className="counter-speaking-bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              Đang đọc: {category.items[playingIndex].kanji || category.items[playingIndex].n}
+              {' · '}
+              <span className="japanese-text">{category.items[playingIndex].kana}</span>
+            </p>
+          )}
         </div>
 
         <div className="counters-grid">
-          {(category.items as CounterItem[]).map((item) => {
+          {(category.items as CounterItem[]).map((item, index) => {
             const itemKey = `${item.n}-${item.kana}`;
             const isCopied = copiedKey === itemKey;
+            const isSpeaking = playingIndex === index;
             return (
               <div
                 key={`${category.id}-${itemKey}`}
-                className="counter-card"
+                data-counter-index={index}
+                className={`counter-card${isSpeaking ? ' is-speaking' : ''}`}
                 role="button"
                 tabIndex={0}
                 onClick={() => playAudio(item.kana)}
@@ -244,6 +284,13 @@ export default function CountersView() {
                 }}
               >
                 <span className="counter-num">{item.n}</span>
+                {isSpeaking && (
+                  <span className="counter-speaking-bars" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                )}
                 <button
                   type="button"
                   className="counter-audio-btn"
