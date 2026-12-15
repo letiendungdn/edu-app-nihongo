@@ -314,6 +314,33 @@ describe('buildExampleAnalysis', () => {
     expect(analysis.cards.find((part) => part.surface === '誰')?.gloss).toBe('Ai? Người nào?');
   });
 
+  it('dùng mẫu từ vựng －階 để hiển thị nghĩa của 三階', () => {
+    const analysis = buildExampleAnalysis(
+      '教室は三階です。',
+      'きょうしつは さんがい です。',
+      'Lớp học ở tầng ba.',
+      { kanji: '教室', meaning: 'lớp học', reading: 'きょうしつ', romaji: 'kyoushitsu' },
+      [
+        ...ANALYSIS_META,
+        {
+          surface: '－階',
+          kind: 'common',
+          reading: '－かい',
+          romaji: '-kai',
+          gloss: 'tầng thứ –',
+          pos: 'hậu tố',
+          detail: 'tầng thứ –',
+        },
+      ],
+    );
+
+    expect(analysis.cards.find((part) => part.surface === '三階')).toMatchObject({
+      reading: 'さんがい',
+      gloss: 'tầng ba',
+      pos: 'hậu tố',
+    });
+  });
+
   it('dùng nghĩa và cách đọc từ dữ liệu từ vựng cho từ kana-only và câu thiếu kana', () => {
     const kanaOnly = analyze('ねこです。', '', 'Là mèo.');
     const cat = kanaOnly.cards.find((part) => part.surface === 'ねこ');

@@ -230,6 +230,32 @@ function mergeKnownOkuriganaSegments(
   return merged;
 }
 
+function metaForFloorCounter(
+  surface: string,
+  metadata: Record<string, VocabAnalysisTokenMeta>,
+): Pick<ExampleAnalysisPart, 'gloss' | 'pos' | 'detail'> | undefined {
+  const numeral = surface.match(/^([一二三四五六七八九十])階$/u)?.[1];
+  const ordinal = numeral
+    ? {
+        一: 'một',
+        二: 'hai',
+        三: 'ba',
+        四: 'tư',
+        五: 'năm',
+        六: 'sáu',
+        七: 'bảy',
+        八: 'tám',
+        九: 'chín',
+        十: 'mười',
+      }[numeral]
+    : undefined;
+  const template = metadata['－階'];
+  if (!ordinal || !template) return undefined;
+
+  const gloss = template.gloss.replace(/tầng\s+thứ\s*[-–－]/iu, `tầng ${ordinal}`);
+  return { gloss, pos: template.pos, detail: gloss };
+}
+
 function metaForKanji(
   surface: string,
   reading: string | undefined,
@@ -265,6 +291,8 @@ function metaForKanji(
   if (known) {
     return { gloss: known.gloss, pos: known.pos, detail: known.detail };
   }
+  const floorCounter = metaForFloorCounter(surface, metadata);
+  if (floorCounter) return floorCounter;
   if (reading) {
     return {
       gloss: `Cụm kanji đọc ${reading}.`,
