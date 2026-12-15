@@ -187,7 +187,9 @@ export class ContentAccessService {
     }
   }
 
-  async filterLessons<T extends { lessonNumber: number }>(
+  async filterLessons<
+    T extends { lessonNumber: number; jlptLevel?: string | null },
+  >(
     lessons: T[],
     user: AuthUserPayload | null | undefined
   ): Promise<T[]> {
@@ -197,8 +199,7 @@ export class ContentAccessService {
       allowsContent(snapshot, {
         category: "exercise",
         lessonNumber: lesson.lessonNumber,
-        jlptLevel:
-          "jlptLevel" in lesson ? String(lesson.jlptLevel ?? "") : null,
+        jlptLevel: lesson.jlptLevel ?? null,
       })
     );
   }

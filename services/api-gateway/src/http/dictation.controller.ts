@@ -16,8 +16,6 @@ import {
 } from "@app/common";
 import { ContentAccessService } from "./content-access.service";
 
-type AccessRecord = { id: number };
-
 @ApiTags("dictation")
 @Controller("api/dictation")
 export class DictationController {
@@ -66,7 +64,7 @@ export class DictationController {
     });
     return this.contentAccess.filterRecords(
       "vocabulary",
-      vocabularies as AccessRecord[],
+      vocabularies,
       req?.user,
     );
   }

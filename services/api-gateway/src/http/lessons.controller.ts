@@ -30,6 +30,12 @@ import {
 } from "@app/common";
 import { ContentAccessService } from "./content-access.service";
 
+type LessonAccessRecord = {
+  lessonNumber: number;
+  jlptLevel: string | null;
+  [key: string]: unknown;
+};
+
 @ApiTags("lessons")
 @Controller("api/lessons")
 export class LessonsController {
@@ -60,11 +66,14 @@ export class LessonsController {
     @Req() req?: { user?: AuthUserPayload | null },
   ) {
     const lessons = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_LESSONS, {
-        has,
-        jlptLevel: jlptLevel?.trim() || undefined,
-        query: q?.trim() || undefined,
-      }),
+      this.contentClient.send<LessonAccessRecord[]>(
+        CONTENT_PATTERNS.GET_LESSONS,
+        {
+          has,
+          jlptLevel: jlptLevel?.trim() || undefined,
+          query: q?.trim() || undefined,
+        },
+      ),
     );
     return this.contentAccess.filterLessons(lessons, req?.user);
   }
@@ -79,7 +88,10 @@ export class LessonsController {
   ) {
     await this.contentAccess.assertLessonAccess(lessonNumber, null, req.user);
     return firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_LESSON, { lessonNumber }),
+      this.contentClient.send<LessonAccessRecord>(
+        CONTENT_PATTERNS.GET_LESSON,
+        { lessonNumber },
+      ),
     );
   }
 

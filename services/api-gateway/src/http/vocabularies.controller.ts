@@ -34,7 +34,11 @@ import {
 import { PrismaService } from "@app/prisma";
 import { ContentAccessService } from "./content-access.service";
 
-type AccessRecord = { id: number; kind?: string };
+type AccessRecord = {
+  id: number;
+  kind?: string;
+  [key: string]: unknown;
+};
 type AccessCollection<T> = T[] | { data: T[]; [key: string]: unknown };
 
 @ApiTags("vocabularies")
@@ -146,7 +150,7 @@ export class VocabulariesController {
     );
     const accessibleVocabulary = await this.contentAccess.filterRecords(
       "vocabulary",
-      courseVocabulary as AccessRecord[],
+      courseVocabulary,
       req.user
     );
     return [
@@ -187,18 +191,21 @@ export class VocabulariesController {
       );
     }
     const result = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_VOCABULARIES, {
-        lessonNumber: query.lessonNumber,
-        page: query.page ?? 1,
-        limit: query.limit ?? 50,
-        jlptLevel: query.jlptLevel,
-        query: query.q,
-        script: query.script,
-      })
+      this.contentClient.send<AccessCollection<AccessRecord>>(
+        CONTENT_PATTERNS.GET_VOCABULARIES,
+        {
+          lessonNumber: query.lessonNumber,
+          page: query.page ?? 1,
+          limit: query.limit ?? 50,
+          jlptLevel: query.jlptLevel,
+          query: query.q,
+          script: query.script,
+        }
+      )
     );
     return this.contentAccess.filterRecords(
       "vocabulary",
-      result as AccessCollection<AccessRecord>,
+      result,
       req.user
     );
   }
@@ -226,7 +233,10 @@ export class VocabulariesController {
     @Req() req: { user?: AuthUserPayload | null }
   ) {
     const vocabulary = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_VOCABULARY, { id: +id })
+      this.contentClient.send<AccessRecord | null>(
+        CONTENT_PATTERNS.GET_VOCABULARY,
+        { id: +id }
+      )
     );
     if (vocabulary) {
       await this.contentAccess.assertRecordAccess("vocabulary", +id, req.user);

@@ -35,11 +35,12 @@ import {
 } from "@app/common";
 import { ContentAccessService } from "./content-access.service";
 
-type AccessRecord = { id: number };
+type AccessRecord = { id: number; [key: string]: unknown };
 type AccessCollection<T> = T[] | { data: T[]; [key: string]: unknown };
 type KanjiLessonAccessRecord = {
   lessonNumber: number;
   jlptLevel: string | null;
+  [key: string]: unknown;
 };
 
 @ApiTags("kanji")
@@ -56,8 +57,11 @@ export class KanjiController {
   @ApiOperation({ summary: "List kanji lessons" })
   async findAllLessons(@Req() req: { user?: AuthUserPayload | null }) {
     const lessons = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_KANJI_LESSONS, {}),
-    ) as KanjiLessonAccessRecord[];
+      this.contentClient.send<KanjiLessonAccessRecord[]>(
+        CONTENT_PATTERNS.GET_KANJI_LESSONS,
+        {},
+      ),
+    );
     return this.contentAccess.filterDescriptors(
       "kanji",
       lessons,
@@ -136,15 +140,18 @@ export class KanjiController {
       );
     }
     const entries = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_KANJI_ENTRIES, {
-        lessonNumber: lessonNumber ? +lessonNumber : undefined,
-        query: q?.trim() || undefined,
-        jlptLevel: jlptLevel?.trim() || undefined,
-      }),
+      this.contentClient.send<AccessCollection<AccessRecord>>(
+        CONTENT_PATTERNS.GET_KANJI_ENTRIES,
+        {
+          lessonNumber: lessonNumber ? +lessonNumber : undefined,
+          query: q?.trim() || undefined,
+          jlptLevel: jlptLevel?.trim() || undefined,
+        },
+      ),
     );
     return this.contentAccess.filterRecords(
       "kanji",
-      entries as AccessCollection<AccessRecord>,
+      entries,
       req?.user,
     );
   }
@@ -158,7 +165,10 @@ export class KanjiController {
     @Req() req: { user?: AuthUserPayload | null },
   ) {
     const entry = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_KANJI_ENTRY, { id: +id }),
+      this.contentClient.send<AccessRecord | null>(
+        CONTENT_PATTERNS.GET_KANJI_ENTRY,
+        { id: +id },
+      ),
     );
     if (entry) {
       await this.contentAccess.assertRecordAccess("kanji", +id, req.user);

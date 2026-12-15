@@ -29,7 +29,7 @@ import {
 } from "@app/common";
 import { ContentAccessService } from "./content-access.service";
 
-type AccessRecord = { id: number };
+type AccessRecord = { id: number; [key: string]: unknown };
 type AccessCollection<T> = T[] | { data: T[]; [key: string]: unknown };
 
 @ApiTags("exercises")
@@ -71,17 +71,20 @@ export class ExercisesController {
       );
     }
     const result = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_EXERCISES, {
-        lessonNumber: lessonNumber ? +lessonNumber : undefined,
-        jlptLevel: jlptLevel?.trim() || undefined,
-        query: q?.trim() || undefined,
-        page: page ? +page : undefined,
-        limit: limit ? +limit : undefined,
-      }),
+      this.contentClient.send<AccessCollection<AccessRecord>>(
+        CONTENT_PATTERNS.GET_EXERCISES,
+        {
+          lessonNumber: lessonNumber ? +lessonNumber : undefined,
+          jlptLevel: jlptLevel?.trim() || undefined,
+          query: q?.trim() || undefined,
+          page: page ? +page : undefined,
+          limit: limit ? +limit : undefined,
+        },
+      ),
     );
     return this.contentAccess.filterRecords(
       "exercise",
-      result as AccessCollection<AccessRecord>,
+      result,
       req?.user,
     );
   }
@@ -95,7 +98,10 @@ export class ExercisesController {
     @Req() req: { user?: AuthUserPayload | null },
   ) {
     const exercise = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_EXERCISE, { id: +id }),
+      this.contentClient.send<AccessRecord | null>(
+        CONTENT_PATTERNS.GET_EXERCISE,
+        { id: +id },
+      ),
     );
     if (exercise) {
       await this.contentAccess.assertRecordAccess("exercise", +id, req.user);

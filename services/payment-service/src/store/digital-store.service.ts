@@ -16,6 +16,14 @@ import { StripeService } from "../stripe/stripe.service";
 const MAX_STRIPE_AMOUNT_CENTS = 99_999_999;
 const MIN_STRIPE_AMOUNT_CENTS = 50;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 export interface DigitalProductInput {
   slug: string;
   kind: DigitalProductKind;
@@ -715,15 +723,12 @@ export class DigitalStoreService {
   }
 
   private parseCheckoutItems(request: unknown): CheckoutItem[] {
-    const payload =
-      request && typeof request === "object" && !Array.isArray(request)
-        ? (request as { items?: unknown; productIds?: unknown })
-        : null;
-    const rawItems = Array.isArray(request)
+    const payload = isRecord(request) ? request : null;
+    const rawItems: unknown[] | null = isUnknownArray(request)
       ? request.map((productId) => ({ productId, quantity: 1 }))
-      : Array.isArray(payload?.items)
+      : isUnknownArray(payload?.items)
       ? payload.items
-      : Array.isArray(payload?.productIds)
+      : isUnknownArray(payload?.productIds)
       ? payload.productIds.map((productId) => ({
           productId,
           quantity: 1,
@@ -735,22 +740,21 @@ export class DigitalStoreService {
 
     const items: CheckoutItem[] = [];
     for (const rawItem of rawItems) {
-      if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
+      if (!isRecord(rawItem)) {
         throw new BadRequestException("Danh sách sản phẩm không hợp lệ");
       }
-      const item = rawItem as { productId?: unknown; quantity?: unknown };
       if (
-        !Number.isSafeInteger(item.productId) ||
-        Number(item.productId) <= 0 ||
-        !Number.isSafeInteger(item.quantity) ||
-        Number(item.quantity) < 1 ||
-        Number(item.quantity) > 20
+        !Number.isSafeInteger(rawItem.productId) ||
+        Number(rawItem.productId) <= 0 ||
+        !Number.isSafeInteger(rawItem.quantity) ||
+        Number(rawItem.quantity) < 1 ||
+        Number(rawItem.quantity) > 20
       ) {
         throw new BadRequestException("Số lượng sản phẩm không hợp lệ");
       }
       items.push({
-        productId: Number(item.productId),
-        quantity: Number(item.quantity),
+        productId: Number(rawItem.productId),
+        quantity: Number(rawItem.quantity),
       });
     }
     if (new Set(items.map((item) => item.productId)).size !== items.length) {

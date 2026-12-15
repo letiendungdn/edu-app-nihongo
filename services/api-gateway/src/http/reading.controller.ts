@@ -29,7 +29,18 @@ import {
 } from "@app/common";
 import { ContentAccessService } from "./content-access.service";
 
-type AccessRecord = { id: number };
+type ReadingAccessRecord = { id: number; [key: string]: unknown };
+type SubmitReadingResponse = {
+  correct: number;
+  total: number;
+  percent: number;
+  results: Array<{
+    questionId: number;
+    correct: boolean;
+    correctAnswer: string;
+    explanation: string | null;
+  }>;
+};
 
 @ApiTags("reading")
 @Controller("api/reading")
@@ -48,13 +59,14 @@ export class ReadingController {
     @Req() req?: { user?: AuthUserPayload | null },
   ) {
     const passages = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_READING_PASSAGES, {
-        jlptLevel,
-      }),
+      this.contentClient.send<ReadingAccessRecord[]>(
+        CONTENT_PATTERNS.GET_READING_PASSAGES,
+        { jlptLevel },
+      ),
     );
     return this.contentAccess.filterRecords(
       "reading",
-      passages as AccessRecord[],
+      passages,
       req?.user,
     );
   }
@@ -68,9 +80,10 @@ export class ReadingController {
     @Req() req: { user?: AuthUserPayload | null },
   ) {
     const passage = await firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.GET_READING_PASSAGE, {
-        id: +id,
-      }),
+      this.contentClient.send<ReadingAccessRecord | null>(
+        CONTENT_PATTERNS.GET_READING_PASSAGE,
+        { id: +id },
+      ),
     );
     if (passage) {
       await this.contentAccess.assertRecordAccess("reading", +id, req.user);
@@ -131,11 +144,14 @@ export class ReadingController {
       req.user,
     );
     return firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.SUBMIT_READING, {
-        passageId: +id,
-        answers: body.answers,
-        userId: req.user?.id ?? null,
-      }),
+      this.contentClient.send<SubmitReadingResponse>(
+        CONTENT_PATTERNS.SUBMIT_READING,
+        {
+          passageId: +id,
+          answers: body.answers,
+          userId: req.user?.id ?? null,
+        },
+      ),
     );
   }
 }
