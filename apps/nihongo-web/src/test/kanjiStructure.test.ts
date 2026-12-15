@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  applyKanjiStructureOverrides,
   buildReverseIndex,
   componentLabel,
   componentParts,
@@ -9,6 +10,7 @@ import {
   kanjiLayout,
   meaningfulChildren,
   parseKanjiVgTree,
+  unlabeledStrokes,
   type KanjiComponentIndex,
 } from '../utils/kanji-structure';
 
@@ -45,6 +47,33 @@ describe('kanji-structure', () => {
     expect(componentLabel(inner)).toBe('白+小');
     expect(displayElement('CDP-8BC4')).toBe('白+小');
     expect(componentLabel(meaningfulChildren(root)[0]!)).toBe('厂');
+  });
+
+  it('chuẩn hóa 行 thành 彳 + 亍, không hiển thị nhầm 亻 bên trong 彳', () => {
+    const source = {
+      id: '',
+      n: 6,
+      e: '行',
+      r: 'general',
+      c: [
+        {
+          id: 'g1',
+          n: 3,
+          e: '彳',
+          p: 'left',
+          c: [{ id: 'g2', n: 2, e: '亻', o: '人' }],
+        },
+        { id: 'g3', n: 3, p: 'right' },
+      ],
+    };
+
+    const root = applyKanjiStructureOverrides('行', source);
+    const [left, right] = meaningfulChildren(root);
+    expect(left).toMatchObject({ e: '彳', n: 3, p: 'left' });
+    expect(meaningfulChildren(left!)).toEqual([]);
+    expect(right).toMatchObject({ e: '亍', n: 3, p: 'right' });
+    expect(unlabeledStrokes(root)).toEqual({ strokes: 0, groups: [] });
+    expect(source.c[0]?.c).toHaveLength(1);
   });
 
   it('tra ngược thành phần → các chữ chứa nó', () => {

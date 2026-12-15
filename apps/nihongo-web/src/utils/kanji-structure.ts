@@ -35,7 +35,6 @@ export function isCodedElement(value: string): boolean {
  */
 const KANJI_OVERRIDE_LABELS: Record<string, string> = {
   '師': 'Phần trên (biến thể của 方) + 巾',
-  '行': '彳 (Xích) + 亍 (Xúc)',
 };
 
 /**
@@ -43,7 +42,6 @@ const KANJI_OVERRIDE_LABELS: Record<string, string> = {
  */
 const KANJI_OVERRIDE_COMPONENTS: Record<string, string[]> = {
   '師': ['Phần trên (biến thể của 方)', '巾'],
-  '行': ['彳', '亍'],
 };
 
 /**
@@ -91,6 +89,24 @@ export function componentLabel(node: KanjiNode, rootChar?: string): string {
 const CODED_ELEMENT_LABEL: Record<string, string> = {
   'CDP-8BC4': '白+小',
 };
+
+/** Chuẩn hóa cây KanjiVG khi nhóm nét không phản ánh đúng thành phần của chữ. */
+export function applyKanjiStructureOverrides(char: string, root: KanjiNode): KanjiNode {
+  if (char !== '行' || !root.c) return root;
+
+  const left = root.c.find((node) => node.e === '彳' && node.p === 'left');
+  const right = root.c.find((node) => !node.e && node.p === 'right');
+  if (!left || !right) return root;
+
+  return {
+    ...root,
+    c: root.c.map((node) => {
+      if (node === left) return { ...node, c: undefined };
+      if (node === right) return { ...node, e: '亍' };
+      return node;
+    }),
+  };
+}
 
 export function displayElement(key: string): string {
   return CODED_ELEMENT_LABEL[key] ?? (isCodedElement(key) ? '' : key);

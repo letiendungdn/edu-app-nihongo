@@ -13,6 +13,7 @@ import {
 } from '../utils/kanji-structure-fetch';
 import {
   KANJI_POSITION_LABEL,
+  applyKanjiStructureOverrides,
   buildReverseIndex,
   focusGroupIds,
   isKanji,
@@ -499,7 +500,8 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
     void fetchKanjiSvg(char).then((svg) => {
       if (cancelled) return;
       setSvgText(svg);
-      setTree(index[char] ?? (svg ? parseKanjiVgTree(svg) : null));
+      const sourceTree = index[char] ?? (svg ? parseKanjiVgTree(svg) : null);
+      setTree(sourceTree ? applyKanjiStructureOverrides(char, sourceTree) : null);
       setLoadedChar(char);
     });
     return () => {
@@ -549,7 +551,6 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
   // Một số glyph KanjiVG chỉ tách được thành nét; dùng cấu tạo biên tập cho công thức.
   const formulaOverrides: Record<string, string[]> = {
     '師': ['上部', '巾'],
-    '行': ['彳', '亍'],
   };
   const formulaParts = formulaOverrides[char] ?? top.map((node) => componentLabel(node));
   const layout = kanjiLayout(tree);
