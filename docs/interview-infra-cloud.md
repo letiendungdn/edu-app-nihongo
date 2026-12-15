@@ -155,7 +155,7 @@ Cloud Run cấp CPU chủ yếu khi đang xử lý request và có thể thu v�
 
 Giả lập API AWS trên máy: học và test tích hợp không tốn tiền, không cần tài khoản. Không thay được: IAM được kiểm chặt như thật (bản miễn phí lỏng hơn), giới hạn/hiệu năng thật, mạng VPC, một số dịch vụ chỉ có bản trả phí, và bản miễn phí mất dữ liệu khi khởi động lại.
 
-**Trong project:** service `localstack` trong compose nằm ở profile `aws-learn` và gắn `docker.sock` để chạy Lambda trong container — đánh đổi bảo mật được ghi rõ trong compose. Upload hằng ngày dùng S3Mock thay vì LocalStack vì cần giữ file sau khi khởi động lại ([learn-localstack.md](./learn-localstack.md) mục 8).
+**Trong project:** service `localstack` trong compose nằm ở profile `aws-learn` và gắn `docker.sock` để chạy Lambda trong container — đánh đổi bảo mật được ghi rõ trong compose. Upload hằng ngày dùng S3Mock có volume bền vững; LocalStack dành cho bài học AWS serverless ([mục 3 trong learn-localstack.md](./learn-localstack.md#3-localstack-trong-repo)).
 
 </details>
 

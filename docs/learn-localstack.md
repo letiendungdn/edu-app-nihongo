@@ -1,366 +1,279 @@
-# Học LocalStack — Từ Project Này
+# Học LocalStack từ số 0
 
-> LocalStack = một container Docker giả lập API của AWS (S3, SQS, SES, …) ngay trên máy.
-> Code gọi AWS SDK y như thật, chỉ đổi **endpoint** sang `http://localhost:4566`.
+> **Tóm tắt một câu:** LocalStack chạy một số API tương thích AWS trong Docker trên máy bạn, để bạn thử S3, Lambda và các dịch vụ khác mà không tạo tài nguyên AWS thật.
 
-> **Cập nhật 2026-09-29:** `UploadService` đã hỗ trợ sẵn `AWS_ENDPOINT_URL` (+ path-style) và `publicUrl` theo endpoint như
-> mục 5.2 — chỉ cần chạy LocalStack và đặt biến môi trường ở mục 5.1.
+Tài liệu này dành cho người chưa biết LocalStack hoặc AWS. Bạn sẽ hiểu LocalStack là gì, tự khởi động nó, thử một bucket S3, rồi chạy bài thực hành S3 + Lambda có sẵn trong repo.
 
-## 1. Tại sao project cần LocalStack
+## Lộ trình nhanh
 
-Project đã dùng **S3** cho upload file (xem [`upload.service.ts`](../services/api-gateway/src/http/upload/upload.service.ts)):
-
-```
-Browser                      api-gateway                         S3
-  │  POST /api/upload/presigned-url │                              │
-  │ ───────────────────────────────▶│  getSignedUrl(PutObject)     │
-  │ ◀─────────── { url, key } ──────│  (chỉ ký URL, không gọi S3)  │
-  │                                  │                              │
-  │  PUT url  (file đi thẳng lên S3, không qua server)             │
-  │ ───────────────────────────────────────────────────────────────▶│
-```
-
-Vấn đề khi dev:
-
-```
-Không có LocalStack:
-  AWS_ACCESS_KEY_ID= (trống trong services/.env)
-    → getSignedUrl vẫn trả URL (ký bằng key rỗng)
-    → browser PUT lên s3.amazonaws.com → 403 ❌
-  Muốn chạy thật → cần tài khoản AWS, key thật, tốn tiền, dễ lộ key ⚠️
-
-Có LocalStack:
-  S3 chạy trong container edu-localstack (port 4566)
-    → key giả "test"/"test", không tốn tiền, không cần mạng
-    → xoá container là sạch, test tự động được ✅
-```
-
-**Nguyên tắc:** code **không biết** mình đang nói chuyện với AWS thật hay LocalStack —
-chỉ khác biến môi trường. Đổi môi trường = đổi `.env`, không sửa code.
-
----
-
-## 2. Concepts cốt lõi
-
-```
-                    ┌──────────────── edu-localstack ────────────────┐
-AWS SDK / CLI ─────▶│  :4566  (một cổng duy nhất cho mọi dịch vụ)   │
-  endpoint =        │   ├── S3        bucket, object, presigned URL  │
-  localhost:4566    │   ├── SQS       queue                          │
-                    │   ├── SNS       topic → fan-out                │
-                    │   ├── SES       email (không gửi thật)         │
-                    │   ├── DynamoDB, Lambda, Secrets Manager, …     │
-                    │   └── /_localstack/health  (trạng thái)        │
-                    └────────────────────────────────────────────────┘
-```
-
-| Khái niệm | Trên AWS thật | Trên LocalStack |
-|-----------|---------------|-----------------|
-| Endpoint | `s3.ap-southeast-1.amazonaws.com` | `http://localhost:4566` (mọi dịch vụ) |
-| Credentials | IAM key thật | bất kỳ, quen dùng `test` / `test` |
-| Account ID | 12 số của bạn | `000000000000` |
-| IAM / quyền | luôn kiểm tra | mặc định **không** kiểm tra (cho qua hết) |
-| Dữ liệu | bền vững | mất khi xoá/restart container (bản miễn phí) |
-| DNS tiện dụng | — | `localhost.localstack.cloud` → trỏ về `127.0.0.1` |
-
-**Path-style vs virtual-hosted (S3):**
-
-```
-virtual-hosted:  http://edu-app-dev.s3.amazonaws.com/uploads/a.png      (mặc định của SDK)
-path-style:      http://localhost:4566/edu-app-dev/uploads/a.png         (dễ nhất với LocalStack)
-```
-
-Với LocalStack nên bật `forcePathStyle: true` — bucket nằm trong path, không cần DNS wildcard.
-
----
-
-## 3. Chạy LocalStack
-
-### 3.1. Chạy nhanh bằng `docker run`
-
-```powershell
-docker run -d --name edu-localstack -p 4566:4566 `
-  -e SERVICES=s3,sqs,ses `
-  localstack/localstack
-
-# Kiểm tra: các dịch vụ phải ở trạng thái "available" / "running"
-curl http://localhost:4566/_localstack/health
-```
-
-> ⚠️ Chính sách image của LocalStack (bản miễn phí / bản cần tài khoản) thay đổi qua các năm.
-> Nếu log container báo cần `LOCALSTACK_AUTH_TOKEN`, tạo tài khoản miễn phí trên trang LocalStack
-> rồi truyền token qua biến môi trường. Nên **ghim tag** (vd `localstack/localstack:<phiên bản>`)
-> sau khi chạy ổn, đừng để `latest` tự nâng cấp.
-
-### 3.2. Thêm vào `docker-compose.yml` của project
-
-```yaml
-  localstack:
-    image: localstack/localstack
-    container_name: edu-localstack
-    ports:
-      - "4566:4566"
-    environment:
-      SERVICES: s3,sqs,ses
-      AWS_DEFAULT_REGION: ap-southeast-1
-    volumes:
-      # script chạy khi LocalStack sẵn sàng → tạo bucket, CORS, queue
-      - ./infra/localstack/init:/etc/localstack/init/ready.d:ro
-    networks:
-      default:
-        aliases:
-          # để container khác (api-gateway) gọi được bằng CÙNG hostname với browser — xem mục 5.3
-          - localhost.localstack.cloud
-    healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
-      interval: 10s
-      retries: 10
-```
-
-### 3.3. Init hook — tạo tài nguyên mỗi lần khởi động
-
-Bản miễn phí **mất dữ liệu khi restart**, nên tạo lại bucket bằng script trong
-`/etc/localstack/init/ready.d/` (chạy theo thứ tự tên file). Ví dụ `infra/localstack/init/01-s3.sh`:
+Nếu muốn bắt đầu ngay, chạy lần lượt từ thư mục gốc repo:
 
 ```bash
-#!/bin/bash
-set -e
-# awslocal = aws CLI đã trỏ sẵn endpoint LocalStack (có sẵn trong image)
-awslocal s3 mb s3://edu-app-dev
-
-# Browser PUT thẳng lên S3 → bucket phải cho phép CORS từ web
-awslocal s3api put-bucket-cors --bucket edu-app-dev --cors-configuration '{
-  "CORSRules": [{
-    "AllowedOrigins": ["http://localhost:5173", "http://localhost:8080"],
-    "AllowedMethods": ["GET", "PUT"],
-    "AllowedHeaders": ["*"],
-    "ExposeHeaders": ["ETag"]
-  }]
-}'
-echo "S3 bucket edu-app-dev ready"
+bash infra/aws-learn/run.sh up
+bash infra/aws-learn/run.sh apply
+bash infra/aws-learn/run.sh demo
 ```
 
-> Lưu file với xuống dòng **LF** (không phải CRLF của Windows), nếu không bash trong container báo
-> `$'\r': command not found`.
+Sau đó đọc mục 7 để hiểu các lệnh vừa chạy, rồi dọn tài nguyên theo mục 8.
 
----
+## 1. LocalStack là gì?
 
-## 4. Thao tác bằng CLI
+Khi ứng dụng dùng AWS S3, nó gửi yêu cầu qua mạng đến API của S3 trên AWS. Muốn thử với AWS thật, bạn cần tài khoản, quyền truy cập và có thể phát sinh chi phí.
 
-Cài `awslocal` trên máy (tuỳ chọn): `pip install awscli-local`. Hoặc dùng `aws` thường + `--endpoint-url`:
+LocalStack là một chương trình chạy trong Docker, cung cấp các API mô phỏng một số dịch vụ AWS. Thay vì gửi yêu cầu đến AWS, AWS SDK, AWS CLI hoặc Terraform gửi yêu cầu đến LocalStack:
 
-```powershell
-$env:AWS_ACCESS_KEY_ID="test"; $env:AWS_SECRET_ACCESS_KEY="test"; $env:AWS_DEFAULT_REGION="ap-southeast-1"
-$ep = "--endpoint-url=http://localhost:4566"
-
-aws $ep s3 ls                                       # liệt kê bucket
-aws $ep s3 cp .\hinh.png s3://edu-app-dev/test/     # upload
-aws $ep s3 ls s3://edu-app-dev --recursive          # xem object
-aws $ep s3 presign s3://edu-app-dev/test/hinh.png   # tạo URL đọc có hạn
-aws $ep s3 rm s3://edu-app-dev/test/hinh.png        # xoá
+```text
+Ứng dụng / AWS CLI / Terraform
+              │
+              │ yêu cầu theo giao thức AWS
+              ▼
+       LocalStack trong Docker
+              │
+              ├── S3 giả lập: bucket và file
+              ├── Lambda giả lập: chạy hàm khi có sự kiện
+              ├── IAM giả lập: vai trò và quyền
+              └── CloudWatch giả lập: log
 ```
 
-Không muốn cài gì: chạy ngay trong container — `docker exec edu-localstack awslocal s3 ls`.
+LocalStack **không phải** tài khoản AWS, không tạo máy chủ AWS thật, và không mô phỏng hoàn hảo mọi hành vi AWS. Đây là môi trường thực hành cục bộ.
 
----
+Trong cấu hình học của repo, LocalStack bật các dịch vụ `s3`, `lambda`, `iam`, `sts`, `logs` và `cloudwatch`. Không nên mặc định rằng mọi dịch vụ AWS khác đều đã được bật.
 
-## 5. Nối project vào LocalStack
+### Các từ cần biết
 
-### 5.1. Biến môi trường (`services/.env`)
+| Từ | Nghĩa dễ hiểu |
+|---|---|
+| AWS | Dịch vụ đám mây của Amazon |
+| API | Cách một chương trình yêu cầu chương trình khác làm việc |
+| Endpoint | Địa chỉ mà chương trình gửi yêu cầu đến, giống địa chỉ máy chủ |
+| AWS SDK | Thư viện để ứng dụng TypeScript/Java/Python gọi API AWS |
+| AWS CLI | Công cụ dòng lệnh để gọi API AWS |
+| `awslocal` | AWS CLI đã được cấu hình sẵn để gọi LocalStack |
+| S3 | Dịch vụ lưu file dạng object; ví dụ ảnh, video, tài liệu |
+| Bucket | Vùng chứa các object trong S3, gần giống một thư mục cấp cao nhất |
+| Object / key | Một file trong bucket và đường dẫn định danh file đó |
+| Lambda | Hàm được gọi khi có sự kiện, không cần tự chạy server liên tục |
+| Event / notification | Thông báo rằng một việc vừa xảy ra; ví dụ S3 vừa nhận file mới |
+| IAM role / policy | Danh tính của một dịch vụ và danh sách việc dịch vụ đó được phép làm |
+| CloudWatch Logs | Nơi lưu log để xem Lambda chạy thành công hay gặp lỗi |
+| Terraform | Công cụ khai báo tài nguyên cần tạo; ví dụ bucket, quyền và Lambda |
+| `apply` / `destroy` | Tạo/cập nhật tài nguyên / xóa tài nguyên do Terraform quản lý |
+| Compose profile | Nhóm service Docker được bật riêng, thay vì chạy trong mọi lần `docker compose up` |
 
-```env
-AWS_REGION=ap-southeast-1
-AWS_ACCESS_KEY_ID=test
-AWS_SECRET_ACCESS_KEY=test
-AWS_S3_BUCKET=edu-app-dev
-# Chỉ đặt khi dev với LocalStack. Production: bỏ trống → SDK dùng AWS thật.
-AWS_ENDPOINT_URL=http://localhost.localstack.cloud:4566
+## 2. LocalStack hoạt động như thế nào?
+
+LocalStack chạy trong một container Docker. Trong repo này, container tên `edu-localstack` lắng nghe ở cổng `4566`.
+
+Khi bạn chạy `awslocal s3 ls`, CLI gửi yêu cầu đến endpoint của LocalStack. LocalStack xử lý yêu cầu và trả kết quả giống dạng API AWS mà công cụ đang mong đợi.
+
+| Ai gửi yêu cầu? | Địa chỉ dùng trong bài học | Lý do |
+|---|---|---|
+| Trình duyệt hoặc lệnh chạy trực tiếp trên máy | `http://localhost:4566` | Cổng LocalStack được mở trên máy |
+| Container Terraform / Lambda trong Docker | `http://localstack:4566` | Container cần gọi nhau bằng tên trên mạng Docker |
+
+`localhost` luôn chỉ vào **chính máy hoặc container đang chạy chương trình**. Vì vậy, bên trong container, `localhost:4566` không có nghĩa là container LocalStack khác. Script của repo đã xử lý địa chỉ mạng cho Terraform; chưa cần tự thay các địa chỉ này khi mới bắt đầu.
+
+Một số giá trị LocalStack dùng trong bài học:
+
+| Khái niệm | Giá trị / ý nghĩa |
+|---|---|
+| AWS account ID | `000000000000` — ID giả lập |
+| AWS region | `ap-southeast-1` — vùng Singapore được chọn trong ví dụ |
+| Access key | `test` — khóa giả, không phải khóa AWS thật |
+| Endpoint | Cổng `4566` của LocalStack |
+
+Tên bucket vẫn cần là duy nhất trong môi trường AWS thật. LocalStack làm việc cục bộ, nhưng bài Terraform dùng tên có account ID và region để bạn quen với cách đặt tên tài nguyên AWS.
+
+## 3. LocalStack trong repo
+
+Điều quan trọng là **LocalStack không phải S3 mặc định cho việc phát triển app hằng ngày**.
+
+| Mục đích | Dịch vụ đang dùng | Cách bật |
+|---|---|---|
+| Chạy app local và upload file trong các luồng thường ngày | S3Mock, container `edu-s3`, có volume để giữ file | `docker compose up` như bình thường |
+| Học cách AWS S3 kích hoạt Lambda, cấu hình IAM và CloudWatch bằng Terraform | LocalStack, container `edu-localstack` | `bash infra/aws-learn/run.sh up` |
+
+LocalStack được đặt trong Compose profile `aws-learn`, nên lệnh `docker compose up` thông thường **không khởi động** nó. Cấu hình thật nằm trong [`docker-compose.yml`](../docker-compose.yml), còn script bài học là [`run.sh`](../infra/aws-learn/run.sh).
+
+Luồng upload của app dùng S3Mock và được mô tả tại [media-storage.md](./media-storage.md). Bài thực hành LocalStack dùng bộ tài nguyên riêng trong [`infra/aws-learn/terraform/`](../infra/aws-learn/terraform/) và không tự chuyển app sang LocalStack.
+
+Vì vậy:
+
+- Muốn phát triển app và thử upload thông thường: dùng môi trường Docker Compose hiện tại, không cần bật LocalStack.
+- Muốn học AWS serverless bằng LocalStack: làm các bước ở mục 7.
+- Không đổi `AWS_ENDPOINT_URL` của app chỉ để làm theo bài này; cấu hình app có hai địa chỉ S3 khác nhau cho gateway và trình duyệt. Xem [`upload.service.ts`](../services/api-gateway/src/http/upload/upload.service.ts) và [media-storage.md](./media-storage.md) trước khi thử tích hợp riêng.
+
+## 4. Cần chuẩn bị gì?
+
+Bạn cần:
+
+1. Docker Desktop (macOS/Windows) hoặc Docker Engine (Linux) đã cài và đang chạy.
+2. Docker Compose v2.
+3. Terminal Bash để chạy script của repo. macOS/Linux dùng Terminal; Windows có thể dùng WSL.
+4. Kết nối Internet lần đầu để Docker tải image. Bài `demo` cũng cần Node.js để cài thư viện tạo ảnh.
+
+Kiểm tra Docker:
+
+```bash
+docker version
+docker compose version
 ```
 
-### 5.2. Sửa `UploadService` — chỉ thêm endpoint khi có cấu hình
+Không cần tạo AWS account, không cần tạo access key AWS, và không cần cài Terraform trên máy. Script dùng container Terraform. Với bài thực hành, script sẽ cài dependency tạo ảnh nếu chưa có.
 
-```ts
-constructor(private readonly config: ConfigService) {
-  const endpoint = config.get<string>("AWS_ENDPOINT_URL"); // undefined ở production
-  this.s3 = new S3Client({
-    region: config.get("AWS_REGION") ?? "ap-southeast-1",
-    credentials: { /* như cũ */ },
-    ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
-  });
-  this.bucket = config.get("AWS_S3_BUCKET") ?? "edu-app-dev";
-  // URL public để hiển thị file sau khi upload
-  this.publicBase = endpoint
-    ? `${endpoint}/${this.bucket}`                    // http://localhost.localstack.cloud:4566/edu-app-dev
-    : `https://${this.bucket}.s3.amazonaws.com`;
-}
+Các lệnh dưới đây giả định terminal đang ở thư mục gốc repo `edu-app-nihongo`.
+
+## 5. Khởi động và kiểm tra LocalStack
+
+### Bước 1: Khởi động
+
+```bash
+bash infra/aws-learn/run.sh up
 ```
 
-Hiện `publicUrl` đang **viết cứng** `https://${bucket}.s3.amazonaws.com/...` → với LocalStack sẽ sai,
-nên tách ra `publicBase` như trên.
+Script sẽ kiểm tra cổng `4566`. Nếu LocalStack đã chạy trên cổng này, script sẽ dùng container đang chạy. Nếu chưa, script bật service `localstack` bằng Compose profile `aws-learn`, rồi đợi health check.
 
-### 5.3. Cái bẫy lớn nhất: **hostname trong presigned URL**
+### Bước 2: Xem trạng thái
 
-Presigned URL được **ký kèm hostname**. Server ký, nhưng **browser** mới là bên gọi URL đó:
-
-```
-api-gateway (trong Docker)            browser (trên máy bạn)
-endpoint = http://localstack:4566  →  URL ký cho host "localstack:4566"
-                                      → browser không phân giải được "localstack" ❌
-
-endpoint = http://localhost:4566   →  api-gateway gọi localhost = chính container của nó ❌
-                                      (chỉ ký URL thì không sao, nhưng deleteObject sẽ lỗi)
+```bash
+docker ps --filter name=edu-localstack
+curl -fsS http://localhost:4566/_localstack/health
 ```
 
-Cách giải: dùng **một hostname cả hai phía đều hiểu** — `localhost.localstack.cloud`:
+- `docker ps` cho biết container có đang chạy không.
+- Đường dẫn `/_localstack/health` trả trạng thái các dịch vụ LocalStack; chờ tới khi dịch vụ cần dùng báo sẵn sàng.
+- Nếu không kết nối được, xem log bằng `docker logs --tail 100 edu-localstack`.
 
-```
-browser    : localhost.localstack.cloud → DNS công cộng → 127.0.0.1:4566 → port map → LocalStack ✅
-api-gateway: localhost.localstack.cloud → network alias (mục 3.2)        → LocalStack ✅
-chữ ký     : cùng host "localhost.localstack.cloud:4566" ở cả hai phía   ✅
-```
+Chạy LocalStack không tạo hóa đơn AWS, nhưng vẫn dùng CPU, RAM và dung lượng Docker trên máy.
 
-> Nếu chỉ chạy `api-gateway` bằng `npm run start:dev` trên máy (không trong Docker) thì
-> `http://localhost:4566` là đủ — cả server lẫn browser đều ở trên máy bạn.
+### Bước 3: Tắt khi không dùng
 
-### 5.4. Thử luồng upload end-to-end
-
-```powershell
-# 1. Đăng nhập lấy token (tài khoản dev xem docs/accounts.md), rồi xin URL
-$token = "<JWT>"
-$r = Invoke-RestMethod -Method Post http://localhost:3000/api/upload/presigned-url `
-  -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" `
-  -Body '{"contentType":"image/png","folder":"test"}'
-$r   # { url, key, publicUrl }
-
-# 2. PUT file lên đúng URL đó (Content-Type phải khớp lúc ký, nếu không → 403 SignatureDoesNotMatch)
-Invoke-RestMethod -Method Put -Uri $r.url -InFile .\hinh.png -ContentType "image/png"
-
-# 3. Kiểm tra object đã có
-docker exec edu-localstack awslocal s3 ls s3://edu-app-dev/test/
+```bash
+bash infra/aws-learn/run.sh down
 ```
 
----
+Lệnh này chỉ dừng LocalStack; nó **không** chạy Terraform để xóa các tài nguyên đã tạo. Xem mục 8 nếu muốn dọn cả bucket, Lambda, role và log group.
 
-## 6. Các dịch vụ khác nên học với project này
+## 6. Thử S3 bằng tay
 
-### 6.1. SQS — so sánh với Kafka
+Các lệnh sau chạy AWS CLI đã có sẵn trong container LocalStack, nên bạn không cần cài AWS CLI trên máy:
 
-Project dùng Kafka cho event (xem [learn-kafka.md](./learn-kafka.md)). SQS là hàng đợi đơn giản hơn:
+```bash
+# Xem các bucket hiện có
+docker exec edu-localstack awslocal s3api list-buckets
 
-| | Kafka | SQS |
-|---|-------|-----|
-| Mô hình | log, nhiều consumer group đọc lại được | queue, message bị xoá sau khi xử lý |
-| Đọc lại lịch sử | ✅ theo offset | ❌ |
-| Vận hành | tự quản (hoặc MSK) | AWS lo hết |
-| Hợp với | event sourcing, fan-out nhiều service | job nền: gửi email, resize ảnh |
+# Tạo một bucket thử nghiệm
+docker exec edu-localstack awslocal s3 mb s3://hello-localstack
 
-```powershell
-docker exec edu-localstack awslocal sqs create-queue --queue-name edu-image-resize
-docker exec edu-localstack awslocal sqs send-message `
-  --queue-url http://sqs.ap-southeast-1.localhost.localstack.cloud:4566/000000000000/edu-image-resize `
-  --message-body '{"key":"uploads/a.png"}'
-docker exec edu-localstack awslocal sqs receive-message `
-  --queue-url http://sqs.ap-southeast-1.localhost.localstack.cloud:4566/000000000000/edu-image-resize
+# Liệt kê bucket
+docker exec edu-localstack awslocal s3 ls
+
+# Xóa bucket thử nghiệm
+docker exec edu-localstack awslocal s3 rb s3://hello-localstack
 ```
 
-Nhớ **visibility timeout**: message nhận rồi mà không `delete-message` trong thời hạn → quay lại hàng đợi
-(giống Kafka không commit offset) → consumer phải **idempotent**.
+Tên `hello-localstack` chỉ dùng cho bài thử nhỏ này. Lệnh xóa ở cuối xóa bucket thử nghiệm vừa tạo; nó không xóa các tài nguyên Terraform của bài học.
 
-### 6.2. SES — email không gửi thật
+`awslocal` giống AWS CLI nhưng tự trỏ đến LocalStack và dùng thông tin đăng nhập giả. Nếu dùng AWS CLI cài trên máy thay vì `awslocal`, phải chỉ rõ endpoint, region và credentials giả. Với người mới, dùng `docker exec ... awslocal ...` để tránh nhầm lệnh sang AWS thật.
 
-```powershell
-docker exec edu-localstack awslocal ses verify-email-identity --email-address no-reply@edu.local
-docker exec edu-localstack awslocal ses send-email --from no-reply@edu.local `
-  --destination ToAddresses=hv@test.local `
-  --message "Subject={Data=Chao},Body={Text={Data=Xin chao}}"
+## 7. Bài thực hành trong repo: S3 gọi Lambda
 
-# Xem hộp thư giả: mọi email đã "gửi"
-curl http://localhost:4566/_aws/ses
+Bài này cho thấy một luồng AWS hoàn chỉnh:
+
+```text
+Ảnh gốc được tải lên S3
+          │
+          │ sự kiện ObjectCreated
+          ▼
+       Lambda đọc ảnh gốc
+          │
+          ▼
+Ảnh thu nhỏ được ghi lại vào S3
+          │
+          ▼
+CloudWatch lưu log của Lambda
 ```
 
-Tiện để test email xác thực / quên mật khẩu mà không spam hộp thư thật.
+Terraform tạo bucket, IAM role và policy, Lambda, quyền cho phép S3 gọi Lambda, notification và log group. Chi tiết kiến trúc nằm trong [learn-aws-serverless.md](./learn-aws-serverless.md).
 
----
+### Bước 1: Tạo tài nguyên giả lập
 
-## 7. Test tự động với LocalStack (Testcontainers)
-
-Mỗi lần chạy test dựng một LocalStack riêng, test xong tự xoá:
-
-```ts
-// npm i -D @testcontainers/localstack
-import { LocalstackContainer, type StartedLocalStackContainer } from "@testcontainers/localstack";
-import { S3Client, CreateBucketCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
-
-let ls: StartedLocalStackContainer;
-let s3: S3Client;
-
-beforeAll(async () => {
-  ls = await new LocalstackContainer("localstack/localstack").start();
-  s3 = new S3Client({
-    endpoint: ls.getConnectionUri(),
-    region: "ap-southeast-1",
-    forcePathStyle: true,
-    credentials: { accessKeyId: "test", secretAccessKey: "test" },
-  });
-  await s3.send(new CreateBucketCommand({ Bucket: "edu-app-dev" }));
-}, 120_000);
-
-afterAll(() => ls?.stop());
-
-it("upload qua presigned URL thì object xuất hiện trong bucket", async () => {
-  // ...gọi UploadService.getPresignedUploadUrl, fetch(url, { method: "PUT", body })...
-  const out = await s3.send(new ListObjectsV2Command({ Bucket: "edu-app-dev" }));
-  expect(out.KeyCount).toBe(1);
-});
+```bash
+bash infra/aws-learn/run.sh apply
 ```
 
-Unit test thường (mock `S3Client`) vẫn nhanh hơn — dùng LocalStack cho **integration test**:
-chữ ký, CORS, Content-Type… những thứ mock không bắt được.
+Lần đầu có thể mất thêm thời gian vì Docker tải image Terraform và script cài dependency tạo ảnh. Khi `target` mặc định là `localstack`, Terraform được cấu hình để gọi LocalStack bằng khóa giả; lệnh này không tạo tài nguyên trên AWS thật.
 
----
+### Bước 2: Chạy thử upload
 
-## 8. Khi nào LocalStack KHÔNG thay được AWS thật
+```bash
+bash infra/aws-learn/run.sh demo
+```
 
-- **IAM/policy**: mặc định không kiểm tra quyền → code chạy ở local nhưng production báo `AccessDenied`.
-  Luôn thử lại trên môi trường staging có IAM thật.
-- **Hành vi khác biệt nhỏ**: mã lỗi, giới hạn kích thước, độ trễ, eventual consistency.
-- **Tính năng trả phí**: lưu dữ liệu qua restart, một số dịch vụ nâng cao chỉ có ở bản Pro.
-- **Không đo được hiệu năng/chi phí** — số liệu local không phản ánh AWS.
+Script tạo ảnh mẫu trên máy, tải ảnh vào `uploads/` trong bucket và chờ Lambda tạo ảnh JPEG nhỏ hơn vào `thumbnails/`.
 
-**Nguyên tắc:** LocalStack cho vòng dev nhanh + test tích hợp; trước khi release vẫn cần staging AWS thật.
+### Bước 3: Xem kết quả
 
----
+Tên bucket trong cấu hình mặc định là `edu-app-uploads-000000000000-ap-southeast-1`:
 
-## 9. Lỗi hay gặp
+```bash
+docker exec edu-localstack awslocal s3 ls \
+  s3://edu-app-uploads-000000000000-ap-southeast-1 --recursive
 
-| Triệu chứng | Nguyên nhân | Cách sửa |
-|-------------|-------------|----------|
-| `403 SignatureDoesNotMatch` khi PUT | `Content-Type` lúc PUT khác lúc ký, hoặc host khác | gửi đúng `Content-Type`; dùng cùng hostname (mục 5.3) |
-| Browser báo CORS error | bucket chưa có CORS | `put-bucket-cors` trong init hook (mục 3.3) |
-| `NoSuchBucket` sau khi restart | bản miễn phí không lưu dữ liệu | tạo bucket trong init hook |
-| `getaddrinfo ENOTFOUND edu-app-dev.localhost` | SDK dùng virtual-hosted style | `forcePathStyle: true` |
-| Init script không chạy | file CRLF hoặc thiếu quyền chạy | lưu LF; script `.sh` trong `ready.d` |
-| Gọi `localhost:4566` từ container lỗi | `localhost` trong container là chính nó | dùng `localhost.localstack.cloud` + network alias |
+docker exec edu-localstack awslocal lambda list-functions \
+  --query 'Functions[].FunctionName'
 
----
+docker exec edu-localstack awslocal logs filter-log-events \
+  --log-group-name /aws/lambda/edu-thumbnail \
+  --query 'events[].message'
+```
 
-## Bài tập thực hành
+Bạn sẽ thấy cả object gốc trong `uploads/` và ảnh nhỏ trong `thumbnails/`. Lambda chỉ lắng nghe prefix `uploads/`; nếu lắng nghe mọi file, ảnh nhỏ mới ghi ra có thể kích hoạt Lambda lặp lại.
 
-1. Chạy LocalStack bằng `docker run`, tạo bucket `edu-app-dev`, upload một file bằng CLI, rồi mở URL từ
-   `s3 presign` trên trình duyệt.
-2. Thêm service `localstack` vào `docker-compose.yml` + init hook tạo bucket và CORS. Restart container,
-   kiểm tra bucket tự có lại.
-3. Sửa `UploadService` theo mục 5.2 (thêm `AWS_ENDPOINT_URL`, `forcePathStyle`, `publicBase`).
-   Chạy luồng mục 5.4 thành công từ browser (trang admin có upload ảnh).
-4. Cố tình PUT với `Content-Type` sai → quan sát lỗi 403, đọc XML lỗi trả về để hiểu vì sao.
-5. Tạo queue SQS `edu-image-resize`; khi upload xong thì gửi message `{ key }`. Viết một script đọc
-   queue, in key ra rồi `delete-message`. Thử không xoá → message quay lại sau visibility timeout.
-6. Viết integration test mục 7 cho `UploadService` (Testcontainers), chạy trong `npm test` của `services`.
-7. (Nâng cao) Gửi email xác thực tài khoản qua SES LocalStack thay vì SMTP, xem nội dung ở `/_aws/ses`.
+## 8. Dọn dẹp và dữ liệu
 
-## Luyện phỏng vấn
+Khi kết thúc bài học, chạy:
 
-Câu hỏi phỏng vấn kèm đáp án về nginx, Terraform, AWS, GCP, đo tải và xử lý sự cố: [interview-infra-cloud.md](./interview-infra-cloud.md).
+```bash
+# Xóa tài nguyên do Terraform quản lý trong LocalStack
+bash infra/aws-learn/run.sh destroy
+
+# Dừng container LocalStack
+bash infra/aws-learn/run.sh down
+```
+
+Chạy `destroy` khi LocalStack còn đang chạy để Terraform kết nối và xóa tài nguyên. Sau đó mới `down`.
+
+Compose hiện không gắn volume dữ liệu cho service LocalStack. Vì vậy không nên coi dữ liệu trong LocalStack là nơi lưu trữ bền vững; tạo lại tài nguyên bằng `apply` khi cần làm lại bài. File Terraform và code bài học vẫn còn trong repo.
+
+LocalStack và toàn bộ nội dung trong bài này là môi trường thử nghiệm. Không lưu file quan trọng duy nhất ở đây.
+
+## 9. An toàn và giới hạn
+
+- Cấu hình Compose chỉ mở cổng LocalStack trên `127.0.0.1`, tức máy của bạn, không mở ra các máy khác trong mạng.
+- Compose gắn `/var/run/docker.sock` để LocalStack tạo container thực thi Lambda. Docker socket trao cho container quyền điều khiển Docker trên máy; chỉ chạy cấu hình này trên máy dev đáng tin cậy, không đem nguyên cấu hình sang server dùng chung hay production.
+- LocalStack giúp kiểm tra luồng phát triển, nhưng không chứng minh ứng dụng có IAM policy, CORS, giới hạn, độ bền dữ liệu và hành vi giống hệt AWS thật.
+- AWS CLI thông thường có thể gọi AWS thật nếu không đặt endpoint. Khi học, dùng `awslocal` trong container hoặc kiểm tra kỹ lệnh trước khi chạy.
+- Bài học mặc định đặt `target=localstack`. **Không đặt `TARGET=aws`** nếu chưa chủ động muốn tạo tài nguyên AWS thật, có quyền phù hợp và đã xem xét chi phí.
+
+## 10. Lỗi thường gặp
+
+| Triệu chứng | Nguyên nhân thường gặp | Cách kiểm tra / xử lý |
+|---|---|---|
+| `Cannot connect to the Docker daemon` | Docker chưa chạy | Mở Docker Desktop hoặc khởi động Docker Engine, rồi chạy lại `docker version` |
+| `curl` báo không kết nối được cổng `4566` | LocalStack chưa sẵn sàng hoặc không chạy | Chạy `bash infra/aws-learn/run.sh up`, rồi xem `docker logs --tail 100 edu-localstack` |
+| Cổng `4566` đã được một container khác dùng | Một LocalStack khác đang chạy | Xem `docker ps --filter publish=4566`. Script sẽ dùng container đang giữ cổng; kiểm tra đúng container trước khi tiếp tục |
+| Terraform không kết nối được LocalStack | Container gọi sai hostname hoặc LocalStack chưa chạy | Chạy qua `run.sh`; trong mạng Docker dùng hostname container, không dùng `localhost` |
+| `NoSuchBucket` khi chạy `demo` | Chưa tạo tài nguyên Terraform hoặc LocalStack vừa mất state | Đảm bảo LocalStack đang chạy và chạy lại `bash infra/aws-learn/run.sh apply` |
+| Không thấy ảnh trong `thumbnails/` | Lambda lỗi, S3 notification chưa được tạo hoặc Docker socket không dùng được | Kiểm tra output của `demo`, log container và log group Lambda |
+| Upload file trong app không vào LocalStack | App hiện dùng S3Mock cho luồng dev thông thường | Xem mục 3 và [media-storage.md](./media-storage.md); không phải LocalStack tự động thay backend upload của app |
+
+## 11. Sau khi hiểu các bước trên
+
+1. Đọc [learn-aws-serverless.md](./learn-aws-serverless.md) để hiểu từng tài nguyên Terraform và vì sao S3 gọi Lambda.
+2. Đọc [learn-aws.md](./learn-aws.md) để học region, IAM, S3 và chi phí AWS thật.
+3. Đọc [media-storage.md](./media-storage.md) để hiểu S3Mock đang phục vụ việc upload của app như thế nào.
+4. Khi đã hiểu endpoint, thử dùng AWS SDK trong một ứng dụng nhỏ để tạo bucket và upload object vào LocalStack.
 
 <!-- nav:start -->
 

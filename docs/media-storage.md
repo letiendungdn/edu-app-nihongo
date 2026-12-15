@@ -102,7 +102,7 @@ Container `edu-s3` (image `adobe/s3mock:3.12.0`) giả lập S3:
 - **Không mở cổng ra máy.** Trình duyệt vào qua nginx: `http://localhost:8080/s3/<bucket>/<key>`. Nginx cắt tiền tố `/s3` rồi chuyển sang `s3:9090`. Vì cùng origin với web nên không cần CORS.
 - **Hai địa chỉ cho cùng một S3:** gateway gọi S3 bằng `http://s3:9090` (tên service trong mạng Docker). Trình duyệt không biết tên đó, nên URL upload được ký bằng client thứ hai trỏ `AWS_PUBLIC_ENDPOINT_URL`. Ký URL là phép tính cục bộ, không gọi mạng, nên client này không cần kết nối được tới địa chỉ đó.
 
-Vì sao không dùng LocalStack hay MinIO: bản LocalStack miễn phí **mất hết bucket và file khi restart** (đã thử ngày 03/11/2026). Image MinIO không còn trên Docker Hub và quay.io.
+Luồng upload hằng ngày dùng S3Mock, không dùng LocalStack: LocalStack chỉ được bật trong profile `aws-learn` để học S3 + Lambda + IAM; cấu hình hiện tại không gắn volume bền vững cho dữ liệu của nó. S3Mock có volume `s3_data` để giữ file khi container khởi động lại. Xem [mục 3 trong bài LocalStack](./learn-localstack.md#3-localstack-trong-repo).
 
 Xem file đã upload:
 
