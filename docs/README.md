@@ -12,7 +12,7 @@ Hai loại bài:
 - **Mới học lập trình** (chưa quen terminal, Git, JavaScript): bắt đầu ở nhóm 0, bài [learn-terminal.md](./learn-terminal.md).
 - **Đã biết lập trình, mới vào project:** đọc lướt nhóm 0, bắt đầu thật sự ở [run-local.md](./run-local.md).
 - **Muốn tự làm một sản phẩm (web, API, app mobile):** sau nhóm 0 và [run-local.md](./run-local.md), làm một tính năng trọn vẹn qua mọi phía:
-  1. [learn-nestjs-build-api.md](./learn-nestjs-build-api.md) — bảng, migration, API NestJS, đăng nhập, test trên Postgres thật.
+  1. [learn-nestjs.md](./learn-nestjs.md) — làm API thực tế với Prisma, rồi hiểu sâu NestJS qua code project.
   2. [learn-react-build-app.md](./learn-react-build-app.md) — trang web: React Query, form zod, lọc trên URL, test.
   3. [learn-redux-state.md](./learn-redux-state.md) — quản lý state: Redux Toolkit, RTK Query, Saga, Zustand.
   4. [learn-react-native-build-app.md](./learn-react-native-build-app.md) — màn hình app Expo.
@@ -104,16 +104,15 @@ Gateway, message queue, cache và các pattern backend.
 
 | # | Tài liệu | Nội dung |
 |---|----------|----------|
-| 1 | [learn-nestjs-build-api.md](./learn-nestjs-build-api.md) | Làm một tính năng backend trọn vẹn (Sổ từ của tôi): bảng, migration an toàn, module NestJS, chống IDOR, test Postgres thật |
-| 2 | [learn-nestjs.md](./learn-nestjs.md) | NestJS: thứ tự pipeline, guard, interceptor, DI, rate limit, pipe |
-| 3 | [learn-rxjs.md](./learn-rxjs.md) | RxJS từ Observable, operator, cancellation đến luồng chat thật |
-| 4 | [redis.md](./redis.md) | Redis dùng vào việc gì trong project |
-| 5 | [mongodb.md](./mongodb.md) | MongoDB chỉ dùng cho audit log |
-| 6 | [learn-kafka.md](./learn-kafka.md) | Kafka: vì sao dùng, producer/consumer |
-| 7 | [learn-mqtt-flyway-ddd.md](./learn-mqtt-flyway-ddd.md) | MQTT, Flyway, view và DDD; phần RxJS dựa trên bài riêng |
-| 8 | [learn-reliability-patterns.md](./learn-reliability-patterns.md) | Outbox, timeout, retry, consumer idempotent, circuit breaker |
-| 9 | [learn-stripe-idempotency.md](./learn-stripe-idempotency.md) | Thanh toán Stripe không trừ tiền hai lần |
-| 10 | [learn-security-backend.md](./learn-security-backend.md) | Bảo mật API theo OWASP API Top 10 |
+| 1 | [learn-nestjs.md](./learn-nestjs.md) | Làm một tính năng backend trọn vẹn (Sổ từ của tôi), rồi tìm hiểu pipeline, guard, interceptor, DI và các mẫu NestJS qua code project |
+| 2 | [learn-rxjs.md](./learn-rxjs.md) | RxJS từ Observable, operator, cancellation đến luồng chat thật |
+| 3 | [redis.md](./redis.md) | Redis dùng vào việc gì trong project |
+| 4 | [mongodb.md](./mongodb.md) | MongoDB chỉ dùng cho audit log |
+| 5 | [learn-kafka.md](./learn-kafka.md) | Kafka: vì sao dùng, producer/consumer |
+| 6 | [learn-mqtt-flyway-ddd.md](./learn-mqtt-flyway-ddd.md) | MQTT, Flyway, view và DDD; phần RxJS dựa trên bài riêng |
+| 7 | [learn-reliability-patterns.md](./learn-reliability-patterns.md) | Outbox, timeout, retry, consumer idempotent, circuit breaker |
+| 8 | [learn-stripe-idempotency.md](./learn-stripe-idempotency.md) | Thanh toán Stripe không trừ tiền hai lần |
+| 9 | [learn-security-backend.md](./learn-security-backend.md) | Bảo mật API theo OWASP API Top 10 |
 
 ---
 

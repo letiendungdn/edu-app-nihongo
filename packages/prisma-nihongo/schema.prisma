@@ -2205,7 +2205,7 @@ model MindMapLevel {
 }
 
 /// Sổ từ vựng cá nhân: từ người học tự thêm (ngoài từ vựng của giáo trình).
-/// Bảng thuộc api-gateway (ADR-0010). Bài học: docs/learn-nestjs-build-api.md
+/// Bảng thuộc api-gateway (ADR-0010). Bài học: docs/learn-nestjs.md, Phần I
 model PersonalWord {
   id        Int      @id @default(autoincrement())
   userId    Int

@@ -7,7 +7,7 @@
 > - Danh sách có kéo xuống tải lại, lọc, xóa có hộp xác nhận và trả lại khi lỗi; form không bị bàn phím che.
 > - Tách logic thành hàm thuần có test; kiểm màn hình trên máy ảo bằng `adb`.
 >
-> **Cần biết trước:** [learn-react-native.md](./learn-react-native.md) (chạy app, View/Text/FlatList, offline SQLite). API của tính năng: [learn-nestjs-build-api.md](./learn-nestjs-build-api.md). Bản web của cùng tính năng: [learn-react-build-app.md](./learn-react-build-app.md).
+> **Cần biết trước:** [learn-react-native.md](./learn-react-native.md) (chạy app, View/Text/FlatList, offline SQLite). API của tính năng: [learn-nestjs.md](./learn-nestjs.md), Phần I. Bản web của cùng tính năng: [learn-react-build-app.md](./learn-react-build-app.md).
 >
 > **Thời gian:** khoảng 8–10 giờ, chia 4 buổi.
 

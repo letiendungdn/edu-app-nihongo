@@ -1513,7 +1513,7 @@ erDiagram
 - **KanjiComponent** — Thành phần / bộ thủ trong cây cấu tạo KanjiVG (亻, 氵, 艹, 袁…) — tên Hán Việt, nghĩa, tên gọi Nhật. `component` là chữ KanjiVG ghi trong kvg:element / kvg:original (hoặc mã CHISE như CDP-8BC4).
 - **VocabAnalysisToken** — Metadata dùng để phân tích câu ví dụ: trợ từ, từ thường gặp và cụm cố định.
 - **CronRun** — Mỗi lượt chạy của một cron (ví dụ "push.daily-srs" + "2026-10-21"). Khóa chính chặn pod thứ hai chạy lại cùng lượt: gateway chạy nhiều pod, @Cron nổ ở TẤT CẢ các pod.
-- **PersonalWord** — Sổ từ vựng cá nhân: từ người học tự thêm (ngoài từ vựng của giáo trình). Bảng thuộc api-gateway (ADR-0010). Bài học: docs/learn-nestjs-build-api.md
+- **PersonalWord** — Sổ từ vựng cá nhân: từ người học tự thêm (ngoài từ vựng của giáo trình). Bảng thuộc api-gateway (ADR-0010). Bài học: [learn-nestjs.md](./learn-nestjs.md), Phần I.
 
 ## Enum
 

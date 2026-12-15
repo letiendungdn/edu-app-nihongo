@@ -79,7 +79,7 @@ Thứ tự bài nằm **duy nhất** trong các bảng của [README.md](./READM
 - [ ] learn-adr-design-docs.md
 
 **3. Backend**
-- [x] learn-nestjs.md (cần bổ sung khối Mục tiêu/Cần biết trước)
+- [x] learn-nestjs.md (gộp phần làm API thực tế và hướng dẫn NestJS qua code project)
 - [ ] redis.md
 - [ ] mongodb.md
 - [ ] learn-kafka.md
@@ -122,7 +122,6 @@ Thứ tự bài nằm **duy nhất** trong các bảng của [README.md](./READM
 **8. Frontend**
 - [x] learn-react.md (mới)
 - [x] learn-react-build-app.md (mới, tính năng Sổ từ trong apps/nihongo-web)
-- [x] learn-nestjs-build-api.md (mới, module personal-words trong api-gateway)
 - [x] learn-redux-state.md (mới)
 - [ ] roadmap-reactjs.md
 - [ ] learn-webpack.md

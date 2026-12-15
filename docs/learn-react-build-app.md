@@ -7,7 +7,7 @@
 > - Giữ bộ lọc trên URL; xóa "lạc quan" (optimistic) có trả lại khi lỗi.
 > - Test như người dùng bấm, giả API bằng `vi.mock`; kiểm trên trình duyệt thật.
 >
-> **Cần biết trước:** [learn-react.md](./learn-react.md) (component, state, effect, hook, React Query cơ bản). API của tính năng: [learn-nestjs-build-api.md](./learn-nestjs-build-api.md).
+> **Cần biết trước:** [learn-react.md](./learn-react.md) (component, state, effect, hook, React Query cơ bản). API của tính năng: [learn-nestjs.md](./learn-nestjs.md), Phần I.
 >
 > **Thời gian:** khoảng 8–12 giờ, chia 4 buổi.
 
@@ -402,7 +402,7 @@ Project này dùng Next.js (App Router) nên có sẵn router, build, chia code 
 | Form mất chữ khi server báo 409; console có `Uncaught (in promise)` | `mutateAsync` ném lỗi không ai bắt | `try/catch`, chỉ `reset()` khi thành công |
 | Test: `Cannot access '…' before initialization` | Biến dùng trong `vi.mock` tạo thường | `vi.hoisted(() => …)` |
 | Test: `No QueryClient set` | Thiếu Provider | Bọc `QueryClientProvider` trong hàm render của test |
-| Thông báo lỗi tiếng Anh từ API | DTO thiếu `message` | Sửa ở backend ([learn-nestjs-build-api.md](./learn-nestjs-build-api.md) mục 4) |
+| Thông báo lỗi tiếng Anh từ API | DTO thiếu `message` | Sửa ở backend ([learn-nestjs.md](./learn-nestjs.md), Phần I, mục 4) |
 | Sửa code mà cổng 8080 không đổi | Bản build cũ trong container | `docker compose build nihongo-web` |
 
 ## Tự kiểm tra
@@ -425,7 +425,7 @@ Project này dùng Next.js (App Router) nên có sẵn router, build, chia code 
 ## Bài tập
 
 1. **Sửa từ:** thêm `updatePersonalWord` (PATCH), nút "Sửa" mở form với giá trị sẵn (`reset(word)`). Tự kiểm: test sửa thành công; trình duyệt thấy nghĩa mới.
-2. **Tìm kiếm có debounce:** ô tìm trong trang, chữ tìm lưu trên URL `?q=`, dùng `useDebouncedValue` ([learn-react.md](./learn-react.md) mục 6). Cần backend có `?q=` ([learn-nestjs-build-api.md](./learn-nestjs-build-api.md) bài tập 1).
+2. **Tìm kiếm có debounce:** ô tìm trong trang, chữ tìm lưu trên URL `?q=`, dùng `useDebouncedValue` ([learn-react.md](./learn-react.md) mục 6). Cần backend có `?q=` ([learn-nestjs.md](./learn-nestjs.md), Phần I, bài tập 1).
 3. **Xóa thất bại:** test `deletePersonalWord` bị từ chối → dòng hiện lại. Tự kiểm: bỏ `onError` trong hook thì test đỏ.
 4. **Lưu từ giáo trình:** trên trang từ vựng (`/vocab`), thêm nút "Lưu vào sổ" gọi `createPersonalWord` với kana/nghĩa/bài của thẻ đang xem. Tự kiểm: lưu xong mở `/my-words` thấy từ đó; lưu lại lần hai thấy thông báo trùng.
 5. **Trang của bạn:** trang "Ghi chú theo bài" cho API ở bài tập 5 của bài backend. Đi đủ 8 bước ở mục 10.

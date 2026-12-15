@@ -1,14 +1,494 @@
-# Học NestJS qua chính code của project
+# Học NestJS: xây API thực tế và hiểu sâu framework
 
-Bài này đi qua NestJS bằng code đang chạy trong repo, không dùng ví dụ bịa. Chưa từng tự dựng một API? Làm [learn-nestjs-build-api.md](./learn-nestjs-build-api.md) trước: dựng API từ thư mục trống (Prisma, JWT, test, Docker), rồi quay lại đây để hiểu sâu pipeline và các mẫu nâng cao của gateway. Mỗi mục có:
+Tài liệu gồm hai phần trong một lộ trình: **Phần I** cùng làm một tính năng backend hoàn chỉnh; **Phần II** giải thích các cơ chế NestJS bằng code đang chạy trong project.
 
-- **Khái niệm**: Nest làm gì, chạy lúc nào.
-- **Code thật**: trích từ file, kèm link để mở xem đầy đủ.
-- **Bẫy**: chỗ dễ hiểu sai hoặc dễ viết sai.
+> **Mục tiêu:** Học xong bài này bạn tự làm được một tính năng backend hoàn chỉnh — cho project này hay bất kỳ project NestJS + Prisma nào:
+> - Thiết kế bảng bằng Prisma, sinh và đọc migration, áp dụng an toàn lên DB đang có dữ liệu.
+> - Viết module NestJS: DTO kiểm dữ liệu, service, controller, đăng ký vào app.
+> - Lấy người đang đăng nhập từ token; mỗi người chỉ đọc/sửa/xóa dữ liệu của mình.
+> - Trả lỗi 400/401/404/409 đúng nghĩa; phân trang có tổng số.
+> - Viết test unit (giả DB) và test trên Postgres thật, cố tình làm hỏng để thấy test bắt lỗi.
+> - Build lại container và gọi thử API qua nginx.
+>
+> **Cần biết trước:** [learn-js-ts.md](./learn-js-ts.md), [learn-web-http.md](./learn-web-http.md), [learn-sql.md](./learn-sql.md) mục đầu, [run-local.md](./run-local.md) (stack đang chạy). Phần II của tài liệu này giải thích sâu cách gateway khởi động và xử lý request.
+>
+> **Thời gian:** khoảng 10–14 giờ, chia 5 buổi.
 
-Thứ tự pipeline ở mục 4 không chép từ tài liệu. Nó được đo bằng một app Nest 11 nhỏ chạy thật, cùng phiên bản với project.
+## Phần I — Làm một tính năng backend từ đầu đến cuối
 
-Mục lục:
+Tính năng làm mẫu: **"Sổ từ của tôi"** — người học tự thêm từ vựng riêng (ngoài giáo trình), lọc theo bài, xóa, ôn tập. Code thật trong repo:
+
+| Phần | File |
+|---|---|
+| Bảng | `model PersonalWord` trong [packages/prisma-nihongo/schema.prisma](../packages/prisma-nihongo/schema.prisma) |
+| Migration | [migrations/20261113100000_personal_word](../packages/prisma-nihongo/migrations/20261113100000_personal_word/migration.sql) |
+| Module gateway | [services/api-gateway/src/personal-words](../services/api-gateway/src/personal-words) |
+| Web, app Expo, app Android dùng API này | [learn-react-build-app.md](./learn-react-build-app.md), [learn-react-native-build-app.md](./learn-react-native-build-app.md), [learn-android-build-app.md](./learn-android-build-app.md) |
+
+Đã chạy thật 13/11/2026: 6 test unit + 5 test Postgres thật qua, toàn bộ 344 test của `services` vẫn xanh, gọi API qua nginx cổng 8080 ra đúng mọi mã lỗi ở mục 8.
+
+### Từ khóa trong bài
+
+| Từ | Nghĩa ngắn gọn |
+|---|---|
+| Module | Khối của app Nest gom controller + service của một mảng (`PersonalWordsModule`). |
+| Controller | Nhận request, đọc tham số, gọi service. Không chứa logic nghiệp vụ. |
+| Service | Logic nghiệp vụ và truy vấn DB. Không biết HTTP. |
+| DTO | Lớp mô tả dữ liệu vào, kèm luật kiểm (class-validator). |
+| ORM / Prisma | Đọc/ghi DB bằng hàm TypeScript; Prisma sinh client có kiểu từ `schema.prisma`. |
+| Migration | File SQL mô tả một lần đổi cấu trúc DB, chạy theo thứ tự, commit vào git. |
+| Guard | Lớp quyết định request có được đi tiếp không (đã đăng nhập chưa). |
+| IDOR | Lỗ hổng: đổi id trên URL là đọc/sửa được dữ liệu người khác. |
+| Phong bì (envelope) | Gateway bọc mọi response: `{ success: true, data, timestamp }` hoặc `{ success: false, error: { code, message } }`. |
+| Bảng thuộc service nào | Mỗi bảng chỉ một service được ghi ([ADR-0010](./adr/0010-shared-database-ownership.md)). |
+
+### 1. Trước khi viết code: quyết định ba điều
+
+**Dữ liệu là gì, ai sở hữu?** Mỗi từ thuộc đúng một người dùng; người khác không được thấy. → bảng có `userId`, mọi truy vấn lọc theo `userId`.
+
+**Luật nghiệp vụ nào phải đúng tuyệt đối?** "Một người không có hai từ trùng cách đọc." Luật kiểu này đặt **trong DB** (ràng buộc UNIQUE), vì hai request tới cùng lúc đều kiểm "chưa có" rồi cùng ghi — code không chặn được.
+
+**Service nào được ghi bảng này?** Project dùng chung một DB cho nhiều service, nhưng mỗi bảng chỉ một service được ghi ([ADR-0010](./adr/0010-shared-database-ownership.md)). Danh sách nằm trong [table-ownership.ts](../packages/nest-prisma/src/table-ownership.ts): bảng không có trong danh sách của content-service/exam-service thì thuộc **api-gateway**. Tính năng này gắn với người dùng đăng nhập, không phải nội dung giáo trình hay bài thi → để ở gateway, không phải sửa danh sách. Test `table-ownership.spec.ts` sẽ báo đỏ nếu service khác lỡ ghi vào bảng này.
+
+### 2. Bảng: `schema.prisma`
+
+```prisma
+model User {
+  // … các trường có sẵn …
+  personalWords           PersonalWord[]
+}
+
+/// Sổ từ vựng cá nhân: từ người học tự thêm (ngoài từ vựng của giáo trình).
+model PersonalWord {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kana      String
+  meaning   String
+  lesson    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, kana])
+  @@index([userId, lesson])
+}
+```
+
+- `onDelete: Cascade`: xóa người dùng thì xóa luôn sổ của họ — không để lại dữ liệu mồ côi.
+- `@@unique([userId, kana])`: luật "không trùng" nằm trong DB. Người khác thì được trùng với bạn.
+- `@@index([userId, lesson])`: truy vấn chính là "từ của tôi, lọc theo bài" → index theo đúng thứ tự cột đó ([learn-postgres.md](./learn-postgres.md)).
+- Thêm dòng `personalWords PersonalWord[]` vào `User`: Prisma bắt khai báo cả hai đầu quan hệ.
+
+> **Bẫy gặp thật:** chạy `npx prisma format` sau khi thêm model thì Prisma căn lề lại **cả file** — diff thành 75 dòng thay vì 19, người review không thấy bạn đổi gì. Trong project có sẵn, chỉ thêm đúng phần của mình; `prisma validate` để kiểm cú pháp mà không sửa file.
+
+### 3. Migration: sinh SQL, đọc, rồi mới áp dụng
+
+**Sao lưu trước** — quy tắc của project trước mọi thay đổi DB:
+
+```bash
+npm run -s db:backup
+```
+
+```
+Dump nihongo -> infra/backups/nihongo_20261113_143408.sql
+```
+
+**Sinh SQL** bằng cách so schema cũ với schema mới (giữ một bản schema trước khi sửa):
+
+```bash
+cd packages/prisma-nihongo
+cp schema.prisma /tmp/schema.before.prisma        # làm TRƯỚC khi sửa schema
+# … sửa schema.prisma …
+npx prisma migrate diff --from-schema-datamodel /tmp/schema.before.prisma \
+  --to-schema-datamodel schema.prisma --script
+```
+
+Kết quả (đã lưu thành [migration.sql](../packages/prisma-nihongo/migrations/20261113100000_personal_word/migration.sql)):
+
+```sql
+CREATE TABLE "PersonalWord" (
+    "id" SERIAL NOT NULL,
+    "userId" INTEGER NOT NULL,
+    "kana" TEXT NOT NULL,
+    …
+    CONSTRAINT "PersonalWord_pkey" PRIMARY KEY ("id")
+);
+CREATE INDEX "PersonalWord_userId_lesson_idx" ON "PersonalWord"("userId", "lesson");
+CREATE UNIQUE INDEX "PersonalWord_userId_kana_key" ON "PersonalWord"("userId", "kana");
+ALTER TABLE "PersonalWord" ADD CONSTRAINT "PersonalWord_userId_fkey" FOREIGN KEY ("userId")
+  REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+```
+
+**Đọc SQL trước khi áp dụng.** Ở đây chỉ có `CREATE` — an toàn. Thấy `DROP COLUMN`, `DROP TABLE`, hay "đổi tên" thành xóa-rồi-thêm là phải dừng lại: đó là mất dữ liệu.
+
+Vì sao không dùng `prisma migrate dev`? Trên DB đã có dữ liệu, `migrate dev` thấy lịch sử lệch (ai đó sửa tay, migration cũ được gộp…) sẽ **đề nghị xóa sạch DB**. Lệnh đó chỉ dùng cho DB của riêng bạn, trống. Với DB chung: sinh SQL bằng `migrate diff`, đặt vào thư mục `migrations/<thời gian>_<tên>/migration.sql`, áp dụng bằng `migrate deploy` — lệnh này chỉ chạy migration chưa chạy, không bao giờ xóa dữ liệu.
+
+**Áp dụng:**
+
+```bash
+# DATABASE_URL nằm trong services/.env — nạp vào môi trường của lệnh, không in ra màn hình
+(set -a; . services/.env; set +a; npm run migrate:deploy -w @edu/prisma-nihongo)
+npm run prisma:generate
+```
+
+```
+The following migration(s) have been applied:
+  └─ 20261113100000_personal_word/
+All migrations have been successfully applied.
+✔ Generated Prisma Client (v6.19.3)
+```
+
+Kiểm bảng thật: `docker exec edu-postgres-nihongo psql -U nihongo -d nihongo -c '\d "PersonalWord"'` — thấy đủ cột, hai index và khóa ngoại.
+
+### 4. DTO: kiểm dữ liệu vào
+
+Gateway bật `ValidationPipe` toàn cục với `whitelist` + `forbidNonWhitelisted` (phần II, mục 7): trường không khai báo trong DTO bị **từ chối** (400), không lọt vào service.
+
+[dto/personal-word.dto.ts](../services/api-gateway/src/personal-words/dto/personal-word.dto.ts):
+
+```ts
+const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+
+export class CreatePersonalWordDto {
+  @ApiProperty({ example: "たべます" })
+  @Transform(trim)
+  @IsString({ message: "Nhập cách đọc" })
+  @IsNotEmpty({ message: "Nhập cách đọc" })
+  @Matches(/^[぀-ヿ]+$/, { message: "Chỉ dùng hiragana hoặc katakana" })
+  kana: string;
+
+  @ApiProperty({ example: "ăn" })
+  @Transform(trim)
+  @IsString({ message: "Nhập nghĩa" })
+  @IsNotEmpty({ message: "Nhập nghĩa" })
+  @MaxLength(100, { message: "Nghĩa tối đa 100 ký tự" })
+  meaning: string;
+
+  @ApiProperty({ example: 6, minimum: 1, maximum: 50 })
+  @Type(() => Number) // "6" từ form → 6
+  @IsInt({ message: "Bài phải là số nguyên" })
+  @Min(1, { message: "Bài từ 1 tới 50" })
+  @Max(50, { message: "Bài từ 1 tới 50" })
+  lesson: number;
+}
+
+export class UpdatePersonalWordDto extends PartialType(CreatePersonalWordDto) {}
+
+export class ListPersonalWordsDto extends PaginationDto {   // page, limit (tối đa 200) dùng chung
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50)
+  lesson?: number;
+}
+```
+
+- `@Type(() => Number)`: query string và form luôn là chuỗi; đổi sang số trước khi kiểm.
+- `@Transform(trim)`: `"  ăn "` thành `"ăn"` trước khi kiểm rỗng.
+- Mọi luật đều có `message` tiếng Việt. Thiếu `message` thì người dùng thấy `meaning must be a string` — đã gặp khi gọi thử lần đầu.
+- `PartialType` (của `@nestjs/swagger`) tạo DTO sửa: mọi trường không bắt buộc nhưng giữ nguyên luật.
+- `PaginationDto` có sẵn trong `@app/contracts` — dùng lại thay vì tự viết `page`/`limit`.
+
+### 5. Service: logic và chống đọc trộm
+
+[personal-words.service.ts](../services/api-gateway/src/personal-words/personal-words.service.ts):
+
+```ts
+const publicFields = { id: true, kana: true, meaning: true, lesson: true } as const;
+
+@Injectable()
+export class PersonalWordsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(userId: number, q: ListPersonalWordsDto) {
+    const page = q.page ?? 1;
+    const limit = q.limit ?? 50;
+    const where = { userId, ...(q.lesson ? { lesson: q.lesson } : {}) };
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.personalWord.findMany({ where, select: publicFields, orderBy: { id: "asc" },
+        skip: (page - 1) * limit, take: limit }),
+      this.prisma.personalWord.count({ where }),
+    ]);
+    return { data, total, page, limit };
+  }
+
+  async get(userId: number, id: number) {
+    const word = await this.prisma.personalWord.findFirst({ where: { id, userId }, select: publicFields });
+    if (!word) throw new NotFoundException("Không tìm thấy từ");
+    return word;
+  }
+
+  async remove(userId: number, id: number) {
+    const { count } = await this.prisma.personalWord.deleteMany({ where: { id, userId } });
+    if (count === 0) throw new NotFoundException("Không tìm thấy từ");
+    return { ok: true as const };
+  }
+
+  private mapUniqueError(e: unknown) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return new ConflictException("Từ này đã có trong sổ");
+    }
+    return e;
+  }
+}
+```
+
+Bốn quy tắc dùng cho **mọi** API có dữ liệu riêng của từng người:
+
+1. **Lọc theo chủ sở hữu ở mọi truy vấn** — `where: { id, userId }`, với `userId` lấy từ **token**. Thiếu là lỗi IDOR, lỗi API phổ biến nhất ([learn-security-backend.md](./learn-security-backend.md) mục 2).
+2. **Không phải của mình → 404**, không phải 403 (403 tiết lộ "bản ghi số 5 có tồn tại").
+3. **Chỉ trả cột cần** (`select`) — không lộ `userId`, thời gian, hay cột nhạy cảm thêm sau này.
+4. **Để DB giữ luật, dịch lỗi DB thành lỗi HTTP**: vi phạm UNIQUE là mã Prisma `P2002` → 409. Lỗi khác ném nguyên để thành 500 và vào log/Sentry — không giấu mọi lỗi thành 409.
+
+Thêm: `deleteMany({ where: { id, userId } })` là **một câu SQL** — không có khe giữa "kiểm của ai" và "xóa". `update` kiểm `Object.keys(dto).length === 0` → 400 "Cần ít nhất một trường để sửa". Danh sách trả `{ data, total, page, limit }` — đúng dạng các API danh sách khác của gateway (`/api/vocabularies`), client dùng chung cách đọc.
+
+### 6. Controller và đăng ký module
+
+[personal-words.controller.ts](../services/api-gateway/src/personal-words/personal-words.controller.ts):
+
+```ts
+@ApiTags("personal-words")
+@ApiBearerAuth()
+@Controller("api/personal-words")
+export class PersonalWordsController {
+  constructor(private readonly words: PersonalWordsService) {}
+
+  @Get()
+  list(@CurrentUser() user: AuthUserPayload, @Query() query: ListPersonalWordsDto) {
+    return this.words.list(user.id, query);
+  }
+
+  @Get(":id")
+  get(@CurrentUser() user: AuthUserPayload, @Param("id", ParseIntPipe) id: number) {
+    return this.words.get(user.id, id);
+  }
+
+  @Post()
+  create(@CurrentUser() user: AuthUserPayload, @Body() dto: CreatePersonalWordDto) {
+    return this.words.create(user.id, dto);
+  }
+  // Patch(":id"), Delete(":id") tương tự
+}
+```
+
+- **Không có `@UseGuards` nào**: gateway đăng ký `JwtAuthGuard` toàn cục, mọi route đều cần đăng nhập trừ khi ghi `@Public()`. Mặc định đóng — quên gắn guard thì route bị khóa, không bị mở.
+- `@CurrentUser()` (từ `@app/common`) lấy người đăng nhập mà guard đã gắn vào request.
+- `ParseIntPipe`: `/api/personal-words/abc` → 400 trước khi tới service.
+- Không tự bọc `{ success, data }`: `ResponseInterceptor` toàn cục làm việc đó; lỗi do `AllExceptionsFilter` định dạng.
+
+[personal-words.module.ts](../services/api-gateway/src/personal-words/personal-words.module.ts) khai báo controller + service, import `PrismaModule`. Rồi thêm `PersonalWordsModule` vào `imports` của [app.module.ts](../services/api-gateway/src/app.module.ts) — quên bước này thì mọi route của module trả 404 `Cannot GET /api/personal-words`.
+
+### 7. Test
+
+#### 7.1. Unit test: giả Prisma, kiểm logic
+
+[personal-words.service.spec.ts](../services/api-gateway/src/personal-words/personal-words.service.spec.ts):
+
+```ts
+const prisma = {
+  personalWord: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), deleteMany: jest.fn() },
+};
+
+beforeEach(async () => {
+  jest.resetAllMocks();
+  const moduleRef = await Test.createTestingModule({
+    providers: [PersonalWordsService, { provide: PrismaService, useValue: prisma }],
+  }).compile();
+  service = moduleRef.get(PersonalWordsService);
+});
+
+it("get: luôn lọc theo cả id và userId (chống đọc trộm)", async () => {
+  prisma.personalWord.findFirst.mockResolvedValue({ id: 5, kana: "わたし", meaning: "tôi", lesson: 1 });
+  await service.get(7, 5);
+  expect(prisma.personalWord.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({ where: { id: 5, userId: 7 } }),
+  );
+});
+```
+
+Sáu test: lọc theo chủ, 404, P2002 → 409, lỗi khác ném nguyên, body sửa rỗng → 400 không gọi DB, xóa không trúng → 404.
+
+```bash
+cd services && npx jest api-gateway/src/personal-words
+```
+
+```
+Tests:       6 passed, 6 total
+```
+
+#### 7.2. Test trên Postgres thật
+
+Có những điều chỉ DB thật kiểm được: ràng buộc UNIQUE, cascade, hai request đồng thời. Project có sẵn bộ test DB (`*.db-spec.ts`, cấu hình [test/jest-db.json](../services/test/jest-db.json)) chạy trên một **DB riêng** (`nihongo_fix_test`) để `TRUNCATE` không chạm dữ liệu thật.
+
+[personal-words.db-spec.ts](../services/api-gateway/src/personal-words/personal-words.db-spec.ts):
+
+```ts
+it("hai request thêm CÙNG LÚC cùng một từ → đúng một cái thành công (DB chặn, không phải code)", async () => {
+  const an = await createUser(prisma);
+  const results = await Promise.allSettled(
+    Array.from({ length: 5 }, () => service.create(an.id, { kana: "ねこ", meaning: "mèo", lesson: 2 })),
+  );
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  expect(await prisma.personalWord.count({ where: { userId: an.id } })).toBe(1);
+});
+```
+
+Các test khác: lọc + phân trang + không lộ `userId`; trùng trong sổ mình → 409 nhưng người khác được; IDOR (B không đọc/sửa/xóa được từ của A, từ của A còn nguyên); xóa người dùng → sổ bị xóa theo.
+
+```bash
+docker exec edu-postgres-nihongo psql -U nihongo -d postgres -c "CREATE DATABASE nihongo_fix_test"   # lần đầu
+# TEST_DATABASE_URL = DATABASE_URL của bạn, đổi tên DB thành nihongo_fix_test
+DATABASE_URL="$TEST_DATABASE_URL" npm run migrate:deploy -w @edu/prisma-nihongo
+cd services && TEST_DATABASE_URL="…/nihongo_fix_test" npm run test:db -- api-gateway/src/personal-words
+```
+
+```
+Tests:       5 passed, 5 total
+```
+
+#### 7.3. Làm hỏng có chủ đích
+
+Trong `get()`, đổi `where: { id, userId }` thành `where: { id }`. Chạy lại cả hai bộ:
+
+```
+● PersonalWordsService › get: luôn lọc theo cả id và userId (chống đọc trộm)
+    Expected: ObjectContaining {"where": {"id": 5, "userId": 7}}
+    Received: {"select": {…}, "where": {"id": 5}}
+Tests:       1 failed, 5 passed, 6 total
+
+● Sổ từ vựng cá nhân (Postgres thật) › người khác không đọc, không sửa, không xóa được (IDOR)
+    Received promise resolved instead of rejected
+Tests:       1 failed, 4 passed, 5 total
+```
+
+Test DB nói đúng hậu quả: lời gọi của người B **thành công** thay vì bị từ chối — B đọc được từ của A. Sửa lại như cũ (file đã commit thì `git checkout -- services/api-gateway/src/personal-words/personal-words.service.ts`; chưa commit thì `git checkout` không cứu được — sao chép file ra chỗ khác trước khi thử làm hỏng).
+
+#### 7.4. Không làm hỏng chỗ khác
+
+```bash
+cd services && npx jest
+```
+
+```
+Test Suites: 58 passed, 58 total
+Tests:       344 passed, 344 total
+```
+
+Bộ này gồm cả `table-ownership.spec.ts` (ADR-0010) — xác nhận không service nào ghi trái phép vào bảng mới.
+
+### 8. Chạy thật và gọi qua nginx
+
+```bash
+docker compose build api-gateway && docker compose up -d api-gateway
+curl -s localhost:8080/health      # gateway: /health, KHÔNG phải /api/health
+```
+
+Lấy token để gọi thử: `POST /api/auth/login` trả `{ success, data: { access_token, user } }` — trường là `access_token` (gạch dưới). Kết quả thật:
+
+| Gọi | Kết quả |
+|---|---|
+| `GET /api/personal-words` không token | `401 {"success":false,"error":{"code":"UNAUTHORIZED",…}}` |
+| `POST` `{"kana":"たべます","meaning":"ăn","lesson":"6"}` | `{"success":true,"data":{"id":1,"kana":"たべます","meaning":"ăn","lesson":6}}` |
+| `POST` cùng `kana` lần 2 | `409 CONFLICT "Từ này đã có trong sổ"` |
+| `POST` `{"kana":"abc","lesson":99}` | `400 BAD_REQUEST "Chỉ dùng hiragana hoặc katakana, …, Nhập nghĩa, …, Bài từ 1 tới 50"` |
+| `POST` có thêm `"userId":5` | `400 "property userId should not exist"` (whitelist chặn mass assignment) |
+| `GET ?lesson=6` | `{"data":{"data":[…],"total":1,"page":1,"limit":50}}` |
+| `GET ?limit=500` | `400 "limit must not be greater than 200"` |
+| `PATCH /1` body `{}` | `400 "Cần ít nhất một trường để sửa"` |
+| `GET /abc` | `400 "Validation failed (numeric string is expected)"` |
+| Người B `GET /1` hoặc `DELETE /1` | `404 NOT_FOUND "Không tìm thấy từ"` |
+
+> **Ba bẫy gặp thật khi gọi thử:**
+> - `POST /api/auth/register` kèm trường `name` → `400 "property name should not exist"`: whitelist áp dụng cho mọi route, kể cả đăng ký.
+> - Đăng ký vài lần liền → `"Too many requests"`, đợi một phút **vẫn** bị chặn: route đăng ký có `@RateLimit(3, 3600)` — **3 lần mỗi giờ** mỗi IP (lưu trong Redis), ngoài giới hạn 5 lần/phút. Muốn có tài khoản thử, tạo thẳng trong DB với mật khẩu băm bcrypt rồi đăng nhập (route đăng nhập cho 10 lần/phút). Xóa tài khoản thử khi xong — sổ từ của nó tự xóa theo nhờ cascade.
+> - Script dùng `sed` lấy token: khi đăng ký lỗi, `sed` không khớp và "token" thành nguyên câu báo lỗi — mọi lệnh sau đều 401. Đọc JSON bằng `python3 -c 'import json…'` hoặc `jq` và kiểm `success`.
+
+Trang Swagger `http://localhost:3000/api/docs` có nhóm `personal-words` để bấm thử.
+
+### 9. Danh sách kiểm cho tính năng backend tiếp theo
+
+1. Trả lời ba câu ở mục 1: dữ liệu của ai, luật nào để DB giữ, bảng thuộc service nào.
+2. Thêm model + quan hệ hai đầu; **không** `prisma format` cả file của project có sẵn.
+3. `db:backup` → `migrate diff` → đọc SQL → `migrate deploy` → `prisma:generate`.
+4. DTO: mọi luật có `message`; `@Type` cho số từ query/form; dùng lại `PaginationDto`.
+5. Service: `where` có `userId` ở **mọi** câu; `select` cột công khai; `P2002` → 409; không phải của mình → 404.
+6. Controller mỏng, lấy người dùng bằng `@CurrentUser()`; thêm module vào `app.module.ts`.
+7. Test unit cho từng nhánh lỗi; `db-spec` cho UNIQUE, cascade, IDOR, đồng thời; làm hỏng thử.
+8. `npx jest` toàn bộ `services` (gồm test ADR-0010).
+9. Build container, gọi thử qua nginx từng dòng bảng ở mục 8.
+10. Client (web, mobile) đọc đúng phong bì `{ success, data }` và `error.message`.
+
+### 10. Khi bạn tự tạo project NestJS mới
+
+Bài này làm trong project có sẵn (NestJS 11, Prisma 6). Khi bắt đầu project của riêng bạn bằng phiên bản mới nhất, mình đã thử dựng một project trống ngày 13/11/2026 và gặp những khác biệt sau — biết trước đỡ mất buổi:
+
+| Bạn sẽ gặp | Vì sao / làm gì |
+|---|---|
+| `npm error Cannot read properties of null (reading 'edgesOut')` khi cài | Lỗi của npm 10 (đi kèm Node 22) khi dò peer dependency quanh Vitest. Dùng `npx npm@11 install` hoặc nâng npm. |
+| NestJS 12: `Cannot find module './app.module'` | Nest 12 chỉ còn ESM: import tương đối phải có đuôi `.js`. |
+| NestJS 12: `jest is not defined` | Template mới dùng Vitest (`vi.fn()`). |
+| NestJS 12 kiểm dữ liệu bằng zod có sẵn | `app.useGlobalPipes(new StandardSchemaValidationPipe())` + `@Body({ schema })`. class-validator vẫn dùng được. |
+| `npx prisma` chạy bản `8.0.0-rc` | Tag `latest` trên npm đang trỏ bản thử nghiệm; cài `prisma@7` vào project rồi mới gọi. |
+| Prisma 7 không tự `generate` sau `migrate dev` | Chạy `npx prisma generate` sau mỗi lần đổi schema. |
+| Prisma 7 cần driver adapter | `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })`; URL DB đặt trong `prisma.config.ts`. |
+| `prisma init` / template Nest tạo `AGENTS.md`, `.claude/`, `.agents/`… | Gợi ý cho trợ lý AI và quảng cáo dịch vụ đo đạc; xóa nếu không dùng. |
+| Image Docker production vẫn chứa Prisma CLI + TypeScript (hơn 700 MB) | `@prisma/client` khai báo chúng là peer **tùy chọn** (lockfile ghi `devOptional`); `npm prune --omit=dev` không gỡ. Cài riêng cho runtime bằng `npm ci --omit=dev --omit=optional` → image còn khoảng 420 MB. |
+| Semgrep CI: `dockerfile.security.missing-user` | Stage nào có `CMD` cũng cần `USER node`, kể cả stage chạy migration. |
+| `docker compose logs` báo thiếu biến | `${VAR:?}` được kiểm ở **mọi** lệnh compose; đặt biến trong `.env` cạnh `compose.yaml`. |
+
+Dockerfile nhiều stage và compose có service migrate: [learn-docker.md](./learn-docker.md) mục 4–7 (Dockerfile thật của gateway).
+
+### Lỗi hay gặp
+
+| Triệu chứng | Nguyên nhân | Cách sửa |
+|---|---|---|
+| `migrate deploy`: `Environment variable not found: DATABASE_URL` | Chạy ở workspace không có `.env` | `(set -a; . services/.env; set +a; npm run migrate:deploy -w @edu/prisma-nihongo)` |
+| `services/.env: command not found: …` khi nạp `.env` | Có giá trị chứa khoảng trắng không bọc ngoặc kép | Vô hại cho `DATABASE_URL`; bọc ngoặc kép giá trị đó nếu muốn hết cảnh báo |
+| `migrate dev` đề nghị reset DB | Lịch sử migration lệch với DB | Không đồng ý. Dùng `migrate diff` + `migrate deploy` |
+| `Cannot GET /api/personal-words` (404) | Quên thêm module vào `app.module.ts`, hoặc container chưa build lại | Thêm vào `imports`; `docker compose build api-gateway` |
+| `property X should not exist` | Gửi trường không có trong DTO | Bỏ trường đó (đúng như thiết kế) |
+| Thông báo lỗi tiếng Anh `meaning must be a string` | Decorator thiếu `message` | Thêm `{ message: "…" }` cho mọi decorator |
+| Trùng trả 500 thay vì 409 | Không bắt `P2002` | `mapUniqueError` |
+| `Too many requests` khi đăng ký tài khoản thử | `@RateLimit(3, 3600)` | Tạo user trong DB, dùng `login` |
+| Test DB: `Đặt TEST_DATABASE_URL…` | Chưa có DB test | Tạo `nihongo_fix_test`, `migrate deploy` vào đó |
+| CI đỏ ở `table-ownership.spec.ts` | Service khác ghi vào bảng không thuộc mình | Gọi service chủ qua gRPC, hoặc chuyển chủ bảng (sửa ADR) |
+
+### Tự kiểm tra
+
+1. Vì sao `userId` phải lấy từ token chứ không từ body?
+<details><summary>Đáp án</summary>Body do client gửi, ai cũng sửa được. Token do server ký. Lấy từ body là ai cũng ghi dữ liệu dưới tên người khác — và whitelist cũng chặn luôn trường `userId` lạ.</details>
+
+2. Đã có `findFirst` kiểm "đã có chưa" trong code, sao vẫn cần `@@unique`?
+<details><summary>Đáp án</summary>Hai request đồng thời đều kiểm thấy "chưa có" rồi cùng ghi. Test db-spec chứng minh: 5 request cùng lúc chỉ 1 thành công nhờ UNIQUE.</details>
+
+3. `migrate dev` và `migrate deploy` khác nhau thế nào?
+<details><summary>Đáp án</summary>`migrate dev` sinh migration và có thể đề nghị xóa DB khi lịch sử lệch — chỉ cho DB riêng, trống. `migrate deploy` chỉ chạy migration chưa chạy, không xóa dữ liệu — cho DB chung, CI, production.</details>
+
+4. Người B gọi `GET /api/personal-words/1` của A. 403 hay 404?
+<details><summary>Đáp án</summary>404 — không tiết lộ bản ghi tồn tại.</details>
+
+5. Vì sao controller không có `@UseGuards(JwtAuthGuard)` mà vẫn cần đăng nhập?
+<details><summary>Đáp án</summary>Guard được đăng ký toàn cục (`APP_GUARD`); route công khai phải ghi `@Public()`. Mặc định đóng.</details>
+
+6. Vì sao test DB chạy trên `nihongo_fix_test` chứ không phải `nihongo`?
+<details><summary>Đáp án</summary>Test xóa sạch bảng trước mỗi test. Chạy trên DB thật là mất dữ liệu. Project từng có sự cố script ghi nhầm DB chính ([learn-incident-postmortem.md](./learn-incident-postmortem.md) mục 5).</details>
+
+### Bài tập
+
+1. **Tìm kiếm:** thêm `?q=` lọc theo `kana` hoặc `meaning` chứa chuỗi (`contains`, `mode: "insensitive"`). Tự kiểm: db-spec tìm `ăn` ra `たべます`.
+2. **Gắn với từ giáo trình:** thêm cột tùy chọn `vocabularyId` (khóa ngoại tới `Vocabulary`, `onDelete: SetNull`) để lưu một từ có sẵn vào sổ. Đọc SQL migration sinh ra, giải thích vì sao an toàn với dữ liệu cũ.
+3. **Nhập hàng loạt:** `POST /api/personal-words/import` nhận 1–100 từ, ghi bằng `prisma.$transaction` — một từ trùng thì không ghi từ nào. Tự kiểm: db-spec gửi 3 từ có 1 trùng → 409, `count()` không đổi.
+4. **Giới hạn số từ:** mỗi người tối đa 2.000 từ; vượt → 403 với thông báo rõ. Viết test cho biên 1.999/2.000/2.001.
+5. **Tính năng của bạn:** "Ghi chú cho mỗi bài học" (một ghi chú/người/bài). Đi đủ 10 bước ở mục 9.
+
+### Luyện phỏng vấn
+
+Câu hỏi NestJS, Postgres, Prisma: [interview-nestjs-mqtt-db.md](./interview-nestjs-mqtt-db.md). Bảo mật API (IDOR, mass assignment, rate limit): [interview-backend-security.md](./interview-backend-security.md).
+
+## Phần II — NestJS qua code của project
+
+Phần này đi sâu vào lifecycle, DI, pipeline và các mẫu nâng cao của gateway. Nên đọc sau Phần I; nếu cần tra cứu một khái niệm cụ thể, có thể nhảy thẳng tới mục tương ứng.
+
+Mỗi mục giải thích Nest làm gì, trích code thật trong repo và nêu các bẫy thường gặp. Thứ tự pipeline ở mục 4 được đo bằng một app Nest 11 nhỏ chạy thật, cùng phiên bản với project.
+
+Mục lục phần II:
 
 1. [Bản đồ: NestJS nằm ở đâu trong repo](#1-bản-đồ-nestjs-nằm-ở-đâu-trong-repo)
 2. [Khởi động app: `main.ts` từng dòng](#2-khởi-động-app-maints-từng-dòng)
@@ -31,9 +511,10 @@ Mục lục:
 19. [Bài tập](#19-bài-tập)
 20. [Tự kiểm tra](#20-tự-kiểm-tra)
 
+
 ---
 
-## 1. Bản đồ: NestJS nằm ở đâu trong repo
+### 1. Bản đồ: NestJS nằm ở đâu trong repo
 
 ```
 services/                     ← một Nest monorepo (nest-cli.json "monorepo": true)
@@ -60,7 +541,7 @@ Alias `@app/common`, `@app/prisma`, `@app/contracts` khai báo trong `paths` c�
 
 ---
 
-## 2. Khởi động app: `main.ts` từng dòng
+### 2. Khởi động app: `main.ts` từng dòng
 
 File: [services/api-gateway/src/main.ts](../services/api-gateway/src/main.ts)
 
@@ -128,9 +609,9 @@ Microservice không có HTTP. Nó không có Express middleware, CORS hay helmet
 
 ---
 
-## 3. Module và Dependency Injection
+### 3. Module và Dependency Injection
 
-### 3.1 DI hoạt động thế nào
+#### 3.1 DI hoạt động thế nào
 
 ```ts
 @Injectable()
@@ -152,7 +633,7 @@ Ngược lại, [sliding-window.guard.ts](../packages/nest-common/src/rate-limit
 @Inject(REDIS_CLIENT) private readonly redis: Redis,
 ```
 
-### 3.2 Bốn cách khai báo provider (đều có trong repo)
+#### 3.2 Bốn cách khai báo provider (đều có trong repo)
 
 | Cách | Ví dụ thật | Dùng khi |
 |---|---|---|
@@ -178,13 +659,13 @@ export class RedisModule {}
 
 `useExisting` khác `useClass`. `useExisting` trỏ về **cùng instance**, còn `useClass` tạo instance mới. Controller inject `"CONTENT_SERVICE"` và nhận đúng `ContentGrpcClient` singleton, không phát sinh client thứ hai.
 
-### 3.3 `exports`, `imports` và `@Global`
+#### 3.3 `exports`, `imports` và `@Global`
 
 Provider chỉ thấy được trong module của nó. Module khác muốn dùng thì cần đủ hai điều: module chủ **export** provider, và module dùng **import** module chủ (import module, không import service).
 
 `@Global()` bỏ bước import: export của module global dùng được ở mọi nơi. Repo dùng cho những thứ hạ tầng ai cũng cần: `PrismaModule`, `RedisModule`, `MicroservicesModule`. Đừng lạm dụng, vì global khiến khó nhìn ra module nào phụ thuộc vào cái gì.
 
-### 3.4 Dynamic module: `forRoot`, `forRootAsync`, `registerAsync`
+#### 3.4 Dynamic module: `forRoot`, `forRootAsync`, `registerAsync`
 
 Module cần cấu hình thì có hàm static trả về module đã cấu hình:
 
@@ -199,7 +680,7 @@ BullModule.forRootAsync({                                           // cấu hì
 
 Quy ước đặt tên: `forRoot` cấu hình một lần ở root module, `forFeature` đăng ký thêm ở module con (`MongooseModule.forFeature` trong [audit.module.ts](../packages/nest-common/src/audit/audit.module.ts)), `register` dùng cho mỗi lần import có thể khác nhau. Bản `…Async` dùng khi giá trị cấu hình phải lấy từ một provider (thường là `ConfigService`).
 
-### 3.5 Module theo điều kiện: bật/tắt MongoDB
+#### 3.5 Module theo điều kiện: bật/tắt MongoDB
 
 [app.module.ts](../services/api-gateway/src/app.module.ts) bật audit log khi có MongoDB và tắt êm khi không có:
 
@@ -224,7 +705,7 @@ Có hai cách đăng ký global, và chúng khác nhau quan trọng:
 | Inject dependency | Không, phải tự truyền | Có (`AuditInterceptor` nhận `AuditService`) |
 | Có trong `Test.createTestingModule({ imports: [AppModule] })` | **Không**, test phải tự gọi lại | Có, tự theo AppModule |
 
-### 3.6 Phụ thuộc vòng: `forwardRef`
+#### 3.6 Phụ thuộc vòng: `forwardRef`
 
 Ví dụ thật: [email-broadcast.processor.ts](../services/api-gateway/src/email-template/email-broadcast.processor.ts) inject `EmailTemplateService`, còn `EmailTemplateService` đẩy job vào queue mà processor xử lý. Hai bên cần nhau nên phải dùng:
 
@@ -235,7 +716,7 @@ private readonly emailTemplateService: EmailTemplateService,
 
 `forwardRef` hoãn việc đọc class đến khi cả hai đã được định nghĩa. Nó là thuốc giảm đau, không chữa bệnh. Vòng phụ thuộc thường là dấu hiệu nên tách phần dùng chung ra service thứ ba.
 
-### 3.7 Scope
+#### 3.7 Scope
 
 | Scope | Số instance | Chi phí |
 |---|---|---|
@@ -247,7 +728,7 @@ Repo không dùng `Scope.REQUEST`, và đó là có chủ ý. Cần thông tin c
 
 ---
 
-## 4. Pipeline của một request (đã đo)
+### 4. Pipeline của một request (đã đo)
 
 Để có thứ tự này, mình dựng app Nest 11 có đúng cấu trúc của gateway: hai `APP_GUARD`, một guard ở controller, hai `APP_INTERCEPTOR`, một `useGlobalInterceptors`, một interceptor ở route, một pipe và một filter. Sau đó gọi thật 3 lần.
 
@@ -298,11 +779,11 @@ Thứ tự interceptor global là: các `APP_INTERCEPTOR` theo thứ tự trong 
 
 ---
 
-## 5. Guard: xác thực, phân quyền, chặn spam
+### 5. Guard: xác thực, phân quyền, chặn spam
 
 Guard trả lời đúng một câu: *request này có được vào handler không?* Nó trả `true`/`false` (`false` thành 403) hoặc ném exception.
 
-### 5.1 `JwtAuthGuard`: Passport cộng `@Public()`
+#### 5.1 `JwtAuthGuard`: Passport cộng `@Public()`
 
 [jwt-auth.guard.ts](../packages/nest-common/src/auth/jwt-auth.guard.ts):
 
@@ -369,7 +850,7 @@ JwtAuthGuard.canActivate
 
 Mặc định là **đóng**: mọi route cần đăng nhập, trừ route được đánh dấu `@Public()`. Quên đánh dấu thì route bị khóa, chứ không bị mở toang. Đây là hướng an toàn.
 
-### 5.2 Lỗi đã gặp: JwtAuthGuard chạy hai lần (đã sửa)
+#### 5.2 Lỗi đã gặp: JwtAuthGuard chạy hai lần (đã sửa)
 
 Vì `JwtAuthGuard` đã global, code cũ trong [lessons.controller.ts](../services/api-gateway/src/http/lessons.controller.ts) làm nó chạy **lần thứ hai**:
 
@@ -386,7 +867,7 @@ Phép đo ở mục 4 cho thấy `guard:Auth#1` (global) rồi `guard:Auth#2` (c
 
 Bài học: guard đăng ký global thì **đừng** gắn lại ở controller. Muốn biết một guard có phải global không, tìm `APP_GUARD` trong [app.module.ts](../services/api-gateway/src/app.module.ts).
 
-### 5.3 `OptionalJwtAuthGuard`: khách cũng được, có token thì nhận diện
+#### 5.3 `OptionalJwtAuthGuard`: khách cũng được, có token thì nhận diện
 
 [optional-jwt-auth.guard.ts](../packages/nest-common/src/auth/optional-jwt-auth.guard.ts) dùng cho route mà khách vào được, nhưng nếu đã đăng nhập thì lưu kết quả theo user (nộp đề thi thử, feature flag):
 
@@ -414,7 +895,7 @@ Cách dùng đúng phải có **cả hai** decorator ([mock-exams.controller.ts]
 
 Thiếu `@Public()` thì guard global chặn khách trước khi `OptionalJwtAuthGuard` kịp chạy.
 
-### 5.4 `RolesGuard`
+#### 5.4 `RolesGuard`
 
 [roles.guard.ts](../packages/nest-common/src/auth/roles.guard.ts):
 
@@ -431,7 +912,7 @@ canActivate(context) {
 
 `RolesGuard` **phải chạy sau** guard gán `req.user`. Global guard luôn chạy trước guard của controller nên điều kiện này được bảo đảm.
 
-### 5.5 Hai lớp chặn spam
+#### 5.5 Hai lớp chặn spam
 
 | | `ThrottlerGuard` (`@nestjs/throttler`) | `SlidingWindowRateLimitGuard` (tự viết) |
 |---|---|---|
@@ -470,7 +951,7 @@ Ba chi tiết đáng để ý:
 
 So với `INCR` + `EXPIRE` (cửa sổ cố định): gửi 3 lần lúc 00:59 và 3 lần lúc 01:00 thì 6 request lọt trong 2 giây. Cửa sổ trượt luôn đếm đúng N giây gần nhất.
 
-### 5.6 Guard cho service gọi nội bộ
+#### 5.6 Guard cho service gọi nội bộ
 
 [internal-token.guard.ts](../services/api-gateway/src/insights/internal-token.guard.ts) cho Airflow gọi gateway bằng token dùng chung:
 
@@ -487,11 +968,11 @@ Hai nguyên tắc:
 
 ---
 
-## 6. Custom decorator và metadata
+### 6. Custom decorator và metadata
 
 Có hai loại decorator tự viết trong repo.
 
-### 6.1 Decorator gắn metadata (`SetMetadata`)
+#### 6.1 Decorator gắn metadata (`SetMetadata`)
 
 ```ts
 // public.decorator.ts
@@ -518,7 +999,7 @@ Decorator chỉ **dán nhãn** lên method hoặc class. Nó không tự làm g�
 
 Bẫy: `SlidingWindowRateLimitGuard` dùng `reflector.get(…, ctx.getHandler())`. Đặt `@RateLimit` ở **class** thì guard không thấy và không giới hạn gì cả.
 
-### 6.2 Decorator lấy tham số (`createParamDecorator`)
+#### 6.2 Decorator lấy tham số (`createParamDecorator`)
 
 [current-user.decorator.ts](../packages/nest-common/src/auth/current-user.decorator.ts):
 
@@ -544,7 +1025,7 @@ Lợi ích so với `@Req() req` rồi `req.user`:
 
 `_data` là đối số truyền vào decorator, ví dụ `@CurrentUser('id')`. Bản của repo bỏ qua nó: luôn trả cả object user.
 
-### 6.3 Gộp decorator: `applyDecorators`
+#### 6.3 Gộp decorator: `applyDecorators`
 
 Route admin lặp lại 3 dòng ở nhiều chỗ:
 
@@ -564,9 +1045,9 @@ Bài tập 2 làm việc này.
 
 ---
 
-## 7. Pipe và DTO: kiểm dữ liệu vào
+### 7. Pipe và DTO: kiểm dữ liệu vào
 
-### 7.1 `ValidationPipe` global
+#### 7.1 `ValidationPipe` global
 
 ```ts
 new ValidationPipe({
@@ -583,7 +1064,7 @@ Với `{ "email": "a@b.c", "password": "12345678", "role": "ADMIN" }` gửi tớ
 
 Đây là lớp chặn **mass assignment**: client tự thêm `role`, `isVerified`, `credits`… vào body.
 
-### 7.2 DTO
+#### 7.2 DTO
 
 [register.dto.ts](../services/api-gateway/src/auth/dto/register.dto.ts):
 
@@ -603,7 +1084,7 @@ DTO **phải là class**, không được là `interface` hay `type`. Interface 
 
 DTO dùng chung giữa gateway và service nằm ở [packages/nest-contracts/src/dto](../packages/nest-contracts/src/dto/).
 
-### 7.3 Lỗi đã gặp: kiểu inline không được kiểm (đã sửa)
+#### 7.3 Lỗi đã gặp: kiểu inline không được kiểm (đã sửa)
 
 Code cũ của [mock-exams.controller.ts](../services/api-gateway/src/http/mock-exams.controller.ts):
 
@@ -615,13 +1096,13 @@ Kiểu `{ answers: … }` viết inline nên metadata chỉ là `Object`. Valida
 
 Đã sửa bằng class [SubmitMockExamDto](../services/api-gateway/src/http/dto/mock-exam.dto.ts). `class-validator` không có sẵn kiểu "object có giá trị là chuỗi", nên DTO tự viết validator `IsAnswerMap` bằng `registerDecorator`: tối đa 300 câu, mỗi đáp án là chuỗi ≤ 200 ký tự. Trước khi siết, phải kiểm **mọi client** đang gửi gì (web, Android, iOS đều gửi `{ answers: { [mãCâu]: đápÁn } }`); nếu không, `forbidNonWhitelisted` sẽ làm app cũ nhận 400.
 
-### 7.4 Microservice không có ValidationPipe
+#### 7.4 Microservice không có ValidationPipe
 
 Gateway kiểm DTO xong mới gửi sang content-service qua gRPC dưới dạng JSON. Ở đầu kia, `handleGrpcDispatch` chỉ `JSON.parse` rồi gọi handler, không kiểm lại. Như vậy service con tin hoàn toàn vào gateway.
 
 Cổng gRPC chỉ mở trong mạng nội bộ: mạng Docker Compose, hoặc Service `ClusterIP` trên K8s. Trên K8s, [grpc-services-networkpolicy.yaml](../infra/k8s/grpc-services-networkpolicy.yaml) chỉ cho pod `api-gateway` vào cổng gRPC. Không có policy này (như trước đây), bất kỳ pod nào trong cluster cũng gọi thẳng được content-service và bỏ qua mọi kiểm tra của gateway. Lưu ý: NetworkPolicy chỉ có tác dụng khi CNI của cluster hỗ trợ (Calico, Cilium…); Docker Compose trên máy dev không có lớp bảo vệ này.
 
-### 7.5 Pipe có sẵn cho tham số
+#### 7.5 Pipe có sẵn cho tham số
 
 ```ts
 @Get(":id")
@@ -632,7 +1113,7 @@ Có `transform: true` thì `@Param('id') id: number` cũng được ép kiểu. 
 
 ---
 
-## 8. Interceptor: bọc response, đo, ghi audit
+### 8. Interceptor: bọc response, đo, ghi audit
 
 Interceptor bao quanh handler như một lớp vỏ:
 
@@ -654,7 +1135,7 @@ intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
 | `catchError` | Bắt lỗi; phải ném lại hoặc trả giá trị khác | `AuditInterceptor` |
 | `timeout` | Giới hạn thời gian | `GrpcDispatchClient` |
 
-### 8.1 `ResponseInterceptor`: bọc mọi response
+#### 8.1 `ResponseInterceptor`: bọc mọi response
 
 [response.interceptor.ts](../packages/nest-common/src/interceptors/response.interceptor.ts):
 
@@ -672,7 +1153,7 @@ Mọi API trả `{ success: true, data: …, timestamp }`. Riêng `/metrics` đ�
 
 Bẫy: route dùng `@Res()` (không có `passthrough: true`) thì tự ghi response, và interceptor không bọc được. Route auth dùng `@Res({ passthrough: true })` để vừa set cookie vừa giữ interceptor.
 
-### 8.2 Đo cho Prometheus: vì sao là middleware, không phải interceptor
+#### 8.2 Đo cho Prometheus: vì sao là middleware, không phải interceptor
 
 Bản đầu đo bằng interceptor: `tap({ next, error })` quanh `next.handle()`. Cách đó **bỏ sót** mọi request bị chặn trước khi tới interceptor: 401/403 từ guard, 429 từ throttler, 413 từ body limit (mục 4). Dashboard vì vậy không bao giờ thấy một đợt tấn công dò token.
 
@@ -707,7 +1188,7 @@ export class AppModule implements NestModule {
 
 Quy tắc chọn: việc cần **giá trị trả về** của handler (bọc response, cache) → interceptor. Việc cần **mọi** request kể cả bị chặn (đo, log truy cập) → middleware nghe `finish`.
 
-### 8.3 `AuditInterceptor`: ghi lại ai làm gì
+#### 8.3 `AuditInterceptor`: ghi lại ai làm gì
 
 [audit.interceptor.ts](../packages/nest-common/src/audit/audit.interceptor.ts):
 
@@ -734,9 +1215,9 @@ return next.handle().pipe(
 
 ---
 
-## 9. Exception filter: một định dạng lỗi cho cả API
+### 9. Exception filter: một định dạng lỗi cho cả API
 
-### 9.1 `AllExceptionsFilter`
+#### 9.1 `AllExceptionsFilter`
 
 [all-exceptions.filter.ts](../packages/nest-common/src/filters/all-exceptions.filter.ts) có `@Catch()` để trống, tức bắt **mọi thứ**:
 
@@ -759,7 +1240,7 @@ Mọi lỗi ra client đều cùng một dạng:
 
 Client (web, Android, iOS, Flutter) chỉ cần một hàm đọc lỗi.
 
-### 9.2 Đổi lỗi microservice ra HTTP
+#### 9.2 Đổi lỗi microservice ra HTTP
 
 [rpc-error.ts](../packages/nest-common/src/utils/rpc-error.ts) có một quyết định đáng học:
 
@@ -773,7 +1254,7 @@ if (err.statusCode === 401 || err.statusCode === 403) {
 
 Nếu gateway trả nguyên 401 khi Stripe từ chối API key, app mobile sẽ hiểu là token người dùng hết hạn và **đăng xuất người dùng**. Lỗi phía server phải trả mã 5xx.
 
-### 9.3 Filter phía microservice
+#### 9.3 Filter phía microservice
 
 [rpc-http-exception.filter.ts](../services/exam-service/src/filters/rpc-http-exception.filter.ts) đổi `HttpException` thành object `{ statusCode, message }` để gửi qua gRPC:
 
@@ -790,7 +1271,7 @@ Filter của microservice trả về **Observable**, không ghi vào `response` 
 
 ---
 
-## 10. Middleware
+### 10. Middleware
 
 Repo dùng middleware dạng **hàm Express** đăng ký bằng `app.use`. Ví dụ [body-limit.middleware.ts](../services/api-gateway/src/body-limit.middleware.ts):
 
@@ -827,7 +1308,7 @@ Middleware **không biết handler nào sẽ chạy**: không có `ExecutionCont
 
 ---
 
-## 11. Vòng đời: init và tắt gọn
+### 11. Vòng đời: init và tắt gọn
 
 ```
 Khởi động                            Tắt (SIGTERM, cần enableShutdownHooks)
@@ -853,9 +1334,9 @@ Ví dụ trong repo:
 
 ---
 
-## 12. Microservice gRPC: gateway gọi content/exam
+### 12. Microservice gRPC: gateway gọi content/exam
 
-### 12.1 Một RPC duy nhất: `Dispatch`
+#### 12.1 Một RPC duy nhất: `Dispatch`
 
 [content.proto](../packages/nest-contracts/proto/content.proto):
 
@@ -872,7 +1353,7 @@ Repo không khai báo mỗi chức năng một RPC có kiểu riêng. Nó dùng 
 - ✅ Thêm chức năng không phải sửa `.proto` và sinh lại code. Code cũ dùng `ClientProxy.send(pattern, data)` (kiểu TCP của Nest) chuyển sang gRPC gần như không phải sửa.
 - ❌ Mất cái hay nhất của gRPC: kiểu dữ liệu chặt chẽ và tương thích ngược do protobuf kiểm. Payload sai chỉ lộ ra lúc chạy.
 
-### 12.2 Phía server
+#### 12.2 Phía server
 
 [content.ms.controller.ts](../services/content-service/src/content.ms.controller.ts):
 
@@ -895,7 +1376,7 @@ dispatch(data: GrpcDispatchRequest) {
 - `HttpException` thành `{"statusCode":404,"message":"…"}`.
 - `Error` thường chỉ còn `message`.
 
-### 12.3 Phía client: hạn chót và circuit breaker
+#### 12.3 Phía client: hạn chót và circuit breaker
 
 [microservices.module.ts](../services/api-gateway/src/microservices/microservices.module.ts) đăng ký client gRPC bằng `ClientsModule.registerAsync` và đặt tên `"CONTENT_SERVICE"`. Controller dùng như sau:
 
@@ -941,7 +1422,7 @@ content-service: throw new NotFoundException("Bài học không tồn tại")
 
 ---
 
-## 13. CQRS trong exam-service
+### 13. CQRS trong exam-service
 
 `@nestjs/cqrs` tách luồng **ghi** (Command) và luồng **đọc** (Query) thành các class riêng, đi qua bus thay vì gọi service trực tiếp.
 
@@ -982,9 +1463,9 @@ Khi nào **không** nên dùng CQRS: CRUD đơn giản như content-service. Th�
 
 ---
 
-## 14. Việc chạy nền: `@Cron` nhiều pod và BullMQ
+### 14. Việc chạy nền: `@Cron` nhiều pod và BullMQ
 
-### 14.1 `@Cron` chạy ở **mọi** pod
+#### 14.1 `@Cron` chạy ở **mọi** pod
 
 [push.scheduler.ts](../services/api-gateway/src/push/push.scheduler.ts):
 
@@ -1002,7 +1483,7 @@ async sendDailyReminders() {
 
 Advisory lock **không đủ**. Pod A chạy xong trong 2 giây rồi nhả khóa, pod B nổ trễ 300 ms vẫn lấy được khóa và chạy lại. Cần ghi nhớ "lượt này **đã** chạy", không chỉ "đang chạy".
 
-### 14.2 BullMQ: hàng đợi job bền
+#### 14.2 BullMQ: hàng đợi job bền
 
 Việc nặng hoặc cần thử lại (gửi email hàng loạt) được đưa vào queue Redis, rồi worker xử lý ([email-broadcast.processor.ts](../services/api-gateway/src/email-template/email-broadcast.processor.ts)):
 
@@ -1025,7 +1506,7 @@ export class EmailBroadcastProcessor extends WorkerHost {
 
 ---
 
-## 15. WebSocket gateway (signaling-service)
+### 15. WebSocket gateway (signaling-service)
 
 [signaling.gateway.ts](../services/signaling-service/src/signaling/signaling.gateway.ts):
 
@@ -1056,7 +1537,7 @@ export class SignalingGateway implements OnGatewayConnection, OnGatewayDisconnec
 
 ---
 
-## 16. Config
+### 16. Config
 
 ```ts
 ConfigModule.forRoot({ isGlobal: true, load: [configuration] })
@@ -1075,9 +1556,9 @@ config.get<string[]>("cors.origins")
 
 ---
 
-## 17. Test
+### 17. Test
 
-### 17.1 Unit test: thay dependency bằng mock
+#### 17.1 Unit test: thay dependency bằng mock
 
 [auth.service.spec.ts](../services/api-gateway/src/auth/auth.service.spec.ts):
 
@@ -1110,7 +1591,7 @@ expect(new RolesGuard(reflector).canActivate(ctx)).toBe(true);
 
 Test interceptor thì truyền `next` trả về `of(value)` hoặc `throwError(() => err)`, rồi kiểm Observable kết quả bằng `lastValueFrom`.
 
-### 17.2 E2E: dựng cả app
+#### 17.2 E2E: dựng cả app
 
 [app.e2e-spec.ts](../services/test/app.e2e-spec.ts):
 
@@ -1138,7 +1619,7 @@ Test.createTestingModule({ imports: [AppModule] })
 
 ---
 
-## 18. Bảng bẫy hay gặp
+### 18. Bảng bẫy hay gặp
 
 | Triệu chứng | Nguyên nhân | Cách sửa |
 |---|---|---|
@@ -1160,7 +1641,7 @@ Test.createTestingModule({ imports: [AppModule] })
 
 ---
 
-## 19. Bài tập
+### 19. Bài tập
 
 Mỗi bài dựa trên code thật và có cách tự kiểm. Làm trên một branch riêng.
 
@@ -1195,7 +1676,7 @@ Hiện ThrottlerGuard đứng sau JwtAuthGuard nên request thiếu token không
 
 ---
 
-## 20. Tự kiểm tra
+### 20. Tự kiểm tra
 
 Trả lời trước, rồi mở phần đáp án.
 
@@ -1220,7 +1701,7 @@ Trả lời trước, rồi mở phần đáp án.
 
 </details>
 
-## Luyện phỏng vấn
+### Luyện phỏng vấn
 
 Câu hỏi phỏng vấn kèm đáp án: NestJS, Kafka, PostgreSQL, thiết kế bảng trong [interview-nestjs-mqtt-db.md](./interview-nestjs-mqtt-db.md); câu hỏi Senior chung (race condition, thanh toán, system design) trong [interview-questions.md](./interview-questions.md).
 
@@ -1230,9 +1711,8 @@ Câu hỏi phỏng vấn kèm đáp án: NestJS, Kafka, PostgreSQL, thiết kế
 
 ## Đi tiếp
 
-Bạn đang ở **3. Backend (NestJS)** — bài 2/10.
+Bạn đang ở **3. Backend (NestJS)** — bài 1/9.
 
-- Bài trước: [learn-nestjs-build-api.md](./learn-nestjs-build-api.md) — Làm một tính năng backend trọn vẹn (Sổ từ của tôi): bảng, migration an toàn, module NestJS, chống IDOR, test Postgres thật
 - **Bài tiếp: [learn-rxjs.md](./learn-rxjs.md)** — RxJS từ Observable, operator, cancellation đến luồng chat thật
 
 Mục lục toàn bộ tài liệu: [docs/README.md](./README.md)

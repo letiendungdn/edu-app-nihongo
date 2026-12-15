@@ -7,7 +7,7 @@
 > - Làm màn Compose: chưa đăng nhập, form có kiểm dữ liệu, kéo xuống tải lại, xóa có hộp xác nhận + trả lại khi lỗi, snackbar.
 > - Test ViewModel bằng repository giả và test lớp mạng bằng MockWebServer; kiểm trên máy ảo.
 >
-> **Cần biết trước:** [learn-android-kotlin.md](./learn-android-kotlin.md) mục 4–23 (Kotlin, coroutine, Flow, Compose), [learn-android-architecture.md](./learn-android-architecture.md) mục 26–31 (các lớp, ViewModel, Retrofit, Hilt). API của tính năng: [learn-nestjs-build-api.md](./learn-nestjs-build-api.md).
+> **Cần biết trước:** [learn-android-kotlin.md](./learn-android-kotlin.md) mục 4–23 (Kotlin, coroutine, Flow, Compose), [learn-android-architecture.md](./learn-android-architecture.md) mục 26–31 (các lớp, ViewModel, Retrofit, Hilt). API của tính năng: [learn-nestjs.md](./learn-nestjs.md), Phần I.
 >
 > **Thời gian:** khoảng 10–12 giờ, chia 5 buổi.
 

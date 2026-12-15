@@ -319,9 +319,9 @@ Test kiểm tra việc bỏ echo trùng, bỏ dữ liệu từ subscription cũ 
 
 ## Đi tiếp
 
-Bạn đang ở **3. Backend (NestJS)** — bài 3/10.
+Bạn đang ở **3. Backend (NestJS)** — bài 2/9.
 
-- Bài trước: [learn-nestjs.md](./learn-nestjs.md) — NestJS: thứ tự pipeline, guard, interceptor, DI, rate limit, pipe
+- Bài trước: [learn-nestjs.md](./learn-nestjs.md) — Làm một tính năng backend trọn vẹn (Sổ từ của tôi), rồi tìm hiểu pipeline, guard, interceptor, DI và các mẫu NestJS qua code project
 - **Bài tiếp: [redis.md](./redis.md)** — Redis dùng vào việc gì trong project
 
 Mục lục toàn bộ tài liệu: [docs/README.md](./README.md)
