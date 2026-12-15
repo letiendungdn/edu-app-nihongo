@@ -19,6 +19,7 @@ export const NAV_GROUPS = [
       { href: '/kanji/structure', icon: '構', label: 'Cấu tạo Kanji' },
       { href: '/strokes',   icon: '筆',  label: 'Tra nét viết' },
       { href: '/counters',  icon: '数',  label: 'Đếm số' },
+      { href: '/money',     icon: '円',  label: 'Tiền Nhật & tỉ giá' },
       { href: '/suffixes',     icon: '尾',  label: 'Hậu tố' },
       { href: '/word-classes', icon: '品',  label: 'Loại từ' },
       { href: '/countries',    icon: '国', label: 'Quốc gia' },
