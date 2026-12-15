@@ -6,6 +6,7 @@ import {
   componentLabel,
   componentParts,
   displayElement,
+  exactKanjiVocabularyFallback,
   focusGroupIds,
   kanjiLayout,
   meaningfulChildren,
@@ -74,6 +75,33 @@ describe('kanji-structure', () => {
     expect(right).toMatchObject({ e: '亍', n: 3, p: 'right' });
     expect(unlabeledStrokes(root)).toEqual({ strokes: 0, groups: [] });
     expect(source.c[0]?.c).toHaveLength(1);
+  });
+
+  it('không xem 亻 là thành phần con của 隹 trong 誰', () => {
+    const source = parseKanjiVgTree(svg('08ab0'))!;
+    const root = applyKanjiStructureOverrides('誰', source);
+    const bird = meaningfulChildren(root).find((node) => node.e === '隹')!;
+
+    expect(meaningfulChildren(root).map((node) => node.e)).toEqual(['言', '隹']);
+    expect(meaningfulChildren(bird)).toEqual([]);
+    expect(source.c?.[1]?.c).toHaveLength(1);
+    expect(
+      buildReverseIndex({ '誰': source }).get('亻'),
+    ).toBeUndefined();
+  });
+
+  it('dùng cách đọc và nghĩa từ từ vựng khớp chính xác khi thiếu mục Kanji', () => {
+    expect(
+      exactKanjiVocabularyFallback('誰', [
+        { kanji: '誰か', kana: 'だれか', meaning: 'ai đó' },
+        { kanji: '誰', kana: 'だれ', meaning: 'ai (hỏi người nào đó)' },
+      ]),
+    ).toEqual({ kana: 'だれ', meaning: 'ai (hỏi người nào đó)' });
+    expect(
+      exactKanjiVocabularyFallback('誰', [
+        { kanji: '誰か', kana: 'だれか', meaning: 'ai đó' },
+      ]),
+    ).toBeNull();
   });
 
   it('tra ngược thành phần → các chữ chứa nó', () => {

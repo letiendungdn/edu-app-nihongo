@@ -30,6 +30,16 @@ export function isCodedElement(value: string): boolean {
   return /^[A-Z][A-Z0-9]*-/.test(value);
 }
 
+export function exactKanjiVocabularyFallback(
+  char: string,
+  hits: readonly { kanji: string | null; kana: string; meaning: string }[],
+): { kana: string; meaning: string } | null {
+  const exact = hits.find(
+    (hit) => hit.kanji === char && hit.kana.trim() && hit.meaning.trim(),
+  );
+  return exact ? { kana: exact.kana, meaning: exact.meaning } : null;
+}
+
 /**
  * Bảng ghi đè chi tiết cấu tạo cho các chữ bị KanjiVG phân tích sai.
  */
@@ -92,20 +102,40 @@ const CODED_ELEMENT_LABEL: Record<string, string> = {
 
 /** Chuẩn hóa cây KanjiVG khi nhóm nét không phản ánh đúng thành phần của chữ. */
 export function applyKanjiStructureOverrides(char: string, root: KanjiNode): KanjiNode {
-  if (char !== '行' || !root.c) return root;
+  if (!root.c) return root;
 
-  const left = root.c.find((node) => node.e === '彳' && node.p === 'left');
-  const right = root.c.find((node) => !node.e && node.p === 'right');
-  if (!left || !right) return root;
+  if (char === '行') {
+    const left = root.c.find((node) => node.e === '彳' && node.p === 'left');
+    const right = root.c.find((node) => !node.e && node.p === 'right');
+    if (!left || !right) return root;
 
-  return {
-    ...root,
-    c: root.c.map((node) => {
-      if (node === left) return { ...node, c: undefined };
-      if (node === right) return { ...node, e: '亍' };
-      return node;
-    }),
-  };
+    return {
+      ...root,
+      c: root.c.map((node) => {
+        if (node === left) return { ...node, c: undefined };
+        if (node === right) return { ...node, e: '亍' };
+        return node;
+      }),
+    };
+  }
+
+  if (char === '誰') {
+    const bird = root.c.find((node) => node.e === '隹');
+    if (!bird?.c) return root;
+    const children = bird.c.filter(
+      (node) => !(node.e === '亻' && node.o === '人'),
+    );
+    if (children.length === bird.c.length) return root;
+
+    return {
+      ...root,
+      c: root.c.map((node) =>
+        node === bird ? { ...node, c: children.length > 0 ? children : undefined } : node,
+      ),
+    };
+  }
+
+  return root;
 }
 
 export function displayElement(key: string): string {
@@ -230,7 +260,8 @@ export function focusGroupIds(root: KanjiNode, node: KanjiNode): string[] {
 /** Thành phần → danh sách chữ chứa nó (tính cả dạng gốc 亻 → 人). */
 export function buildReverseIndex(index: KanjiComponentIndex): Map<string, string[]> {
   const map = new Map<string, Set<string>>();
-  for (const [char, root] of Object.entries(index)) {
+  for (const [char, source] of Object.entries(index)) {
+    const root = applyKanjiStructureOverrides(char, source);
     const walk = (n: KanjiNode) => {
       for (const key of [n.e, n.o]) {
         if (key && key !== char) {

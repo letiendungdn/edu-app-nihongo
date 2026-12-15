@@ -48,6 +48,7 @@ async function main() {
     ['ます','particle','ます','masu','Hậu tố lịch sự của động từ nhóm I/II.','Hậu tố lịch sự','Polite verb ending.'],
     ['でした','particle','でした','deshita','Thể quá khứ lịch sự của です.','Hệ từ quá khứ','Past polite copula.'],
     ['ません','particle','ません','masen','Phủ định lịch sự của động từ -masu.','Phủ định lịch sự','Polite negative verb ending.'],
+    ['か','particle','か','ka','Trợ từ nghi vấn đặt cuối câu để tạo câu hỏi.','Trợ từ nghi vấn','Sentence-final question particle.'],
     ['おはようございます','greeting','おはようございます','ohayou gozaimasu','Lời chào buổi sáng lịch sự.','Câu chào','Good morning.'],
     ['こんにちは','greeting','こんにちは','konnichiwa','Lời chào buổi trưa / xin chào.','Câu chào','Hello / good afternoon.'],
     ['こんばんは','greeting','こんばんは','konbanwa','Lời chào buổi tối.','Câu chào','Good evening.'],

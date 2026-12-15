@@ -21,6 +21,15 @@ const ANALYSIS_META: VocabAnalysisTokenMeta[] = [
     detail: 'Polite verb ending.',
   },
   {
+    surface: 'か',
+    kind: 'particle',
+    reading: 'か',
+    romaji: 'ka',
+    gloss: 'Trợ từ nghi vấn đặt cuối câu để tạo câu hỏi.',
+    pos: 'Trợ từ nghi vấn',
+    detail: 'Sentence-final question particle.',
+  },
+  {
     surface: 'は',
     kind: 'particle',
     reading: 'は',
@@ -199,6 +208,25 @@ describe('buildExampleAnalysis', () => {
     expect(wa?.kind).toBe('particle');
     expect(wa?.romaji).toBe('wa');
     expect(wa?.gloss).toMatch(/chủ đề/i);
+  });
+
+  it('nhận diện か là trợ từ nghi vấn và hiển thị cách đọc ka trong 誰ですか。', () => {
+    const analysis = buildExampleAnalysis(
+      '誰ですか。',
+      'だれですか。',
+      'Đây là ai?',
+      { kanji: '誰', meaning: 'ai', reading: 'だれ', romaji: 'dare' },
+      ANALYSIS_META,
+    );
+
+    const questionParticle = analysis.parts.find((part) => part.surface === 'か');
+    expect(questionParticle).toMatchObject({
+      kind: 'particle',
+      reading: 'か',
+      romaji: 'ka',
+      pos: 'Trợ từ nghi vấn',
+    });
+    expect(questionParticle?.gloss).toContain('câu hỏi');
   });
 
   it('keeps the geminated consonant in the alternate reading にじゅっさい', () => {

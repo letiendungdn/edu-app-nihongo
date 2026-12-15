@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchKanjiSearch } from '../api';
+import { fetchKanjiSearch, searchVocabularies } from '../api';
 import SpeakerIcon from './SpeakerIcon';
 import { playAudio, speakJapaneseThenMeaning } from '../utils/speech';
-import type { KanjiComponent, KanjiEntry } from '../types/api';
+import type { KanjiComponent, KanjiEntry, VocabularySearchHit } from '../types/api';
 import {
   fetchKanjiSvg,
   loadComponentIndex,
@@ -21,6 +21,7 @@ import {
   componentLabel,
   componentParts,
   displayElement,
+  exactKanjiVocabularyFallback,
   meaningfulChildren,
   parseKanjiVgTree,
   unlabeledStrokes,
@@ -144,6 +145,11 @@ function LayoutIcon({ symbol }: { symbol: string }) {
 // ── Thông tin thành phần ────────────────────────────────────────────────────
 
 type EntryMap = Record<string, KanjiEntry | null>;
+type VocabularyFallback = Pick<VocabularySearchHit, 'kana' | 'meaning'>;
+type VocabularyFallbackMap = Record<
+  string,
+  { status: 'loaded'; value: VocabularyFallback | null } | { status: 'error' }
+>;
 
 /** Dữ liệu tra cứu: bảng thành phần (KanjiComponent) + KanjiEntry của các chữ độc lập. */
 interface Lookup {
@@ -423,6 +429,7 @@ function ComponentCard({
 // ── Bộ nhớ đệm dùng chung (trang /kanji/structure và cửa sổ phân tích) ─────
 
 const entryCache = new Map<string, Promise<KanjiEntry | null>>();
+const vocabularyFallbackCache = new Map<string, Promise<VocabularyFallback | null>>();
 
 /** Tra KanjiEntry đúng chữ (API tìm theo chuỗi con nên lọc lại). null = không có trong DB. */
 function lookupEntry(char: string): Promise<KanjiEntry | null> {
@@ -435,6 +442,20 @@ function lookupEntry(char: string): Promise<KanjiEntry | null> {
         return null;
       });
     entryCache.set(char, p);
+  }
+  return p;
+}
+
+function lookupVocabularyFallback(char: string): Promise<VocabularyFallback | null> {
+  let p = vocabularyFallbackCache.get(char);
+  if (!p) {
+    p = searchVocabularies(char, 20)
+      .then(({ hits }) => exactKanjiVocabularyFallback(char, hits))
+      .catch((error: unknown) => {
+        vocabularyFallbackCache.delete(char);
+        throw error;
+      });
+    vocabularyFallbackCache.set(char, p);
   }
   return p;
 }
@@ -466,6 +487,7 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
   const [tree, setTree] = useState<KanjiNode | null>(null);
   const [loadedChar, setLoadedChar] = useState<string | null>(null);
   const [entries, setEntries] = useState<EntryMap>({});
+  const [vocabularyFallbacks, setVocabularyFallbacks] = useState<VocabularyFallbackMap>({});
   const [parts, setParts] = useState<ComponentInfoMap | null>(null);
   const lookup = useMemo<Lookup>(() => ({ parts: parts ?? {}, entries }), [parts, entries]);
   const [focus, setFocus] = useState<KanjiNode | null>(null);
@@ -529,6 +551,33 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
     };
   }, [char, tree, loadedChar, parts]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void lookupEntry(char).then((entry) => {
+      if (cancelled || entry) return;
+      void lookupVocabularyFallback(char)
+        .then((value) => {
+          if (!cancelled) {
+            setVocabularyFallbacks((prev) => ({
+              ...prev,
+              [char]: { status: 'loaded', value },
+            }));
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setVocabularyFallbacks((prev) => ({
+              ...prev,
+              [char]: { status: 'error' },
+            }));
+          }
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [char]);
+
   const browseList = useMemo(() => {
     if (!browse || !index) return [];
     return [...(reverseIndexOf(index).get(browse) ?? [])].sort(
@@ -562,6 +611,9 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
   const radicalLabel = radical === tree ? char : radical ? componentLabel(radical) : '';
   const rest = top.length > 0 ? unlabeledStrokes(tree) : { strokes: 0, groups: [] };
   const restFocus = rest.groups.length === 1 ? rest.groups[0] : null;
+  const vocabularyFallback = vocabularyFallbacks[char];
+  const fallbackValue =
+    vocabularyFallback?.status === 'loaded' ? vocabularyFallback.value : null;
 
   // Mỗi thành phần cấp 1 một màu; chữ đơn thì để nét màu chữ thường.
   const topGroups = top.length > 1 ? top.map((n) => new Set(focusGroupIds(tree, n))) : [];
@@ -628,15 +680,20 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
 
         <div className="ks-main">
           <section className="ks-overview glass-panel">
-            {(mainEntry?.hanViet || mainEntry?.meaningVi) && (
+            {(mainEntry?.hanViet || mainEntry?.meaningVi || fallbackValue?.meaning) && (
               <div className="ks-headline">
                 {mainEntry?.hanViet && <span className="ks-hv">{mainEntry.hanViet.toUpperCase()}</span>}
-                {mainEntry?.meaningVi && <span className="ks-meaning">{mainEntry.meaningVi}</span>}
+                {(mainEntry?.meaningVi || fallbackValue?.meaning) && (
+                  <span className="ks-meaning">{mainEntry?.meaningVi || fallbackValue?.meaning}</span>
+                )}
               </div>
             )}
-            {readings.length > 0 && (
+            {(readings.length > 0 || fallbackValue?.kana) && (
               <div className="ks-readings">
-                {readings.map((r) => (
+                {(readings.length > 0
+                  ? readings
+                  : [{ label: 'Từ vựng', value: fallbackValue?.kana ?? '' }]
+                ).map((r) => (
                   <span key={r.label} className="ks-reading">
                     <span className="ks-reading-label">{r.label}</span>
                     <span className="japanese-text">{r.value}</span>
@@ -705,8 +762,14 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
                 {mainEntry.mnemonicVi}
               </p>
             )}
-            {mainEntry === null && (
-              <p className="ks-note ks-note--muted">Chữ này chưa có trong bảng kanji của ứng dụng.</p>
+            {mainEntry === null && !fallbackValue && (
+              <p className={`ks-note ks-note--muted${vocabularyFallback?.status === 'error' ? ' is-error' : ''}`}>
+                {vocabularyFallback?.status === 'error'
+                  ? 'Không tải được thông tin từ vựng bổ sung cho chữ này.'
+                  : vocabularyFallback?.status === 'loaded'
+                    ? 'Chữ này chưa có mục học Kanji hoặc từ vựng riêng trong ứng dụng.'
+                    : 'Đang tra thông tin từ vựng…'}
+              </p>
             )}
           </section>
 
