@@ -1,11 +1,19 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { SubscriptionPlan, SubscriptionStatus } from "@prisma/client";
 import request from "supertest";
+import { PrismaService } from "@app/prisma";
 import { AppModule } from "../api-gateway/src/app.module";
 import { configureApp } from "../api-gateway/src/configure-app";
+import { AuthService } from "../api-gateway/src/auth/auth.service";
 
 describe("API Gateway E2E", () => {
   let app: NestExpressApplication;
+  let prisma: PrismaService;
+  let basicToken: string;
+  let testUserId: number | undefined;
+  let createdPoolLessonId: number | undefined;
+  let fixtureVocabularyId: number | undefined;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -18,9 +26,69 @@ describe("API Gateway E2E", () => {
     });
     configureApp(app);
     await app.init();
+
+    prisma = app.get(PrismaService);
+
+    let poolLesson = await prisma.lesson.findFirst({
+      where: { jlptLevel: "N5", textbook: null },
+    });
+    if (!poolLesson) {
+      let lessonNumber = 900_000;
+      while (
+        await prisma.lesson.findUnique({
+          where: { lessonNumber },
+          select: { id: true },
+        })
+      ) {
+        lessonNumber += 1;
+      }
+      poolLesson = await prisma.lesson.create({
+        data: {
+          lessonNumber,
+          title: "E2E N5 content pool",
+          jlptLevel: "N5",
+        },
+      });
+      createdPoolLessonId = poolLesson.id;
+    }
+
+    const vocabulary = await prisma.vocabulary.create({
+      data: {
+        kanji: "試験",
+        kana: "しけん",
+        romaji: "shiken",
+        meaning: "E2E exam fixture",
+        jlptLevel: "N5",
+        lessonId: poolLesson.id,
+      },
+    });
+    fixtureVocabularyId = vocabulary.id;
+
+    const user = await prisma.user.create({
+      data: { email: `e2e-basic-${Date.now()}@nihongo.test` },
+    });
+    testUserId = user.id;
+    await prisma.subscription.create({
+      data: {
+        userId: user.id,
+        plan: SubscriptionPlan.BASIC,
+        status: SubscriptionStatus.ACTIVE,
+      },
+    });
+    basicToken = (await app.get(AuthService).generateTokens(user)).access_token;
   });
 
   afterAll(async () => {
+    if (testUserId) {
+      await prisma.examResult.deleteMany({ where: { userId: testUserId } });
+      await prisma.user.delete({ where: { id: testUserId } });
+    }
+    if (fixtureVocabularyId) {
+      await prisma.vocabulary.delete({ where: { id: fixtureVocabularyId } });
+    }
+    if (createdPoolLessonId) {
+      await prisma.lesson.delete({ where: { id: createdPoolLessonId } });
+    }
     await app.close();
   });
 
@@ -90,25 +158,45 @@ describe("API Gateway E2E", () => {
   });
 
   describe("MockExam", () => {
-    it("GET /api/mock-exams returns list of templates", () =>
+    it("GET /api/mock-exams hides paid templates from guests", () =>
       request(app.getHttpServer())
         .get("/api/mock-exams")
         .expect(200)
         .expect((res) => {
           expect(Array.isArray(res.body.data)).toBe(true);
-          expect(res.body.data.length).toBeGreaterThan(0);
-          expect(res.body.data[0]).toHaveProperty("level");
-          expect(res.body.data[0]).toHaveProperty("durationMinutes");
+          expect(res.body.data).toHaveLength(0);
         }));
 
-    it("POST /api/mock-exams/n5/start returns exam structure", () =>
+    it("GET /api/mock-exams returns templates to an active BASIC subscriber", () =>
+      request(app.getHttpServer())
+        .get("/api/mock-exams")
+        .set("Authorization", `Bearer ${basicToken}`)
+        .expect(200)
+        .expect((res) => {
+          expect(Array.isArray(res.body.data)).toBe(true);
+          expect(res.body.data).toContainEqual(
+            expect.objectContaining({
+              level: "n5",
+              durationMinutes: expect.any(Number),
+            })
+          );
+        }));
+
+    it("POST /api/mock-exams/n5/start denies a guest", () =>
       request(app.getHttpServer())
         .post("/api/mock-exams/n5/start")
+        .expect(403));
+
+    it("POST /api/mock-exams/n5/start returns exam structure to a BASIC subscriber", () =>
+      request(app.getHttpServer())
+        .post("/api/mock-exams/n5/start")
+        .set("Authorization", `Bearer ${basicToken}`)
         .expect(201)
         .expect((res) => {
           expect(res.body.data).toHaveProperty("examId");
           expect(res.body.data).toHaveProperty("questions");
           expect(Array.isArray(res.body.data.questions)).toBe(true);
+          expect(res.body.data.questions.length).toBeGreaterThan(0);
         }));
 
     it("POST /api/mock-exams/:id/submit with bad uuid returns 404", () =>
@@ -123,11 +211,13 @@ describe("API Gateway E2E", () => {
     it("full exam flow: start → submit → verify response", async () => {
       const startRes = await request(app.getHttpServer())
         .post("/api/mock-exams/n5/start")
+        .set("Authorization", `Bearer ${basicToken}`)
         .expect(201);
 
       const { examId, questions } = startRes.body.data;
       const submitRes = await request(app.getHttpServer())
         .post(`/api/mock-exams/${examId}/submit`)
+        .set("Authorization", `Bearer ${basicToken}`)
         .send({ answers: {} })
         .expect(201);
 
@@ -194,7 +284,7 @@ describe("API Gateway E2E", () => {
   describe("Content", () => {
     it("GET /api/vocabularies without token returns 200 (public)", () =>
       request(app.getHttpServer())
-        .get("/api/vocabularies?lessonNumber=1")
+        .get("/api/vocabularies")
         .expect(200)
         .expect((res) => {
           expect(res.body.data).toHaveProperty("data");
@@ -202,7 +292,7 @@ describe("API Gateway E2E", () => {
 
     it("GET /api/grammars without token returns 200 (public)", () =>
       request(app.getHttpServer())
-        .get("/api/grammars?lessonNumber=1")
+        .get("/api/grammars")
         .expect(200)
         .expect((res) => {
           expect(res.body.data).toHaveProperty("data");
