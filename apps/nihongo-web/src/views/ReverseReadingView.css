@@ -1,0 +1,217 @@
+.reverse-reading-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  max-width: 1080px;
+  padding-bottom: 3rem;
+}
+
+.reverse-reading-header {
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.reverse-reading-header .view-title {
+  margin: 0;
+}
+
+.reverse-reading-header > p:last-child {
+  color: var(--text-secondary);
+  margin: 0.45rem 0 0;
+}
+
+.reverse-reading-eyebrow {
+  margin: 0 0 0.25rem;
+  color: var(--primary-color);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reverse-reading-note,
+.reverse-reading-catalog {
+  padding: 1.15rem 1.25rem;
+}
+
+.reverse-reading-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  border-color: color-mix(in srgb, var(--primary-color) 25%, var(--border-color));
+}
+
+.reverse-reading-note-mark {
+  display: grid;
+  flex: 0 0 2.4rem;
+  height: 2.4rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.reverse-reading-note h2,
+.reverse-reading-toolbar h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.1rem;
+}
+
+.reverse-reading-note p,
+.reverse-reading-toolbar p {
+  margin: 0.3rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.reverse-reading-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.reverse-reading-search {
+  width: min(100%, 22rem);
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.65rem;
+  background: var(--surface-color-light);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.reverse-reading-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+  gap: 0.75rem;
+}
+
+.reverse-reading-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.9rem;
+  background: var(--surface-color-light);
+}
+
+.reverse-reading-side {
+  min-width: 0;
+  text-align: center;
+}
+
+.reverse-reading-kana {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.reverse-reading-romaji {
+  margin: 0.1rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.reverse-reading-meanings {
+  margin: 0.55rem 0;
+  padding: 0;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.reverse-reading-meanings li + li {
+  margin-top: 0.2rem;
+}
+
+.reverse-reading-meanings .japanese-text {
+  color: var(--text-secondary);
+}
+
+.reverse-reading-extra {
+  margin: -0.3rem 0 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.reverse-reading-arrow {
+  color: var(--primary-color);
+  font-size: 1.45rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.reverse-reading-listen {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.reverse-reading-vocab-link {
+  display: inline-block;
+  margin: 0 0 0.45rem;
+  color: var(--primary-color);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.reverse-reading-vocab-link:hover {
+  text-decoration: underline;
+}
+
+.reverse-reading-listen:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.reverse-reading-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 2rem 1rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.reverse-reading-state p {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .reverse-reading-note,
+  .reverse-reading-catalog {
+    padding: 0.9rem;
+  }
+
+  .reverse-reading-card {
+    gap: 0.2rem;
+    padding: 0.75rem 0.4rem;
+  }
+
+  .reverse-reading-kana {
+    font-size: 1.55rem;
+  }
+
+  .reverse-reading-meanings {
+    font-size: 0.8rem;
+  }
+}
