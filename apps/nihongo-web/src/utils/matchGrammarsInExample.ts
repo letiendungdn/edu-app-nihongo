@@ -98,9 +98,35 @@ function grammarMatchesExample(
   metadata: GrammarAnalysisToken[],
 ): string | undefined {
   const hay = ja.replace(/[\s　]/g, '');
+  const cleanHay = hay.replace(/[。．！？?！]+$/u, '');
   const compactPattern = pattern.replace(/[\s　]/g, '');
   const suffix = compactPattern.match(/^[～〜~](.+)$/)?.[1];
   if (suffix) return hay.includes(suffix) ? suffix : undefined;
+
+  // Mẫu động từ thể lịch sự không có một động từ cụ thể trong pattern.
+  if (compactPattern.startsWith('V')) {
+    const endings = compactPattern
+      .split('／')
+      .flatMap((part) => part.split('/'))
+      .map((part) => part.replace(/^V/u, '').trim())
+      .filter((part) => /^(?:ます|ません|ました|ませんでした)/u.test(part));
+    if (endings.length) {
+      const matched = endings.find((ending) => cleanHay.endsWith(ending));
+      if (matched) return matched;
+    }
+  }
+
+  // N（thời gian）に V: cần thời điểm có に và vị ngữ động từ, không so toàn bộ bằng N/V.
+  if (/^N[（(].*[）)]にV$/u.test(compactPattern)) {
+    const hasTimeMarker = hay.includes('に');
+    const hasPoliteVerb = /(?:ます|ません|ました|ませんでした|られる|られます|できます|できます|します|そうです)/u.test(cleanHay);
+    if (hasTimeMarker && hasPoliteVerb) return 'にV';
+  }
+
+  // 今 ～時～分です: ～ giờ ～ phút.
+  if (/^今.*時.*分?です$/u.test(compactPattern) && hay.includes('今') && hay.includes('時')) {
+    if (/です[。．！!?？]*$/u.test(hay)) return '時です';
+  }
 
   if (isNounCopulaPattern(pattern) && hasIAdjectivePredicate(ja, metadata)) return undefined;
   return patternSkeletons(pattern).find((skeleton) => skeletonInSentence(skeleton, ja));

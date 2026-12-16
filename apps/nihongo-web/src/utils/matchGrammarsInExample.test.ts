@@ -65,4 +65,46 @@ describe('matchGrammarsInExample', () => {
 
     expect(hits.map((hit) => hit.id)).toEqual([1, 2]);
   });
+
+  it('khớp mẫu động từ thể lịch sự trong câu ví dụ bài 4', () => {
+    const hits = matchGrammarsInExample('毎朝六時に起きます。', [
+      {
+        id: 7642,
+        pattern: 'V ます／V ません／V ました／V ませんでした',
+        meaning: 'chia thì của động từ thể lịch sự',
+      },
+      {
+        id: 7643,
+        pattern: 'N（thời gian）に V',
+        meaning: 'làm V vào lúc N',
+      },
+    ]);
+
+    expect(hits.map((hit) => hit.id)).toEqual([7642, 7643]);
+  });
+
+  it('khớp mẫu thời gian khi câu dùng dạng khả năng/kính ngữ', () => {
+    const hits = matchGrammarsInExample('先生は毎朝五時に起きられるそうです。', [
+      {
+        id: 7643,
+        pattern: 'N（thời gian）に V',
+        meaning: 'làm V vào lúc N',
+      },
+    ]);
+
+    expect(hits.map((hit) => hit.id)).toEqual([7643]);
+  });
+
+  it('khớp mẫu giờ phút với cả số phút và chỉ có giờ', () => {
+    expect(
+      matchGrammarsInExample('ニューヨークは今午前4時です。', [
+        { id: 7641, pattern: '今 ～時～分です', meaning: 'bây giờ là ~ giờ ~ phút' },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      matchGrammarsInExample('今 何時ですか。…7時10分です。', [
+        { id: 7641, pattern: '今 ～時～分です', meaning: 'bây giờ là ~ giờ ~ phút' },
+      ]),
+    ).toHaveLength(1);
+  });
 });
