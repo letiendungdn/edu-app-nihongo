@@ -47,7 +47,7 @@ export default function ReverseReadingView() {
             {' '}gồm <span className="japanese-text">きょ・う</span>. Ví dụ{' '}
             <span className="japanese-text">いか</span> (mực) đảo thành{' '}
             <span className="japanese-text">かい</span> (sò, ốc). Một số cặp còn đổi cả từ loại.
-            {' '}Mục có trong app mở thẳng bài học; mục chưa có sẽ mở tra cứu Jisho.
+            {' '}Mục có trong bài học mở thẳng bài học; các mục khác mở từ điển JMdict trong app.
           </p>
         </div>
       </section>
@@ -99,7 +99,7 @@ function ReverseReadingSideView({
   const hasAppVocabulary = entry?.vocabId != null && entry.lessonNumber != null;
   const vocabularyHref = hasAppVocabulary
     ? `/vocab?lesson=${entry.lessonNumber}&word=${entry.vocabId}`
-    : `https://jisho.org/search/${encodeURIComponent(`${side.kana} #words`)}`;
+    : `/vocab/dictionary?q=${encodeURIComponent(side.kana)}`;
 
   return (
     <div className="reverse-reading-side">
@@ -125,13 +125,11 @@ function ReverseReadingSideView({
         aria-label={
           hasAppVocabulary
             ? `Mở ${entry.kanji} trong Từ vựng`
-            : `Tra ${side.kana} trong Jisho`
+            : `Tra ${side.kana} trong từ điển JMdict`
         }
-        title={hasAppVocabulary ? 'Mở mục từ trong ứng dụng' : 'Tra mục từ trong Jisho'}
-        target={hasAppVocabulary ? undefined : '_blank'}
-        rel={hasAppVocabulary ? undefined : 'noopener noreferrer'}
+        title={hasAppVocabulary ? 'Mở mục từ trong bài học' : 'Tra mục từ trong từ điển JMdict'}
       >
-        {hasAppVocabulary ? 'Mở từ vựng' : 'Tra Jisho'} ↗
+        {hasAppVocabulary ? 'Mở từ vựng' : 'Tra từ điển'} ↗
       </Link>
       <button
         type="button"

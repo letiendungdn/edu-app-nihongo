@@ -20,6 +20,7 @@
     "jlpt:check-duplicates": "tsx scripts/check-jlpt-duplicates.ts",
     "jlpt:dedupe": "tsx scripts/dedupe-jlpt-content.ts",
     "jlpt:cleanup-empty-lessons": "tsx scripts/cleanup-empty-lessons.ts",
+    "import:jmdict": "ts-node import-jmdict.ts",
     "seed:vocab-suffixes": "ts-node seed-vocab-suffixes.ts",
     "seed:kanji-vocab-examples": "ts-node seed-kanji-vocab-examples.ts",
     "studio": "prisma studio"

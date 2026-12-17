@@ -100,6 +100,29 @@ export interface VocabularySearchHit extends Vocabulary {
   };
 }
 
+export interface JmdictGloss {
+  text: string;
+  lang?: string;
+  type?: string;
+}
+
+export interface JmdictSense {
+  partOfSpeech: string[];
+  fields: string[];
+  misc: string[];
+  info: string[];
+  glosses: JmdictGloss[];
+}
+
+export interface JmdictEntryHit {
+  entSeq: number;
+  writtenForms: string[];
+  readingForms: string[];
+  entryData: {
+    senses: JmdictSense[];
+  };
+}
+
 export interface GrammarExample {
   id: number;
   jp: string;

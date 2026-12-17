@@ -1,6 +1,7 @@
 import { Module, type DynamicModule, type Type } from "@nestjs/common";
 import { LessonsController } from "./lessons.controller";
 import { VocabulariesController } from "./vocabularies.controller";
+import { JmdictController } from "./jmdict.controller";
 import { GrammarsController } from "./grammars.controller";
 import { ExercisesController } from "./exercises.controller";
 import { KanjiController } from "./kanji.controller";
@@ -57,6 +58,7 @@ const httpImports: Array<Type | DynamicModule> = [RealtimeModule];
     FeatureFlagsController,
     LessonsController,
     VocabulariesController,
+    JmdictController,
     GrammarsController,
     ExercisesController,
     KanjiController,

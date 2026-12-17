@@ -10,6 +10,7 @@ export const NAV_GROUPS = [
       { href: '/vocab/katakana', icon: '片', label: 'Từ katakana' },
       { href: '/vocab/mindmap', icon: '図', label: 'Sơ đồ từ vựng' },
       { href: '/vocab/picture', icon: '絵', label: 'Từ điển tranh' },
+      { href: '/vocab/dictionary', icon: '辞', label: 'Từ điển JMdict' },
       { href: '/vocab/reverse', icon: '↔', label: 'Từ đọc xuôi ngược' },
       { href: '/grammar',   icon: '文',  label: 'Ngữ pháp' },
       { href: '/grammar/mindmap', icon: '系', label: 'Sơ đồ ngữ pháp' },

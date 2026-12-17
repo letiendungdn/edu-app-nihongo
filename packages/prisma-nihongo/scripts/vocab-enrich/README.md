@@ -1,5 +1,21 @@
 # Bổ sung nghĩa tiếng Anh, Hán Việt, furigana cho từ vựng
 
+## Kho tra cứu JMdict đầy đủ
+
+JMdict được nạp vào bảng `JmdictEntry` riêng, không trộn với danh sách từ theo bài học:
+
+```bash
+npm run import:jmdict -w @edu/prisma-nihongo
+```
+
+Lệnh tải `JMdict_e.gz` trực tiếp từ EDRDG, cập nhật các mục theo mã `ent_seq`, và cần `DATABASE_URL`
+trỏ tới cơ sở dữ liệu ứng dụng. Có thể chạy lại định kỳ (ít nhất hàng tháng) để cập nhật dữ liệu nguồn.
+Python 3 cần có sẵn trên máy chạy lệnh.
+
+Trang `/vocab/dictionary` tra kanji, kana và nghĩa tiếng Anh. JMdict và dữ liệu phái sinh được cấp phép
+theo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); trang từ điển hiển thị ghi công
+EDRDG và liên kết giấy phép. JMdict này chứa nghĩa tiếng Anh, không phải bản dịch tiếng Việt.
+
 Các script trong thư mục này điền 5 cột của bảng `Vocabulary`:
 
 | Cột | Ví dụ | Lấy từ đâu |

@@ -11,6 +11,7 @@ import type {
   Exercise,
   Grammar,
   JlptDaNangSchedule,
+  JmdictEntryHit,
   KanjiComponent,
   KanjiEntry,
   KanjiLesson,
@@ -135,6 +136,15 @@ export async function searchVocabularies(query: string, limit = 50) {
     `/vocabularies?q=${encodeURIComponent(query)}&limit=${limit}`,
   );
   return { hits: res?.data ?? [], total: res?.total ?? 0 };
+}
+
+export function searchJmdict(query: string, page = 1, limit = 20) {
+  const params = new URLSearchParams({
+    q: query,
+    page: String(page),
+    limit: String(limit),
+  });
+  return apiRequest<PaginatedResponse<JmdictEntryHit>>(`/jmdict?${params.toString()}`);
 }
 
 export type CreateVocabularyInput = {

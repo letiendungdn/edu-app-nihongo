@@ -16,9 +16,9 @@ describe('ReverseReadingView', () => {
     expect(screen.getAllByText('かい').length).toBeGreaterThan(0);
     expect(screen.getByText(/烏賊/)).toBeInTheDocument();
     expect(screen.getByText('mực')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Tra いか trong Jisho' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Tra いか trong từ điển JMdict' })).toHaveAttribute(
       'href',
-      'https://jisho.org/search/%E3%81%84%E3%81%8B%20%23words',
+      '/vocab/dictionary?q=%E3%81%84%E3%81%8B',
     );
     expect(screen.getByRole('link', { name: 'Mở 傘 trong Từ vựng' })).toHaveAttribute(
       'href',
