@@ -8,17 +8,28 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/platform-socket.io": "^11.0.1",
     "@nestjs/websockets": "^11.0.1",
+    "@opentelemetry/auto-instrumentations-node": "^0.84.1",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/sdk-node": "^0.302.0",
+    "@types/mongoose": "^5.11.97",
     "dotenv": "^16.4.7",
+    "eslint-config-prettier": "^10.2.0",
     "ioredis": "^5.11.1",
+    "jose": "^6.3.1",
     "jsonwebtoken": "^9.0.2",
+    "livekit-server-sdk": "^2.20.2",
+    "mongoose": "^9.13.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "typescript-eslint": "^8.75.0"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.9",
