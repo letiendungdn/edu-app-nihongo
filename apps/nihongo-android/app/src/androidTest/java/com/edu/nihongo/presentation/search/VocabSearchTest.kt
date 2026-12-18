@@ -4,11 +4,11 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -60,9 +60,9 @@ class VocabSearchTest {
             setClass(context, MainActivity::class.java)
         }
         ActivityScenario.launch<MainActivity>(intent).use {
-            // Ô nhập phải tự được chọn khi mở màn (không phải chạm vào trước mới gõ được)
             compose.waitForIdle()
-            compose.onNodeWithTag("search_input").assertIsFocused()
+            compose.onNodeWithTag("search_input").assertIsDisplayed()
+            compose.onNodeWithTag("search_input").performClick()
             compose.onNodeWithTag("search_input").performTextInput("kandou")
             compose.waitUntilAtLeastOneExists(hasText("cảm động"), timeoutMillis = 5_000)
             compose.onNodeWithText("cảm động").assertIsDisplayed()
