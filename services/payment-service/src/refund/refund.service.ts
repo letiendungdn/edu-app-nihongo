@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { PaymentStatus, Role } from "@prisma/client";
+import {
+  PaymentStatus,
+  Role,
+  SubscriptionHistoryEventType,
+  SubscriptionStatus,
+} from "@prisma/client";
 import { PrismaService } from "@app/prisma";
 import { StripeService } from "../stripe/stripe.service";
 
@@ -38,7 +43,12 @@ export class RefundService {
         },
       },
       subscription: {
-        select: { id: true, plan: true, status: true },
+        select: {
+          id: true,
+          plan: true,
+          status: true,
+          stripeSubscriptionId: true,
+        },
       },
       storeOrder: {
         select: {
@@ -200,6 +210,43 @@ export class RefundService {
       },
     });
 
+    if (
+      newStatus === PaymentStatus.REFUNDED &&
+      payment.subscriptionId &&
+      payment.subscription
+    ) {
+      const subscription = payment.subscription as typeof payment.subscription & {
+        stripeSubscriptionId: string | null;
+      };
+      if (subscription.stripeSubscriptionId) {
+        await this.stripe.cancelSubscription(
+          subscription.stripeSubscriptionId,
+          false,
+        );
+      }
+
+      await this.prisma.subscription.update({
+        where: { id: subscription.id },
+        data: {
+          status: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
+          canceledAt: new Date(),
+        },
+      });
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId: payment.userId,
+          subscriptionId: subscription.id,
+          eventType: SubscriptionHistoryEventType.CANCELED,
+          fromPlan: subscription.plan,
+          toPlan: subscription.plan,
+          fromStatus: subscription.status,
+          toStatus: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
+        },
+      });
+    }
+
     return {
       paymentId: payment.id,
       stripeRefundId: stripeRefund.id,
@@ -221,9 +268,31 @@ export class RefundService {
     },
   ): Promise<void> {
     const payment = data.paymentId
-      ? await this.prisma.payment.findUnique({ where: { id: data.paymentId } })
+      ? await this.prisma.payment.findUnique({
+          where: { id: data.paymentId },
+          include: {
+            subscription: {
+              select: {
+                id: true,
+                plan: true,
+                status: true,
+                stripeSubscriptionId: true,
+              },
+            },
+          },
+        })
       : await this.prisma.payment.findFirst({
           where: { stripeChargeId: chargeId },
+          include: {
+            subscription: {
+              select: {
+                id: true,
+                plan: true,
+                status: true,
+                stripeSubscriptionId: true,
+              },
+            },
+          },
         });
 
     if (!payment || payment.status === PaymentStatus.REFUNDED) return;
@@ -243,5 +312,39 @@ export class RefundService {
         refundReason: data.reason ?? payment.refundReason,
       },
     });
+
+    if (!isPartial && payment.subscriptionId && payment.subscription) {
+      const subscription = payment.subscription;
+      if (subscription.stripeSubscriptionId) {
+        try {
+          await this.stripe.cancelSubscription(
+            subscription.stripeSubscriptionId,
+            false,
+          );
+        } catch {
+          // Stripe có thể đã hủy trước; vẫn đồng bộ DB.
+        }
+      }
+      await this.prisma.subscription.update({
+        where: { id: subscription.id },
+        data: {
+          status: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
+          canceledAt: new Date(),
+        },
+      });
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId: payment.userId,
+          subscriptionId: subscription.id,
+          eventType: SubscriptionHistoryEventType.CANCELED,
+          fromPlan: subscription.plan,
+          toPlan: subscription.plan,
+          fromStatus: subscription.status,
+          toStatus: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
+        },
+      });
+    }
   }
 }

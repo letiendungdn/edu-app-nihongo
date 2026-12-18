@@ -236,10 +236,56 @@ export class SubscriptionService {
   }
 
   async getStatus(userId: number) {
-    return this.prisma.subscription.findUnique({
+    const sub = await this.prisma.subscription.findUnique({
       where: { userId },
       include: { payments: { orderBy: { createdAt: "desc" }, take: 5 } },
     });
+    if (!sub) return sub;
+
+    const fullyRefunded = sub.payments.some(
+      (payment) =>
+        payment.status === PaymentStatus.REFUNDED &&
+        payment.subscriptionId === sub.id,
+    );
+    if (
+      fullyRefunded &&
+      sub.stripeSubscriptionId &&
+      sub.status !== SubscriptionStatus.CANCELED
+    ) {
+      try {
+        await this.stripe.cancelSubscription(sub.stripeSubscriptionId, false);
+      } catch {
+        // Stripe có thể đã hủy trước đó; DB vẫn phải được đồng bộ.
+      }
+      await this.prisma.subscription.update({
+        where: { id: sub.id },
+        data: {
+          status: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
+          canceledAt: new Date(),
+        },
+      });
+      await this.prisma.subscriptionHistoryEvent.create({
+        data: {
+          userId,
+          subscriptionId: sub.id,
+          eventType: SubscriptionHistoryEventType.CANCELED,
+          fromPlan: sub.plan,
+          toPlan: sub.plan,
+          fromStatus: sub.status,
+          toStatus: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
+        },
+      });
+      return {
+        ...sub,
+        status: SubscriptionStatus.CANCELED,
+        cancelAtPeriodEnd: false,
+        canceledAt: new Date(),
+      };
+    }
+
+    return sub;
   }
 
   getUserHistory(userId: number) {
