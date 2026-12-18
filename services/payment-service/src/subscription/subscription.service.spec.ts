@@ -109,6 +109,66 @@ describe("SubscriptionService", () => {
     jest.clearAllMocks();
   });
 
+  describe("admin grant/cancel", () => {
+    it("tặng gói không tạo Stripe subscription và ghi ACTIVE", async () => {
+      prisma.user.findUniqueOrThrow.mockResolvedValue(mockUser);
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 1,
+        userId,
+        plan: SubscriptionPlan.BASIC,
+        status: SubscriptionStatus.ACTIVE,
+        stripeSubscriptionId: null,
+      });
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
+      prisma.subscriptionHistoryEvent.create.mockResolvedValue({});
+
+      const result = await service.adminGrantPlan(userId, SubscriptionPlan.PRO);
+
+      expect(stripe.createSubscription).not.toHaveBeenCalled();
+      expect(prisma.subscription.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            plan: SubscriptionPlan.PRO,
+            status: SubscriptionStatus.ACTIVE,
+            stripeSubscriptionId: null,
+          }),
+        }),
+      );
+      expect(result).toEqual({
+        plan: SubscriptionPlan.PRO,
+        status: SubscriptionStatus.ACTIVE,
+      });
+    });
+
+    it("hủy gói admin hủy Stripe rồi chuyển DB về FREE/CANCELED", async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 1,
+        userId,
+        plan: SubscriptionPlan.PRO,
+        status: SubscriptionStatus.ACTIVE,
+        stripeSubscriptionId: "sub_old",
+      });
+      prisma.subscription.update.mockResolvedValue({ id: 1 });
+      prisma.subscriptionHistoryEvent.create.mockResolvedValue({});
+
+      const result = await service.adminCancelPlan(userId);
+
+      expect(stripe.cancelSubscription).toHaveBeenCalledWith("sub_old", false);
+      expect(prisma.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            plan: SubscriptionPlan.FREE,
+            status: SubscriptionStatus.CANCELED,
+          }),
+        }),
+      );
+      expect(result).toEqual({
+        plan: SubscriptionPlan.FREE,
+        status: SubscriptionStatus.CANCELED,
+      });
+    });
+  });
+
   describe("activateTrialNow", () => {
     it("ends trial and returns a payment client secret", async () => {
       prisma.subscription.findUnique.mockResolvedValue({
@@ -204,6 +264,24 @@ describe("SubscriptionService", () => {
       await expect(
         service.createOrUpgrade(userId, SubscriptionPlan.PRO),
       ).rejects.toThrow(ConflictException);
+      expect(stripe.createSubscription).not.toHaveBeenCalled();
+    });
+
+    it("hạ gói từ annual xuống pro bị từ chối", async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        userId,
+        plan: SubscriptionPlan.PRO_ANNUAL,
+        stripeCustomerId: "cus_existing",
+        stripeSubscriptionId: "sub_old",
+      });
+      stripe.retrieveSubscription.mockResolvedValue(
+        stripeSub("active", "price_pro_annual"),
+      );
+
+      await expect(
+        service.createOrUpgrade(userId, SubscriptionPlan.PRO),
+      ).rejects.toThrow(BadRequestException);
+      expect(stripe.updateSubscription).not.toHaveBeenCalled();
       expect(stripe.createSubscription).not.toHaveBeenCalled();
     });
 

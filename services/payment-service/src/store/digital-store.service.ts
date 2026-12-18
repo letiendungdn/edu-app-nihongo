@@ -70,6 +70,113 @@ export class DigitalStoreService {
     });
   }
 
+  async listUserEntitlementsForAdmin(userId: number) {
+    await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const entitlements = await this.prisma.digitalProductEntitlement.findMany({
+      where: { userId },
+      include: {
+        product: {
+          select: { id: true, slug: true, kind: true, title: true, active: true },
+        },
+        orderItem: {
+          select: { titleSnapshot: true, accessUrlSnapshot: true },
+        },
+      },
+      orderBy: { grantedAt: "desc" },
+    });
+    return entitlements.map((entitlement) => ({
+      id: entitlement.id,
+      productId: entitlement.product.id,
+      slug: entitlement.product.slug,
+      kind: entitlement.product.kind,
+      title: entitlement.product.title,
+      active: entitlement.product.active,
+      grantedAt: entitlement.grantedAt,
+      revokedAt: entitlement.revokedAt,
+    }));
+  }
+
+  async adminGrantProduct(userId: number, productId: number) {
+    await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const product = await this.prisma.digitalProduct.findUnique({
+      where: { id: productId },
+    });
+    if (!product) throw new NotFoundException("Không tìm thấy sản phẩm");
+
+    const existing = await this.prisma.digitalProductEntitlement.findUnique({
+      where: { userId_productId: { userId, productId } },
+    });
+    if (existing?.revokedAt === null) {
+      throw new ConflictException("User đã sở hữu sản phẩm này");
+    }
+
+    if (existing) {
+      await this.prisma.digitalProductEntitlement.update({
+        where: { id: existing.id },
+        data: { revokedAt: null, grantedAt: new Date() },
+      });
+      return {
+        productId,
+        title: product.title,
+        granted: true,
+      };
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const order = await tx.storeOrder.create({
+        data: {
+          userId,
+          status: StoreOrderStatus.PAID,
+          amountUsdCents: 0,
+          currency: "usd",
+        },
+      });
+      const item = await tx.storeOrderItem.create({
+        data: {
+          orderId: order.id,
+          productId,
+          titleSnapshot: product.title,
+          priceUsdCents: 0,
+          quantity: 1,
+          accessUrlSnapshot: product.accessUrl,
+        },
+      });
+      await tx.digitalProductEntitlement.create({
+        data: {
+          userId,
+          productId,
+          orderItemId: item.id,
+          grantedAt: new Date(),
+          revokedAt: null,
+        },
+      });
+    });
+
+    return {
+      productId,
+      title: product.title,
+      granted: true,
+    };
+  }
+
+  async adminRevokeProduct(userId: number, productId: number) {
+    const entitlement =
+      await this.prisma.digitalProductEntitlement.findUnique({
+        where: { userId_productId: { userId, productId } },
+      });
+    if (!entitlement) {
+      throw new NotFoundException("User không sở hữu sản phẩm này");
+    }
+    if (entitlement.revokedAt) {
+      throw new ConflictException("Quyền truy cập đã bị thu hồi");
+    }
+    await this.prisma.digitalProductEntitlement.update({
+      where: { id: entitlement.id },
+      data: { revokedAt: new Date() },
+    });
+    return { productId, revoked: true };
+  }
+
   async listLibrary(userId: number) {
     const entitlements = await this.prisma.digitalProductEntitlement.findMany({
       where: { userId, revokedAt: null },

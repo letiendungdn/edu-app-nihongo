@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from "@nestjs/common";
+import { SubscriptionPlan } from "@prisma/client";
 import { SubscriptionService } from "../subscription/subscription.service";
 
 @Controller("api/subscriptions")
@@ -42,6 +43,41 @@ export class InternalSubscriptionController {
   @Post("activate-trial")
   activateTrial(@Headers() headers: Record<string, string | undefined>) {
     return this.subscriptionService.activateTrialNow(this.userId(headers));
+  }
+
+  @Post("admin/grant")
+  adminGrant(
+    @Headers() headers: Record<string, string | undefined>,
+    @Body() dto: { userId: number; plan: SubscriptionPlan },
+  ) {
+    if (headers["x-user-role"] !== "ADMIN") {
+      throw new BadRequestException("Admin role required");
+    }
+    if (!Number.isSafeInteger(dto.userId) || dto.userId <= 0) {
+      throw new BadRequestException("User không hợp lệ");
+    }
+    if (
+      dto.plan !== SubscriptionPlan.BASIC &&
+      dto.plan !== SubscriptionPlan.PRO &&
+      dto.plan !== SubscriptionPlan.PRO_ANNUAL
+    ) {
+      throw new BadRequestException("Gói subscription không hợp lệ");
+    }
+    return this.subscriptionService.adminGrantPlan(dto.userId, dto.plan);
+  }
+
+  @Post("admin/cancel")
+  adminCancel(
+    @Headers() headers: Record<string, string | undefined>,
+    @Body() dto: { userId: number },
+  ) {
+    if (headers["x-user-role"] !== "ADMIN") {
+      throw new BadRequestException("Admin role required");
+    }
+    if (!Number.isSafeInteger(dto.userId) || dto.userId <= 0) {
+      throw new BadRequestException("User không hợp lệ");
+    }
+    return this.subscriptionService.adminCancelPlan(dto.userId);
   }
 
   @Post("refund")

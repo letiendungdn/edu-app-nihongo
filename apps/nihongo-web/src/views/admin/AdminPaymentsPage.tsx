@@ -1,12 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { adminRefundPayment } from '@/api';
+import {
+  adminCancelSubscription,
+  adminGrantProduct,
+  adminGrantSubscription,
+  adminRefundPayment,
+  adminRevokeProduct,
+  fetchAdminStoreProducts,
+  fetchAdminUserEntitlements,
+  fetchSubscriptionPlans,
+} from '@/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminPaymentsQuery, useAdminUsersQuery } from '@/hooks/queries';
-import type { AdminPaymentRecord, PaymentStatus } from '@/types/api';
+import type {
+  AdminDigitalProduct,
+  AdminPaymentRecord,
+  AdminUserEntitlement,
+  PaymentStatus,
+  SubscriptionPlanConfig,
+} from '@/types/api';
 import { ApiError } from '@/types/api';
 import './AdminPages.css';
 
@@ -59,6 +74,12 @@ export default function AdminPaymentsPage() {
   const [refundingId, setRefundingId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [plans, setPlans] = useState<SubscriptionPlanConfig[]>([]);
+  const [grantPlan, setGrantPlan] = useState<'BASIC' | 'PRO' | 'PRO_ANNUAL'>('PRO');
+  const [products, setProducts] = useState<AdminDigitalProduct[]>([]);
+  const [entitlements, setEntitlements] = useState<AdminUserEntitlement[]>([]);
+  const [grantProductId, setGrantProductId] = useState<number | ''>('');
+  const [adminActionLoading, setAdminActionLoading] = useState(false);
 
   const filters = {
     userId: userId === '' ? undefined : userId,
@@ -71,6 +92,96 @@ export default function AdminPaymentsPage() {
   const { data, isLoading, isError, refetch, isFetching } = useAdminPaymentsQuery(filters);
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+
+  useEffect(() => {
+    if (!token) return;
+    void Promise.all([fetchSubscriptionPlans(), fetchAdminStoreProducts(token)])
+      .then(([planData, productData]) => {
+        setPlans(planData.filter((plan) => plan.plan !== 'FREE'));
+        setProducts(productData);
+      })
+      .catch((err) => {
+        setError(err instanceof ApiError ? err.message : 'Không tải được dữ liệu quản trị');
+      });
+  }, [token]);
+
+  useEffect(() => {
+    if (!token || userId === '') {
+      setEntitlements([]);
+      return;
+    }
+    void fetchAdminUserEntitlements(token, userId)
+      .then(setEntitlements)
+      .catch((err) => {
+        setError(err instanceof ApiError ? err.message : 'Không tải được quyền sở hữu');
+      });
+  }, [token, userId]);
+
+  async function handleGrantSubscription() {
+    if (!token || userId === '') return;
+    setAdminActionLoading(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await adminGrantSubscription(token, userId, grantPlan);
+      setMessage(`Đã tặng gói ${result.plan} cho user #${userId}`);
+      await queryClient.invalidateQueries();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Không thể tặng gói');
+    } finally {
+      setAdminActionLoading(false);
+    }
+  }
+
+  async function handleCancelSubscription() {
+    if (!token || userId === '') return;
+    if (!window.confirm(`Hủy gói subscription của user #${userId} ngay?`)) return;
+    setAdminActionLoading(true);
+    setError('');
+    setMessage('');
+    try {
+      await adminCancelSubscription(token, userId);
+      setMessage(`Đã hủy gói subscription của user #${userId}`);
+      await queryClient.invalidateQueries();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Không thể hủy gói');
+    } finally {
+      setAdminActionLoading(false);
+    }
+  }
+
+  async function handleGrantProduct() {
+    if (!token || userId === '' || grantProductId === '') return;
+    setAdminActionLoading(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await adminGrantProduct(token, userId, grantProductId);
+      setMessage(`Đã tặng ${result.title} cho user #${userId}`);
+      setEntitlements(await fetchAdminUserEntitlements(token, userId));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Không thể tặng khóa học/sách');
+    } finally {
+      setAdminActionLoading(false);
+    }
+  }
+
+  async function handleRevokeProduct(product: AdminUserEntitlement) {
+    if (!token || userId === '') return;
+    if (!window.confirm(`Thu hồi quyền truy cập "${product.title}" của user #${userId}?`)) return;
+    setAdminActionLoading(true);
+    setError('');
+    setMessage('');
+    try {
+      await adminRevokeProduct(token, userId, product.productId);
+      setMessage(`Đã thu hồi ${product.title}`);
+      setEntitlements(await fetchAdminUserEntitlements(token, userId));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Không thể thu hồi quyền');
+    } finally {
+      setAdminActionLoading(false);
+    }
+  }
 
   async function handleRefund(payment: AdminPaymentRecord) {
     if (!token) return;
@@ -169,6 +280,92 @@ export default function AdminPaymentsPage() {
         <div className="admin-filters-meta">
           {data ? `${data.total} giao dịch` : '—'}
         </div>
+      </section>
+
+      <section className="glass-panel admin-filters">
+        <div>
+          <strong>Tặng / hủy gói subscription</strong>
+          <p>Chỉ áp dụng cho user đang chọn ở bộ lọc.</p>
+        </div>
+        <label>
+          Gói
+          <select
+            value={grantPlan}
+            onChange={(event) =>
+              setGrantPlan(event.target.value as 'BASIC' | 'PRO' | 'PRO_ANNUAL')
+            }
+            disabled={userId === '' || adminActionLoading}
+          >
+            {plans.map((plan) => (
+              <option key={plan.plan} value={plan.plan}>
+                {plan.displayName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={userId === '' || adminActionLoading}
+          onClick={() => void handleGrantSubscription()}
+        >
+          Tặng gói
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline"
+          disabled={userId === '' || adminActionLoading}
+          onClick={() => void handleCancelSubscription()}
+        >
+          Hủy gói
+        </button>
+      </section>
+
+      <section className="glass-panel admin-filters">
+        <div>
+          <strong>Tặng / thu hồi khóa học hoặc sách</strong>
+          <p>Quyền được cấp trực tiếp, không tạo thanh toán Stripe.</p>
+        </div>
+        <label>
+          Sản phẩm
+          <select
+            value={grantProductId}
+            onChange={(event) => setGrantProductId(event.target.value ? Number(event.target.value) : '')}
+            disabled={userId === '' || adminActionLoading}
+          >
+            <option value="">Chọn khóa học/sách</option>
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>
+                {product.kind === 'EBOOK' ? 'Sách — ' : 'Khóa học — '}{product.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={userId === '' || grantProductId === '' || adminActionLoading}
+          onClick={() => void handleGrantProduct()}
+        >
+          Tặng quyền
+        </button>
+        {userId !== '' && entitlements.length > 0 && (
+          <div className="admin-filters-meta">
+            {entitlements
+              .filter((item) => item.revokedAt === null)
+              .map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={adminActionLoading}
+                  onClick={() => void handleRevokeProduct(item)}
+                >
+                  Thu hồi: {item.title}
+                </button>
+              ))}
+          </div>
+        )}
       </section>
 
       {error && <div className="admin-alert admin-alert--error">{error}</div>}

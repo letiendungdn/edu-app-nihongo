@@ -601,6 +601,17 @@ export interface AdminDigitalProduct extends DigitalProduct {
   updatedAt: string;
 }
 
+export interface AdminUserEntitlement {
+  id: number;
+  productId: number;
+  slug: string;
+  kind: DigitalProductKind;
+  title: string;
+  active: boolean;
+  grantedAt: string;
+  revokedAt: string | null;
+}
+
 export interface DigitalLibraryItem {
   id: number;
   productId: number;

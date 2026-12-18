@@ -307,25 +307,19 @@ export default function PricingView() {
     if (isDisplayPlanCurrent(plan.plan, currentSub, pendingPlan)) return '✓ Gói hiện tại';
     if (plan.plan === 'FREE') return 'Miễn phí';
     if (!displaySub) return 'Thanh toán gói này';
+    if (!canUserUpgrade(plan.plan)) return 'Không thể hạ gói';
+    return 'Nâng cấp & thanh toán';
+  }
 
-    const targetRank =
-      plan.plan === 'PRO_ANNUAL'
-        ? 100
-        : plan.plan === 'PRO'
-          ? 20
-          : plan.plan === 'BASIC'
-            ? 10
-            : 0;
-    const currentRank =
-      displaySub.plan === 'PRO_ANNUAL'
-        ? 100
-        : displaySub.plan === 'PRO'
-          ? 20
-          : displaySub.plan === 'BASIC'
-            ? 10
-            : 0;
-    if (targetRank > currentRank) return 'Nâng cấp & thanh toán';
-    return 'Hạ gói';
+  function canUserUpgrade(plan: SubscriptionPlanConfig['plan']): boolean {
+    if (!displaySub) return plan !== 'FREE';
+    const ranks = {
+      FREE: 0,
+      BASIC: 10,
+      PRO: 20,
+      PRO_ANNUAL: 100,
+    } as const;
+    return ranks[plan] > ranks[displaySub.plan];
   }
 
   if (loading) {
@@ -391,6 +385,7 @@ export default function PricingView() {
                 disabled={
                   isCurrent ||
                   plan.plan === 'FREE' ||
+                  (displaySub ? !canUserUpgrade(plan.plan) : false) ||
                   syncingPurchase ||
                   checkoutLoading
                 }

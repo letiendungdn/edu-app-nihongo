@@ -92,6 +92,11 @@ export class SubscriptionService {
         if (samePrice) {
           throw new ConflictException("Bạn đang dùng gói này rồi");
         }
+        if (subscriptionPlanRank(plan) < subscriptionPlanRank(sub.plan)) {
+          throw new BadRequestException(
+            "Không được hạ gói. Chỉ hỗ trợ nâng cấp gói.",
+          );
+        }
         const updated = await this.stripe.updateSubscription(
           existing.id,
           priceId,
@@ -243,6 +248,120 @@ export class SubscriptionService {
         },
       });
     }
+  }
+
+  async adminGrantPlan(
+    userId: number,
+    plan: SubscriptionPlan,
+  ): Promise<{ plan: SubscriptionPlan; status: SubscriptionStatus }> {
+    if (plan === SubscriptionPlan.FREE) {
+      throw new BadRequestException("Dùng chức năng hủy gói để chuyển về Free");
+    }
+
+    await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const existing = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+
+    if (existing?.stripeSubscriptionId) {
+      try {
+        await this.stripe.cancelSubscription(
+          existing.stripeSubscriptionId,
+          false,
+        );
+      } catch {
+        // Subscription Stripe có thể đã hủy; DB vẫn cần đồng bộ.
+      }
+    }
+
+    const saved = await this.prisma.subscription.upsert({
+      where: { userId },
+      create: {
+        userId,
+        plan,
+        status: SubscriptionStatus.ACTIVE,
+        cancelAtPeriodEnd: false,
+        canceledAt: null,
+      },
+      update: {
+        plan,
+        status: SubscriptionStatus.ACTIVE,
+        stripeSubscriptionId: null,
+        stripePriceId: null,
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
+        trialEnd: null,
+        canceledAt: null,
+        cancelAtPeriodEnd: false,
+      },
+    });
+
+    await this.prisma.subscriptionHistoryEvent.create({
+      data: {
+        userId,
+        subscriptionId: saved.id,
+        eventType: existing
+          ? SubscriptionHistoryEventType.PLAN_CHANGED
+          : SubscriptionHistoryEventType.STARTED,
+        fromPlan: existing?.plan ?? null,
+        toPlan: plan,
+        fromStatus: existing?.status ?? null,
+        toStatus: SubscriptionStatus.ACTIVE,
+        cancelAtPeriodEnd: false,
+      },
+    });
+
+    return { plan, status: SubscriptionStatus.ACTIVE };
+  }
+
+  async adminCancelPlan(userId: number): Promise<{ plan: SubscriptionPlan; status: SubscriptionStatus }> {
+    const existing = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    if (!existing) {
+      throw new BadRequestException("User chưa có subscription");
+    }
+
+    if (existing.stripeSubscriptionId) {
+      try {
+        await this.stripe.cancelSubscription(
+          existing.stripeSubscriptionId,
+          false,
+        );
+      } catch {
+        // Stripe có thể đã hủy; tiếp tục đồng bộ DB.
+      }
+    }
+
+    const saved = await this.prisma.subscription.update({
+      where: { userId },
+      data: {
+        plan: SubscriptionPlan.FREE,
+        status: SubscriptionStatus.CANCELED,
+        stripeSubscriptionId: null,
+        stripePriceId: null,
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
+        trialEnd: null,
+        canceledAt: new Date(),
+        cancelAtPeriodEnd: false,
+      },
+    });
+
+    await this.prisma.subscriptionHistoryEvent.create({
+      data: {
+        userId,
+        subscriptionId: saved.id,
+        eventType: SubscriptionHistoryEventType.CANCELED,
+        fromPlan: existing.plan,
+        toPlan: SubscriptionPlan.FREE,
+        fromStatus: existing.status,
+        toStatus: SubscriptionStatus.CANCELED,
+        cancelAtPeriodEnd: false,
+      },
+    });
+
+    return { plan: SubscriptionPlan.FREE, status: SubscriptionStatus.CANCELED };
   }
 
   async getStatus(userId: number) {
@@ -498,6 +617,19 @@ export class SubscriptionService {
       where: { active: true },
       orderBy: { priceUsdCents: "asc" },
     });
+  }
+}
+
+function subscriptionPlanRank(plan: SubscriptionPlan): number {
+  switch (plan) {
+    case SubscriptionPlan.BASIC:
+      return 10;
+    case SubscriptionPlan.PRO:
+      return 20;
+    case SubscriptionPlan.PRO_ANNUAL:
+      return 100;
+    default:
+      return 0;
   }
 }
 

@@ -136,6 +136,30 @@ export class AdminController {
     });
   }
 
+  @Post("subscriptions/grant")
+  @ApiOperation({ summary: "Admin tặng gói subscription không thu tiền" })
+  grantSubscription(
+    @CurrentUser() user: AuthUserPayload,
+    @Body() body: { userId: number; plan: "BASIC" | "PRO" | "PRO_ANNUAL" },
+  ) {
+    return this.payments.request("POST", "/api/subscriptions/admin/grant", {
+      user,
+      body,
+    });
+  }
+
+  @Post("subscriptions/cancel")
+  @ApiOperation({ summary: "Admin hủy gói subscription của user" })
+  cancelSubscription(
+    @CurrentUser() user: AuthUserPayload,
+    @Body() body: { userId: number },
+  ) {
+    return this.payments.request("POST", "/api/subscriptions/admin/cancel", {
+      user,
+      body,
+    });
+  }
+
   @Get("store/products")
   @ApiOperation({ summary: "Danh mục sản phẩm số (admin)" })
   listStoreProducts(@CurrentUser() user: AuthUserPayload) {
@@ -178,6 +202,47 @@ export class AdminController {
       "PATCH",
       `/api/store/admin/products/${id}/stock`,
       { user, body }
+    );
+  }
+
+  @Get("store/users/:userId/entitlements")
+  @ApiOperation({ summary: "Danh sách quyền sản phẩm/sách của user" })
+  listUserEntitlements(
+    @CurrentUser() user: AuthUserPayload,
+    @Param("userId", ParseIntPipe) userId: number,
+  ) {
+    return this.payments.request(
+      "GET",
+      `/api/store/admin/users/${userId}/entitlements`,
+      { user },
+    );
+  }
+
+  @Post("store/users/:userId/entitlements")
+  @ApiOperation({ summary: "Admin tặng khóa học/sách cho user" })
+  grantUserEntitlement(
+    @CurrentUser() user: AuthUserPayload,
+    @Param("userId", ParseIntPipe) userId: number,
+    @Body() body: { productId: number },
+  ) {
+    return this.payments.request(
+      "POST",
+      `/api/store/admin/users/${userId}/entitlements`,
+      { user, body },
+    );
+  }
+
+  @Post("store/users/:userId/entitlements/:productId/revoke")
+  @ApiOperation({ summary: "Admin thu hồi khóa học/sách của user" })
+  revokeUserEntitlement(
+    @CurrentUser() user: AuthUserPayload,
+    @Param("userId", ParseIntPipe) userId: number,
+    @Param("productId", ParseIntPipe) productId: number,
+  ) {
+    return this.payments.request(
+      "POST",
+      `/api/store/admin/users/${userId}/entitlements/${productId}/revoke`,
+      { user },
     );
   }
 

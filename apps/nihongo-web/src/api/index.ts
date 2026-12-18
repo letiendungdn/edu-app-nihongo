@@ -6,6 +6,7 @@ import type {
   AdminSupportThreadSummary,
   AdminUserSummary,
   AdminDigitalProduct,
+  AdminUserEntitlement,
   AuthUser,
   CreateSubscriptionResponse,
   Exercise,
@@ -1599,6 +1600,32 @@ export function fetchAdminSubscriptionHistory(
   });
 }
 
+export function adminGrantSubscription(
+  token: string,
+  userId: number,
+  plan: 'BASIC' | 'PRO' | 'PRO_ANNUAL',
+) {
+  return apiRequest<{ plan: SubscriptionPlan; status: string }>(
+    '/admin/subscriptions/grant',
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ userId, plan }),
+    },
+  );
+}
+
+export function adminCancelSubscription(token: string, userId: number) {
+  return apiRequest<{ plan: SubscriptionPlan; status: string }>(
+    '/admin/subscriptions/cancel',
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ userId }),
+    },
+  );
+}
+
 export function createSubscription(
   token: string | null,
   plan: SubscriptionPlan,
@@ -1741,6 +1768,34 @@ export function adjustAdminStoreStock(token: string, productId: number, delta: -
     token,
     body: JSON.stringify({ delta }),
   });
+}
+
+export function fetchAdminUserEntitlements(token: string, userId: number) {
+  return apiRequest<AdminUserEntitlement[]>(
+    `/admin/store/users/${userId}/entitlements`,
+    { token },
+  );
+}
+
+export function adminGrantProduct(token: string, userId: number, productId: number) {
+  return apiRequest<{ productId: number; title: string; granted: boolean }>(
+    `/admin/store/users/${userId}/entitlements`,
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ productId }),
+    },
+  );
+}
+
+export function adminRevokeProduct(token: string, userId: number, productId: number) {
+  return apiRequest<{ productId: number; revoked: boolean }>(
+    `/admin/store/users/${userId}/entitlements/${productId}/revoke`,
+    {
+      method: 'POST',
+      token,
+    },
+  );
 }
 
 export interface SentenceFeedback {

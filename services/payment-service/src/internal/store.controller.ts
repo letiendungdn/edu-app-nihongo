@@ -115,4 +115,37 @@ export class InternalStoreController {
     }
     return this.store.adjustInventory(id, payload.delta);
   }
+
+  @Get("admin/users/:userId/entitlements")
+  listUserEntitlements(
+    @Headers() headers: Record<string, string | undefined>,
+    @Param("userId", ParseIntPipe) userId: number
+  ) {
+    this.admin(headers);
+    return this.store.listUserEntitlementsForAdmin(userId);
+  }
+
+  @Post("admin/users/:userId/entitlements")
+  grantUserEntitlement(
+    @Headers() headers: Record<string, string | undefined>,
+    @Param("userId", ParseIntPipe) userId: number,
+    @Body() body: unknown
+  ) {
+    this.admin(headers);
+    const payload = this.body<{ productId?: unknown }>(body);
+    if (!Number.isSafeInteger(payload.productId) || Number(payload.productId) <= 0) {
+      throw new BadRequestException("Sản phẩm không hợp lệ");
+    }
+    return this.store.adminGrantProduct(userId, Number(payload.productId));
+  }
+
+  @Post("admin/users/:userId/entitlements/:productId/revoke")
+  revokeUserEntitlement(
+    @Headers() headers: Record<string, string | undefined>,
+    @Param("userId", ParseIntPipe) userId: number,
+    @Param("productId", ParseIntPipe) productId: number
+  ) {
+    this.admin(headers);
+    return this.store.adminRevokeProduct(userId, productId);
+  }
 }
