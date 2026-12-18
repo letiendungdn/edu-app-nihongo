@@ -101,12 +101,22 @@ export class SubscriptionService {
             ? updated.customer
             : updated.customer.id;
         await this.persist(userId, sub, plan, updated, customerId, priceId);
-        return {
-          clientSecret: null,
-          intentType: null,
-          subscriptionId: updated.id,
-          changedPlan: true,
-        };
+        try {
+          return {
+            ...withIntentType(
+              getSubscriptionClientSecret(updated),
+              updated.id,
+            ),
+            changedPlan: true,
+          };
+        } catch {
+          return {
+            clientSecret: null,
+            intentType: null,
+            subscriptionId: updated.id,
+            changedPlan: true,
+          };
+        }
       }
       // canceled / incomplete_expired / unpaid / paused: tạo subscription mới
     }

@@ -302,6 +302,32 @@ export default function PricingView() {
   const displaySub = resolveDisplaySubscription(currentSub, pendingPlan);
   const activePlanConfig = plans.find((p) => p.plan === displaySub?.plan);
 
+  function checkoutButtonLabel(plan: SubscriptionPlanConfig): string {
+    if (checkoutLoading) return 'Đang xử lý...';
+    if (isDisplayPlanCurrent(plan.plan, currentSub, pendingPlan)) return '✓ Gói hiện tại';
+    if (plan.plan === 'FREE') return 'Miễn phí';
+    if (!displaySub) return 'Thanh toán gói này';
+
+    const targetRank =
+      plan.plan === 'PRO_ANNUAL'
+        ? 100
+        : plan.plan === 'PRO'
+          ? 20
+          : plan.plan === 'BASIC'
+            ? 10
+            : 0;
+    const currentRank =
+      displaySub.plan === 'PRO_ANNUAL'
+        ? 100
+        : displaySub.plan === 'PRO'
+          ? 20
+          : displaySub.plan === 'BASIC'
+            ? 10
+            : 0;
+    if (targetRank > currentRank) return 'Nâng cấp & thanh toán';
+    return 'Hạ gói';
+  }
+
   if (loading) {
     return <div className="page-loading">Đang tải plans...</div>;
   }
@@ -374,9 +400,7 @@ export default function PricingView() {
                   ? 'Đang đổi gói...'
                   : isCurrent
                   ? '✓ Gói hiện tại'
-                  : plan.plan === 'FREE'
-                    ? 'Miễn phí'
-                    : 'Thanh toán gói này'}
+                  : checkoutButtonLabel(plan)}
               </button>
             </div>
           );

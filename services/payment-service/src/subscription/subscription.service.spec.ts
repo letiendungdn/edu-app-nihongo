@@ -223,8 +223,8 @@ describe("SubscriptionService", () => {
       );
       expect(stripe.createSubscription).not.toHaveBeenCalled();
       expect(res).toEqual({
-        clientSecret: null,
-        intentType: null,
+        clientSecret: "pi_secret_old",
+        intentType: "payment",
         subscriptionId: "sub_old",
         changedPlan: true,
       });

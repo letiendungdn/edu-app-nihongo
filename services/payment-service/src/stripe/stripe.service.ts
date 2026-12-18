@@ -123,11 +123,12 @@ export class StripeService {
     newPriceId: string
   ): Promise<Stripe.Subscription> {
     const sub = await this.stripe.subscriptions.retrieve(stripeSubId);
-    return this.stripe.subscriptions.update(stripeSubId, {
+    await this.stripe.subscriptions.update(stripeSubId, {
       items: [{ id: sub.items.data[0].id, price: newPriceId }],
       proration_behavior: "create_prorations",
       cancel_at_period_end: false,
     });
+    return this.retrieveSubscription(stripeSubId);
   }
 
   async activateTrialSubscription(
