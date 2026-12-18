@@ -126,6 +126,7 @@ export class StripeService {
     return this.stripe.subscriptions.update(stripeSubId, {
       items: [{ id: sub.items.data[0].id, price: newPriceId }],
       proration_behavior: "create_prorations",
+      cancel_at_period_end: false,
     });
   }
 

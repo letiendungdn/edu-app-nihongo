@@ -362,10 +362,17 @@ export default function PricingView() {
 
               <button
                 className={`btn btn-block${isPopular ? ' btn-primary' : ' btn-outline'}`}
-                disabled={isCurrent || plan.plan === 'FREE' || syncingPurchase}
+                disabled={
+                  isCurrent ||
+                  plan.plan === 'FREE' ||
+                  syncingPurchase ||
+                  checkoutLoading
+                }
                 onClick={() => handleSelect(plan.plan)}
               >
-                {isCurrent
+                {checkoutLoading
+                  ? 'Đang đổi gói...'
+                  : isCurrent
                   ? '✓ Gói hiện tại'
                   : plan.plan === 'FREE'
                     ? 'Miễn phí'
