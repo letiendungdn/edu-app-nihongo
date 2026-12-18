@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -56,7 +57,7 @@ class VocabSearchTest {
     @Test
     fun typingRomaji_showsMatchingVocabularyOffline() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.onNodeWithText("Tra từ").performClick()
+            compose.onNodeWithText("Tra từ").performScrollTo().performClick()
             // Ô nhập phải tự được chọn khi mở màn (không phải chạm vào trước mới gõ được)
             compose.waitForIdle()
             compose.onNodeWithTag("search_input").assertIsFocused()
