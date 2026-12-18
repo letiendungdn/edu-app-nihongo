@@ -1,5 +1,7 @@
 package com.edu.nihongo.presentation.search
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -7,8 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -25,8 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * End-to-end trên app thật: từ vựng nằm trong Room (như sau khi đã mở bài), vào Home → "Tra từ",
- * gõ kiểu bàn phím "kandou" (dữ liệu lưu "kandō shimasu") → thấy đúng từ, không cần mạng.
+ * End-to-end trên app thật: từ vựng nằm trong Room (như sau khi đã mở bài), mở màn Tra từ bằng
+ * deep link, gõ "kandou" (dữ liệu lưu "kandō shimasu") → thấy đúng từ, không cần mạng.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -56,8 +56,10 @@ class VocabSearchTest {
 
     @Test
     fun typingRomaji_showsMatchingVocabularyOffline() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.onNodeWithText("Tra từ").performScrollTo().performClick()
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("nihongo://vocab-search")).apply {
+            setClass(context, MainActivity::class.java)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
             // Ô nhập phải tự được chọn khi mở màn (không phải chạm vào trước mới gõ được)
             compose.waitForIdle()
             compose.onNodeWithTag("search_input").assertIsFocused()

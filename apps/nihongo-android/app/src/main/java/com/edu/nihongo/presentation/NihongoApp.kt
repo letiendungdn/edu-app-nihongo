@@ -112,7 +112,10 @@ fun NihongoApp() {
                 onLogin = { navController.navigate(Routes.LOGIN) },
             )
         }
-        composable(Routes.VOCAB_SEARCH) {
+        composable(
+            route = Routes.VOCAB_SEARCH,
+            deepLinks = listOf(navDeepLink { uriPattern = "nihongo://vocab-search" }),
+        ) {
             VocabSearchScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.LESSONS) {
