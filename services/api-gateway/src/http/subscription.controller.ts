@@ -30,6 +30,14 @@ export class SubscriptionController {
     return { message: "Subscription sẽ hủy vào cuối kỳ" };
   }
 
+  @Post("activate-trial")
+  @ApiOperation({ summary: "Kết thúc dùng thử và bắt đầu thanh toán subscription" })
+  activateTrial(@CurrentUser() user: AuthUserPayload) {
+    return this.payments.request("POST", "/api/subscriptions/activate-trial", {
+      user,
+    });
+  }
+
   @Post("refund")
   @ApiOperation({
     summary: "Hoàn tiền subscription (trong 7 ngày) và hủy gói ngay",

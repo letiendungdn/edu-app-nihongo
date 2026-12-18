@@ -40,6 +40,8 @@ type CurrentSubscriptionCardProps = {
   token: string;
   syncing?: boolean;
   onUpdated: () => void | Promise<void>;
+  onChangePlan: () => void;
+  onActivateTrial: () => void;
 };
 
 export default function CurrentSubscriptionCard({
@@ -49,6 +51,8 @@ export default function CurrentSubscriptionCard({
   token,
   syncing = false,
   onUpdated,
+  onChangePlan,
+  onActivateTrial,
 }: CurrentSubscriptionCardProps) {
   const [loading, setLoading] = useState<'refund' | 'cancel' | null>(null);
   const [error, setError] = useState('');
@@ -143,6 +147,25 @@ export default function CurrentSubscriptionCard({
       {message && <p className="pricing-my-plan-success">{message}</p>}
 
       <div className="pricing-my-plan-actions">
+        {subscription.status === 'TRIALING' && !syncing && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={loading !== null}
+            onClick={onActivateTrial}
+          >
+            Thanh toán ngay
+          </button>
+        )}
+        {!syncing && (
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={onChangePlan}
+          >
+            Đổi gói
+          </button>
+        )}
         {canRefund && !alreadyRefunded && !syncing && (
           <button
             type="button"

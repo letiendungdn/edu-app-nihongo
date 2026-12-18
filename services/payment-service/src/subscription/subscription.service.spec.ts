@@ -30,6 +30,7 @@ describe("SubscriptionService", () => {
     cancelSubscription: jest.Mock;
     retrieveSubscription: jest.Mock;
     updateSubscription: jest.Mock;
+    activateTrialSubscription: jest.Mock;
   };
 
   const userId = 1;
@@ -84,6 +85,7 @@ describe("SubscriptionService", () => {
       cancelSubscription: jest.fn(),
       retrieveSubscription: jest.fn(),
       updateSubscription: jest.fn(),
+      activateTrialSubscription: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -101,6 +103,47 @@ describe("SubscriptionService", () => {
 
     service = module.get(SubscriptionService);
     jest.clearAllMocks();
+  });
+
+  describe("activateTrialNow", () => {
+    it("ends trial and returns a payment client secret", async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 1,
+        userId,
+        plan: SubscriptionPlan.PRO_ANNUAL,
+        status: SubscriptionStatus.TRIALING,
+        stripeCustomerId: "cus_existing",
+        stripeSubscriptionId: "sub_trial",
+      });
+      stripe.retrieveSubscription.mockResolvedValue({
+        id: "sub_trial",
+        status: "trialing",
+        customer: "cus_existing",
+        items: { data: [{ id: "si_1", price: { id: "price_pro_annual" } }] },
+      });
+      stripe.activateTrialSubscription.mockResolvedValue({
+        id: "sub_trial",
+        status: "active",
+        customer: "cus_existing",
+        items: { data: [{ id: "si_1", price: { id: "price_pro_annual" } }] },
+        current_period_start: 1_700_000_000,
+        current_period_end: 1_700_086_400,
+        latest_invoice: {
+          payment_intent: { client_secret: "pi_activate_secret" },
+        },
+      });
+      prisma.subscription.upsert.mockResolvedValue({ id: 1 });
+
+      const result = await service.activateTrialNow(userId);
+
+      expect(stripe.activateTrialSubscription).toHaveBeenCalledWith("sub_trial");
+      expect(result).toEqual(
+        expect.objectContaining({
+          clientSecret: "pi_activate_secret",
+          subscriptionId: "sub_trial",
+        }),
+      );
+    });
   });
 
   describe("createOrUpgrade — đã có subscription trên Stripe", () => {

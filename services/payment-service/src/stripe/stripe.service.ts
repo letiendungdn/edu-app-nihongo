@@ -129,6 +129,16 @@ export class StripeService {
     });
   }
 
+  async activateTrialSubscription(
+    stripeSubId: string,
+  ): Promise<Stripe.Subscription> {
+    await this.stripe.subscriptions.update(stripeSubId, {
+      trial_end: "now",
+      proration_behavior: "none",
+    });
+    return this.retrieveSubscription(stripeSubId);
+  }
+
   async createPaymentIntent(params: {
     amountCents: number;
     currency: string;

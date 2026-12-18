@@ -4,7 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { createSubscription, fetchMyPayments, fetchSubscriptionPlans, fetchSubscriptionStatus } from '@/api';
+import {
+  activateTrialSubscription,
+  createSubscription,
+  fetchMyPayments,
+  fetchSubscriptionPlans,
+  fetchSubscriptionStatus,
+} from '@/api';
 import SubscriptionCheckoutPanel from '@/components/SubscriptionCheckoutPanel';
 import CurrentSubscriptionCard from '@/components/CurrentSubscriptionCard';
 import { useAuth } from '@/hooks/useAuth';
@@ -235,6 +241,41 @@ export default function PricingView() {
     setCheckoutError('');
   }, []);
 
+  const handleActivateTrial = useCallback(async () => {
+    if (!token) return;
+    const plan = resolveDisplaySubscription(currentSub, pendingPlan)?.plan;
+    if (!plan || plan === 'FREE') return;
+
+    setSelectedPlan(plan);
+    setCheckoutError('');
+    setClientSecret(null);
+    setCheckoutLoading(true);
+    try {
+      const res = await activateTrialSubscription(token);
+      if (!res.clientSecret) {
+        setSelectedPlan(null);
+        await syncAfterPurchase(plan);
+        return;
+      }
+      setClientSecret(res.clientSecret);
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error ? err.message : 'Không thể kết thúc dùng thử',
+      );
+    } finally {
+      setCheckoutLoading(false);
+    }
+  }, [token, currentSub, pendingPlan, syncAfterPurchase]);
+
+  const handleChangePlan = useCallback(() => {
+    requestAnimationFrame(() => {
+      document.querySelector('.plans-grid')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  }, []);
+
   const displaySub = resolveDisplaySubscription(currentSub, pendingPlan);
   const activePlanConfig = plans.find((p) => p.plan === displaySub?.plan);
 
@@ -269,6 +310,8 @@ export default function PricingView() {
           token={token}
           syncing={syncingPurchase}
           onUpdated={() => void reloadSubscription()}
+          onActivateTrial={() => void handleActivateTrial()}
+          onChangePlan={handleChangePlan}
         />
       )}
 

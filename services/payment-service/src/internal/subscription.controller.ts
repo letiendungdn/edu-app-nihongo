@@ -39,6 +39,11 @@ export class InternalSubscriptionController {
     return this.subscriptionService.cancel(this.userId(headers));
   }
 
+  @Post("activate-trial")
+  activateTrial(@Headers() headers: Record<string, string | undefined>) {
+    return this.subscriptionService.activateTrialNow(this.userId(headers));
+  }
+
   @Post("refund")
   refund(
     @Headers() headers: Record<string, string | undefined>,

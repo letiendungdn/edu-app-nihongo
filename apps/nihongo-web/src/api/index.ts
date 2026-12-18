@@ -1621,6 +1621,13 @@ export function cancelSubscription(token: string) {
   });
 }
 
+export function activateTrialSubscription(token: string) {
+  return apiRequest<CreateSubscriptionResponse>('/subscriptions/activate-trial', {
+    method: 'POST',
+    token,
+  });
+}
+
 export function requestSubscriptionRefund(token: string, reason?: string) {
   return apiRequest<RefundResult>('/subscriptions/refund', {
     method: 'POST',

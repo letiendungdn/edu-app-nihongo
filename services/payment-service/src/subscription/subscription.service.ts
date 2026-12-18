@@ -274,6 +274,57 @@ export class SubscriptionService {
     return { items, total, page: safePage, limit: safeLimit };
   }
 
+  async activateTrialNow(userId: number) {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    if (!sub?.stripeSubscriptionId) {
+      throw new BadRequestException("Không có subscription để thanh toán");
+    }
+
+    const existing = await this.stripe.retrieveSubscription(sub.stripeSubscriptionId);
+    if (existing.status !== "trialing") {
+      throw new BadRequestException("Subscription không còn đang dùng thử");
+    }
+
+    const updated = await this.stripe.activateTrialSubscription(existing.id);
+    const customerId =
+      typeof updated.customer === "string"
+        ? updated.customer
+        : updated.customer.id;
+    const priceId = updated.items.data[0]?.price?.id;
+    if (priceId) {
+      await this.persist(userId, sub, sub.plan, updated, customerId, priceId);
+    }
+
+    const invoice =
+      updated.latest_invoice && typeof updated.latest_invoice !== "string"
+        ? updated.latest_invoice
+        : null;
+    const invoiceRecord = invoice as unknown as {
+      payment_intent?: string | { client_secret?: string };
+      confirmation_secret?: { client_secret?: string };
+    } | null;
+    const paymentIntent =
+      invoiceRecord?.payment_intent &&
+      typeof invoiceRecord.payment_intent !== "string"
+        ? invoiceRecord.payment_intent
+        : null;
+    const paymentSecret =
+      paymentIntent?.client_secret ??
+      invoiceRecord?.confirmation_secret?.client_secret ??
+      null;
+    if (paymentSecret) {
+      return withIntentType(paymentSecret, updated.id);
+    } else {
+      return {
+        clientSecret: null,
+        intentType: null,
+        subscriptionId: updated.id,
+      };
+    }
+  }
+
   async requestRefund(userId: number, reason?: string) {
     const payment = await this.prisma.payment.findFirst({
       where: {
