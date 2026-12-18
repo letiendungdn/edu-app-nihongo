@@ -31,6 +31,8 @@ describe("SubscriptionService", () => {
     retrieveSubscription: jest.Mock;
     updateSubscription: jest.Mock;
     activateTrialSubscription: jest.Mock;
+    setDefaultPaymentMethod: jest.Mock;
+    getCustomerDefaultPaymentMethodId: jest.Mock;
   };
 
   const userId = 1;
@@ -86,6 +88,8 @@ describe("SubscriptionService", () => {
       retrieveSubscription: jest.fn(),
       updateSubscription: jest.fn(),
       activateTrialSubscription: jest.fn(),
+      setDefaultPaymentMethod: jest.fn(),
+      getCustomerDefaultPaymentMethodId: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -120,7 +124,10 @@ describe("SubscriptionService", () => {
         status: "trialing",
         customer: "cus_existing",
         items: { data: [{ id: "si_1", price: { id: "price_pro_annual" } }] },
+        default_payment_method: "pm_trial",
       });
+      stripe.getCustomerDefaultPaymentMethodId.mockResolvedValue("pm_trial");
+      stripe.setDefaultPaymentMethod.mockResolvedValue(undefined);
       stripe.activateTrialSubscription.mockResolvedValue({
         id: "sub_trial",
         status: "active",

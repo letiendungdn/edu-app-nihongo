@@ -287,11 +287,59 @@ export class SubscriptionService {
       throw new BadRequestException("Subscription không còn đang dùng thử");
     }
 
-    const updated = await this.stripe.activateTrialSubscription(existing.id);
+    const existingRecord = existing as unknown as {
+      default_payment_method?: string | { id: string };
+      pending_setup_intent?: string | {
+        client_secret?: string;
+        payment_method?: string | { id: string };
+      };
+    };
     const customerId =
-      typeof updated.customer === "string"
-        ? updated.customer
-        : updated.customer.id;
+      typeof existing.customer === "string"
+        ? existing.customer
+        : existing.customer.id;
+    const setupIntent =
+      existingRecord.pending_setup_intent &&
+      typeof existingRecord.pending_setup_intent !== "string"
+        ? existingRecord.pending_setup_intent
+        : null;
+    const setupPaymentMethod =
+      setupIntent?.payment_method &&
+      typeof setupIntent.payment_method !== "string"
+        ? setupIntent.payment_method.id
+        : typeof setupIntent?.payment_method === "string"
+          ? setupIntent.payment_method
+          : null;
+    const subscriptionPaymentMethod =
+      existingRecord.default_payment_method &&
+      typeof existingRecord.default_payment_method !== "string"
+        ? existingRecord.default_payment_method.id
+        : typeof existingRecord.default_payment_method === "string"
+          ? existingRecord.default_payment_method
+          : null;
+    const customerPaymentMethod =
+      await this.stripe.getCustomerDefaultPaymentMethodId(customerId);
+    const paymentMethodId =
+      setupPaymentMethod ??
+      subscriptionPaymentMethod ??
+      customerPaymentMethod;
+
+    if (!paymentMethodId) {
+      if (setupIntent?.client_secret) {
+        return withIntentType(setupIntent.client_secret, existing.id);
+      }
+      throw new BadRequestException(
+        "Gói dùng thử chưa có phương thức thanh toán. Vui lòng nhập thẻ.",
+      );
+    }
+
+    await this.stripe.setDefaultPaymentMethod(
+      customerId,
+      paymentMethodId,
+      existing.id,
+    );
+
+    const updated = await this.stripe.activateTrialSubscription(existing.id);
     const priceId = updated.items.data[0]?.price?.id;
     if (priceId) {
       await this.persist(userId, sub, sub.plan, updated, customerId, priceId);

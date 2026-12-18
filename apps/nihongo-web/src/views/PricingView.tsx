@@ -74,6 +74,7 @@ export default function PricingView() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [pendingPlan, setPendingPlan] = useState<SubscriptionPlan | null>(null);
   const [syncingPurchase, setSyncingPurchase] = useState(false);
+  const [activatingTrial, setActivatingTrial] = useState(false);
   const checkoutRef = useRef<HTMLElement | null>(null);
 
   const reloadSubscription = useCallback(async () => {
@@ -224,15 +225,36 @@ export default function PricingView() {
 
   const handleCheckoutSuccess = useCallback(
     async (purchasedPlan: SubscriptionPlan) => {
+      if (activatingTrial && token) {
+        setCheckoutLoading(true);
+        try {
+          const res = await activateTrialSubscription(token);
+          if (res.clientSecret && res.clientSecret.startsWith('pi_')) {
+            setActivatingTrial(false);
+            setClientSecret(res.clientSecret);
+            setSelectedPlan(purchasedPlan);
+            setCheckoutLoading(false);
+            return;
+          }
+        } catch (err) {
+          setActivatingTrial(false);
+          setCheckoutError(
+            err instanceof Error ? err.message : 'Không thể bắt đầu thanh toán',
+          );
+          setCheckoutLoading(false);
+          return;
+        }
+      }
       setSelectedPlan(null);
       setClientSecret(null);
       setCheckoutError('');
+      setActivatingTrial(false);
       await syncAfterPurchase(purchasedPlan);
       requestAnimationFrame(() => {
         document.querySelector('.pricing-my-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     },
-    [syncAfterPurchase],
+    [syncAfterPurchase, activatingTrial, token],
   );
 
   const handleCancelCheckout = useCallback(() => {
@@ -257,6 +279,7 @@ export default function PricingView() {
         await syncAfterPurchase(plan);
         return;
       }
+      setActivatingTrial(res.clientSecret.startsWith('seti_'));
       setClientSecret(res.clientSecret);
     } catch (err) {
       setCheckoutError(
