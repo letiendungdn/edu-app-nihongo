@@ -68,6 +68,7 @@ export default function PricingView() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [pendingPlan, setPendingPlan] = useState<SubscriptionPlan | null>(null);
   const [syncingPurchase, setSyncingPurchase] = useState(false);
+  const checkoutRef = useRef<HTMLElement | null>(null);
 
   const reloadSubscription = useCallback(async () => {
     if (!token) return null;
@@ -208,6 +209,13 @@ export default function PricingView() {
     void startCheckout(planParam);
   }, [searchParams, isAuthenticated, startCheckout]);
 
+  useEffect(() => {
+    if (!selectedPlan || (!checkoutLoading && !checkoutError && !clientSecret)) return;
+    requestAnimationFrame(() => {
+      checkoutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [selectedPlan, checkoutLoading, checkoutError, clientSecret]);
+
   const handleCheckoutSuccess = useCallback(
     async (purchasedPlan: SubscriptionPlan) => {
       setSelectedPlan(null);
@@ -291,7 +299,11 @@ export default function PricingView() {
                 disabled={isCurrent || plan.plan === 'FREE' || syncingPurchase}
                 onClick={() => handleSelect(plan.plan)}
               >
-                {isCurrent ? '✓ Gói hiện tại' : plan.plan === 'FREE' ? 'Miễn phí' : 'Chọn gói này'}
+                {isCurrent
+                  ? '✓ Gói hiện tại'
+                  : plan.plan === 'FREE'
+                    ? 'Miễn phí'
+                    : 'Thanh toán gói này'}
               </button>
             </div>
           );
@@ -299,7 +311,12 @@ export default function PricingView() {
       </div>
 
       {(checkoutLoading || checkoutError || clientSecret) && selectedPlan && !syncingPurchase && (
-        <section className="pricing-checkout glass-panel">
+        <section
+          ref={checkoutRef}
+          id="pricing-checkout"
+          className="pricing-checkout glass-panel"
+          aria-label="Thanh toán gói đăng ký"
+        >
           {checkoutLoading && <p className="page-loading">Đang mở form thẻ thanh toán...</p>}
           {checkoutError && (
             <div className="checkout-error-panel">

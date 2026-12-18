@@ -153,6 +153,7 @@
   max-width: 560px;
   margin: 0 auto 2rem;
   padding: 1.5rem;
+  scroll-margin-top: 6rem;
 }
 
 .plan-card {
