@@ -20,6 +20,7 @@ import com.edu.nihongo.presentation.progress.ProgressScreen
 import com.edu.nihongo.presentation.reading.ReadingDetailScreen
 import com.edu.nihongo.presentation.reading.ReadingListScreen
 import com.edu.nihongo.presentation.ai_tutor.AiTutorScreen
+import com.edu.nihongo.presentation.automotive.AutomotiveLabScreen
 import com.edu.nihongo.presentation.camera.CameraTranslateScreen
 import com.edu.nihongo.presentation.home.HomeScreen
 import com.edu.nihongo.presentation.kanji.KanjiDrawScreen
@@ -58,6 +59,7 @@ object Routes {
     const val PREMIUM = "premium"
     const val VOCAB_SEARCH = "vocab-search"
     const val MY_WORDS = "my-words"
+    const val AUTOMOTIVE_LAB = "automotive-lab"
 
     fun chat(roomId: Long) = "community/$roomId"
     fun reading(id: Long) = "reading/$id"
@@ -98,7 +100,11 @@ fun NihongoApp() {
                 onPremium = { navController.navigate(Routes.PREMIUM) },
                 onSearch = { navController.navigate(Routes.VOCAB_SEARCH) },
                 onMyWords = { navController.navigate(Routes.MY_WORDS) },
+                onAutomotiveLab = { navController.navigate(Routes.AUTOMOTIVE_LAB) },
             )
+        }
+        composable(Routes.AUTOMOTIVE_LAB) {
+            AutomotiveLabScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.MY_WORDS) {
             PersonalWordsScreen(

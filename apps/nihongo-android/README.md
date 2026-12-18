@@ -18,6 +18,7 @@ App Android native Kotlin cho EDU APP — offline-first + dịch camera trực t
 | SRS | Ôn tập SM-2, ghi local + queue sync |
 | Đăng nhập | `POST /api/auth/login` |
 | **Dịch camera** | Stream camera live → OCR → `POST /api/translate` → overlay tiếng Việt |
+| **Android Automotive Lab** | Mô phỏng vehicle state/VHAL, kiến trúc AAOS và câu hỏi phỏng vấn |
 
 ## API mặc định
 
@@ -65,6 +66,12 @@ domain/         → Entity, Repository interface, UseCase
 data/           → Room, Retrofit, RepositoryImpl
 di/             → Hilt modules
 ```
+
+## Học Android Automotive
+
+Tài liệu lộ trình 6 tuần, kiến trúc AAOS/VHAL, câu hỏi phỏng vấn và bài tập:
+
+- [docs/learn-android-automotive.md](../../docs/learn-android-automotive.md)
 
 ## Dịch camera
 

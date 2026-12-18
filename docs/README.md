@@ -205,15 +205,16 @@ Các app mobile của project, từ nền tảng đến tính năng và bảo m�
 | 5 | [learn-android-fundamentals.md](./learn-android-fundamentals.md) | Android 3/4: hệ điều hành chạy app thế nào: tiến trình, vòng đời, chạy nền, quyền, bảo mật |
 | 6 | [learn-android-features.md](./learn-android-features.md) | Android 4/4: nhật ký làm 9 tính năng và 5 lỗi chỉ lộ ra khi chạy thật |
 | 7 | [learn-android-framework.md](./learn-android-framework.md) | Android nâng cao: khởi động, system service, Binder, lab AIDL trong app, SELinux, HAL, Android Automotive |
-| 8 | [learn-android-build-app.md](./learn-android-build-app.md) | Làm một màn hình Android trọn vẹn (Sổ từ của tôi): Retrofit, Hilt, ViewModel, Compose, test MockWebServer, chạy trên máy ảo |
-| 9 | [learn-swift-ios.md](./learn-swift-ios.md) | Swift/SwiftUI qua nihongo-ios |
-| 10 | [learn-flutter.md](./learn-flutter.md) | Lộ trình 8 tuần học Flutter từ code thật của nihongo_flutter |
-| 11 | [learn-react-native.md](./learn-react-native.md) | React Native qua nihongo-mobile: màn hình, điều hướng, SQLite offline, test |
-| 12 | [learn-react-native-build-app.md](./learn-react-native-build-app.md) | Làm một màn hình Expo trọn vẹn (Sổ từ của tôi): gọi API qua axios, đăng nhập, danh sách, form, test, chạy trên máy ảo |
-| 13 | [learn-react-native-native-code.md](./learn-react-native-native-code.md) | React Native CLI + code native: tự viết Turbo Module bằng Kotlin và Swift, chạy thật trên Android/iOS |
-| 14 | [learn-ml-mobile.md](./learn-ml-mobile.md) | Machine learning trong app mobile: on-device, LLM, SRS thông minh |
-| 15 | [security-owasp-mobile.md](./security-owasp-mobile.md) | Bảo mật mobile theo OWASP |
-| 16 | [mobile-qa.md](./mobile-qa.md) | Hỏi đáp mobile: lưu ảnh, tràn cache, kéo xuống tải tiếp |
+| 8 | [learn-android-automotive.md](./learn-android-automotive.md) | Học Android Automotive: AAOS, VHAL, CarService, HAL, Binder, lifecycle xe, lab mock và phỏng vấn |
+| 9 | [learn-android-build-app.md](./learn-android-build-app.md) | Làm một màn hình Android trọn vẹn (Sổ từ của tôi): Retrofit, Hilt, ViewModel, Compose, test MockWebServer, chạy trên máy ảo |
+| 10 | [learn-swift-ios.md](./learn-swift-ios.md) | Swift/SwiftUI qua nihongo-ios |
+| 11 | [learn-flutter.md](./learn-flutter.md) | Lộ trình 8 tuần học Flutter từ code thật của nihongo_flutter |
+| 12 | [learn-react-native.md](./learn-react-native.md) | React Native qua nihongo-mobile: màn hình, điều hướng, SQLite offline, test |
+| 13 | [learn-react-native-build-app.md](./learn-react-native-build-app.md) | Làm một màn hình Expo trọn vẹn (Sổ từ của tôi): gọi API qua axios, đăng nhập, danh sách, form, test, chạy trên máy ảo |
+| 14 | [learn-react-native-native-code.md](./learn-react-native-native-code.md) | React Native CLI + code native: tự viết Turbo Module bằng Kotlin và Swift, chạy thật trên Android/iOS |
+| 15 | [learn-ml-mobile.md](./learn-ml-mobile.md) | Machine learning trong app mobile: on-device, LLM, SRS thông minh |
+| 16 | [security-owasp-mobile.md](./security-owasp-mobile.md) | Bảo mật mobile theo OWASP |
+| 17 | [mobile-qa.md](./mobile-qa.md) | Hỏi đáp mobile: lưu ảnh, tràn cache, kéo xuống tải tiếp |
 
 ---
 

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Replay
@@ -78,6 +79,7 @@ fun HomeScreen(
     onPremium: () -> Unit,
     onSearch: () -> Unit,
     onMyWords: () -> Unit = {},
+    onAutomotiveLab: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle(initialValue = true)
@@ -130,6 +132,16 @@ fun HomeScreen(
             item { NotificationPermissionCard() }
 
             item { SectionLabel("HỌC TẬP") }
+
+            item {
+                NavCard(
+                    title = "Android Automotive Lab",
+                    subtitle = "Mô phỏng vehicle state, VHAL và câu hỏi phỏng vấn",
+                    icon = Icons.Rounded.DirectionsCar,
+                    onClick = onAutomotiveLab,
+                    badge = "MỚI",
+                )
+            }
 
             item {
                 NavCard(
