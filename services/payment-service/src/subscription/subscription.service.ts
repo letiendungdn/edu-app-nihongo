@@ -292,6 +292,7 @@ export class SubscriptionService {
       pending_setup_intent?: string | {
         client_secret?: string;
         payment_method?: string | { id: string };
+        status?: string;
       };
     };
     const customerId =
@@ -319,18 +320,30 @@ export class SubscriptionService {
           : null;
     const customerPaymentMethod =
       await this.stripe.getCustomerDefaultPaymentMethodId(customerId);
-    const paymentMethodId =
+    const knownPaymentMethod =
       setupPaymentMethod ??
       subscriptionPaymentMethod ??
       customerPaymentMethod;
+    const savedCards =
+      knownPaymentMethod ? [] : await this.paymentMethodService.listCards(userId);
+    const savedCardPaymentMethod =
+      savedCards.length > 0 ? savedCards[0].id : null;
+    const paymentMethodId =
+      setupPaymentMethod ??
+      subscriptionPaymentMethod ??
+      customerPaymentMethod ??
+      savedCardPaymentMethod;
 
     if (!paymentMethodId) {
-      if (setupIntent?.client_secret) {
+      if (
+        setupIntent?.status === "requires_payment_method" &&
+        setupIntent.client_secret
+      ) {
         return withIntentType(setupIntent.client_secret, existing.id);
       }
-      throw new BadRequestException(
-        "Gói dùng thử chưa có phương thức thanh toán. Vui lòng nhập thẻ.",
-      );
+      const freshSetup =
+        await this.paymentMethodService.createSetupIntent(userId);
+      return withIntentType(freshSetup.clientSecret, existing.id);
     }
 
     await this.stripe.setDefaultPaymentMethod(

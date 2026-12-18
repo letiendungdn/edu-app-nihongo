@@ -117,35 +117,40 @@ export default function SubscriptionPaymentForm({
   async function confirmWithNewCard() {
     if (!stripe || !elements) return;
 
-    const returnUrl = `${window.location.origin}/pricing?success=1`;
-    const isSetupIntent = clientSecret.startsWith('seti_');
+    try {
+      const returnUrl = `${window.location.origin}/pricing?success=1`;
+      const isSetupIntent = clientSecret.startsWith('seti_');
 
-    const result = isSetupIntent
-      ? await stripe.confirmSetup({
-          elements,
-          confirmParams: { return_url: returnUrl },
-          redirect: 'if_required',
-        })
-      : await stripe.confirmPayment({
-          elements,
-          confirmParams: { return_url: returnUrl },
-          redirect: 'if_required',
-        });
+      const result = isSetupIntent
+        ? await stripe.confirmSetup({
+            elements,
+            confirmParams: { return_url: returnUrl },
+            redirect: 'if_required',
+          })
+        : await stripe.confirmPayment({
+            elements,
+            confirmParams: { return_url: returnUrl },
+            redirect: 'if_required',
+          });
 
-    if (result.error) {
-      setError(result.error.message ?? 'Thanh toán thất bại');
-      setProcessing(false);
-      return;
-    }
+      if (result.error) {
+        setError(result.error.message ?? 'Thanh toán thất bại');
+        setProcessing(false);
+        return;
+      }
 
-    const setupIntent = 'setupIntent' in result ? result.setupIntent : undefined;
-    const paymentIntent = 'paymentIntent' in result ? result.paymentIntent : undefined;
-    const paid = isPaidSubscriptionIntent(clientSecret, setupIntent, paymentIntent);
+      const setupIntent = 'setupIntent' in result ? result.setupIntent : undefined;
+      const paymentIntent = 'paymentIntent' in result ? result.paymentIntent : undefined;
+      const paid = isPaidSubscriptionIntent(clientSecret, setupIntent, paymentIntent);
 
-    if (paid) {
-      onSuccess();
-    } else {
-      setError('Thanh toán chưa hoàn tất. Vui lòng kiểm tra thẻ và thử lại.');
+      if (paid) {
+        onSuccess();
+      } else {
+        setError('Thanh toán chưa hoàn tất. Vui lòng kiểm tra thẻ và thử lại.');
+        setProcessing(false);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải hoặc xác nhận thẻ');
       setProcessing(false);
     }
   }

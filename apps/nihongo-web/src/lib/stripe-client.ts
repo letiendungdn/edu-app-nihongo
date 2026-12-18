@@ -35,7 +35,4 @@ export const cardPaymentElementOptions = {
     radios: 'auto' as const,
     spacedAccordionItems: false,
   },
-  savedPaymentMethodOptions: {
-    allowRedisplayFilters: ['always', 'limited', 'unspecified'] as const,
-  },
 };
