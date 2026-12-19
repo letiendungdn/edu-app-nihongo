@@ -49,7 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return subscribeAuthToken((next) => {
       setToken(next);
-      if (!next) {
+      if (next) {
+        // Access token mới có thể thay đổi quyền content; refetch dữ liệu React Query đang mở
+        // thay vì tiếp tục dùng cache được tải khi nhận diện người dùng là FREE/BASIC.
+        void queryClient.invalidateQueries({ refetchType: 'active' });
+      } else {
         // Đăng xuất hoặc phiên hết hạn (refresh bị từ chối): không để dữ liệu riêng lại trong cache
         setUser(null);
         queryClient.clear();

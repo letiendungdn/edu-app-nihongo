@@ -1,4 +1,4 @@
-import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ExtractJwt } from 'passport-jwt';
 import type { AuthRequest } from './current-user.decorator';
@@ -17,7 +17,7 @@ export class OptionalJwtAuthGuard extends AuthGuard('jwt') {
 
   handleRequest<T>(err: Error | null, user: T): T {
     if (err || !user) {
-      return null as T;
+      throw new UnauthorizedException('Access token không hợp lệ hoặc đã hết hạn');
     }
     return user;
   }
