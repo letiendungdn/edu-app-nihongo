@@ -73,7 +73,7 @@ export default function ConversationView() {
       <header className="drill-header">
         <h2 className="view-title">会話 — Giao tiếp thông dụng</h2>
         <p className="drill-subtitle">
-          Bài 自己紹介 mẫu (lập trình viên 30 tuổi, Đà Nẵng), rồi kho câu hay dùng hằng ngày (N5).
+          Bài 自己紹介 mẫu (lập trình viên 29 tuổi, Đà Nẵng), rồi kho câu hay dùng hằng ngày (N5).
           Bấm thẻ để nghe.{' '}
           <Link href="/roleplay">Đóng vai hội thoại</Link>
         </p>
@@ -95,7 +95,7 @@ export default function ConversationView() {
         <>
           <section className="drill-card intro-script">
             <p className="drill-meta">
-              Bài mẫu của Dũng — lập trình viên · Đà Nẵng · đổi tên / quê / nghề cho đúng bạn
+              Bài mẫu của Dũng — IT · full-stack · mobile · Đà Nẵng · JLPT N2
             </p>
             <p className="drill-prompt japanese-text" style={{ fontSize: '1.25rem' }}>
               {hideJa ? '……' : line.ja}
