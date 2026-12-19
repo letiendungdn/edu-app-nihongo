@@ -49,12 +49,16 @@ export class InternalPaymentsController {
   listForAdmin(
     @Query("userId") userId?: string,
     @Query("status") status?: PaymentStatus,
+    @Query("dateFrom") dateFrom?: string,
+    @Query("dateTo") dateTo?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
   ) {
     return this.refunds.listPaymentsForAdmin({
       userId: userId ? Number(userId) : undefined,
       status,
+      dateFrom,
+      dateTo,
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });

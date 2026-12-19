@@ -74,6 +74,8 @@ export class RefundService {
   async listPaymentsForAdmin(params: {
     userId?: number;
     status?: PaymentStatus;
+    dateFrom?: string;
+    dateTo?: string;
     page?: number;
     limit?: number;
   }) {
@@ -84,9 +86,25 @@ export class RefundService {
     const where: {
       userId?: number;
       status?: PaymentStatus;
+      createdAt?: { gte?: Date; lte?: Date };
     } = {};
     if (params.userId) where.userId = params.userId;
     if (params.status) where.status = params.status;
+    if (params.dateFrom || params.dateTo) {
+      const createdAt: { gte?: Date; lte?: Date } = {};
+      if (params.dateFrom) {
+        const dateFrom = new Date(params.dateFrom);
+        if (!Number.isNaN(dateFrom.getTime())) createdAt.gte = dateFrom;
+      }
+      if (params.dateTo) {
+        const dateTo = new Date(params.dateTo);
+        if (!Number.isNaN(dateTo.getTime())) {
+          dateTo.setHours(23, 59, 59, 999);
+          createdAt.lte = dateTo;
+        }
+      }
+      if (createdAt.gte || createdAt.lte) where.createdAt = createdAt;
+    }
 
     const [items, total] = await Promise.all([
       this.prisma.payment.findMany({

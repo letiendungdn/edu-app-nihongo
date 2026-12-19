@@ -568,6 +568,11 @@ export interface AdminUserSummary {
   role: string;
   name: string | null;
   createdAt: string;
+  subscription: {
+    plan: SubscriptionPlan;
+    status: SubscriptionStatus;
+    cancelAtPeriodEnd: boolean;
+  } | null;
   _count: { examResults: number };
 }
 

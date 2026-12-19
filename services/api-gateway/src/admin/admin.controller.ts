@@ -92,12 +92,14 @@ export class AdminController {
     @CurrentUser() user: AuthUserPayload,
     @Query("userId") userId?: string,
     @Query("status") status?: PaymentStatus,
+    @Query("dateFrom") dateFrom?: string,
+    @Query("dateTo") dateTo?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string
   ) {
     return this.payments.request("GET", "/api/payments/admin", {
       user,
-      query: { userId, status, page, limit },
+      query: { userId, status, dateFrom, dateTo, page, limit },
     });
   }
 

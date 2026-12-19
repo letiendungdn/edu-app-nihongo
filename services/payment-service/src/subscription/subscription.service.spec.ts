@@ -23,6 +23,9 @@ describe("SubscriptionService", () => {
       findMany: jest.Mock;
       count: jest.Mock;
     };
+    payment: {
+      upsert: jest.Mock;
+    };
   };
   let stripe: {
     createCustomer: jest.Mock;
@@ -53,14 +56,19 @@ describe("SubscriptionService", () => {
           include: {
             user: { select: { id: true, email: true, name: true } },
           },
-        }),
+        })
       );
-      expect(result).toEqual({ items: [{ id: 2 }], total: 31, page: 2, limit: 30 });
+      expect(result).toEqual({
+        items: [{ id: 2 }],
+        total: 31,
+        page: 2,
+        limit: 30,
+      });
     });
 
     it("rejects invalid admin user filters", async () => {
       await expect(service.getAdminHistory(0)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
     });
   });
@@ -79,6 +87,9 @@ describe("SubscriptionService", () => {
         create: jest.fn(),
         findMany: jest.fn(),
         count: jest.fn(),
+      },
+      payment: {
+        upsert: jest.fn(),
       },
     };
     stripe = {
@@ -132,7 +143,7 @@ describe("SubscriptionService", () => {
             status: SubscriptionStatus.ACTIVE,
             stripeSubscriptionId: null,
           }),
-        }),
+        })
       );
       expect(result).toEqual({
         plan: SubscriptionPlan.PRO,
@@ -160,7 +171,7 @@ describe("SubscriptionService", () => {
             plan: SubscriptionPlan.FREE,
             status: SubscriptionStatus.CANCELED,
           }),
-        }),
+        })
       );
       expect(result).toEqual({
         plan: SubscriptionPlan.FREE,
@@ -203,12 +214,14 @@ describe("SubscriptionService", () => {
 
       const result = await service.activateTrialNow(userId);
 
-      expect(stripe.activateTrialSubscription).toHaveBeenCalledWith("sub_trial");
+      expect(stripe.activateTrialSubscription).toHaveBeenCalledWith(
+        "sub_trial"
+      );
       expect(result).toEqual(
         expect.objectContaining({
           clientSecret: "pi_activate_secret",
           subscriptionId: "sub_trial",
-        }),
+        })
       );
     });
   });
@@ -242,7 +255,7 @@ describe("SubscriptionService", () => {
 
     it("chưa thanh toán xong cùng gói → DÙNG LẠI, không tạo subscription mới", async () => {
       stripe.retrieveSubscription.mockResolvedValue(
-        stripeSub("incomplete", "price_pro"),
+        stripeSub("incomplete", "price_pro")
       );
 
       const res = await service.createOrUpgrade(userId, SubscriptionPlan.PRO);
@@ -258,11 +271,11 @@ describe("SubscriptionService", () => {
 
     it("đang dùng đúng gói này → báo trùng, không tạo subscription thứ hai", async () => {
       stripe.retrieveSubscription.mockResolvedValue(
-        stripeSub("active", "price_pro"),
+        stripeSub("active", "price_pro")
       );
 
       await expect(
-        service.createOrUpgrade(userId, SubscriptionPlan.PRO),
+        service.createOrUpgrade(userId, SubscriptionPlan.PRO)
       ).rejects.toThrow(ConflictException);
       expect(stripe.createSubscription).not.toHaveBeenCalled();
     });
@@ -275,11 +288,11 @@ describe("SubscriptionService", () => {
         stripeSubscriptionId: "sub_old",
       });
       stripe.retrieveSubscription.mockResolvedValue(
-        stripeSub("active", "price_pro_annual"),
+        stripeSub("active", "price_pro_annual")
       );
 
       await expect(
-        service.createOrUpgrade(userId, SubscriptionPlan.PRO),
+        service.createOrUpgrade(userId, SubscriptionPlan.PRO)
       ).rejects.toThrow(BadRequestException);
       expect(stripe.updateSubscription).not.toHaveBeenCalled();
       expect(stripe.createSubscription).not.toHaveBeenCalled();
@@ -287,17 +300,17 @@ describe("SubscriptionService", () => {
 
     it("nâng gói → đổi giá trên CHÍNH subscription cũ (bản cũ tạo cái thứ hai, gói cũ vẫn trừ tiền)", async () => {
       stripe.retrieveSubscription.mockResolvedValue(
-        stripeSub("active", "price_basic"),
+        stripeSub("active", "price_basic")
       );
       stripe.updateSubscription.mockResolvedValue(
-        stripeSub("active", "price_pro"),
+        stripeSub("active", "price_pro")
       );
 
       const res = await service.createOrUpgrade(userId, SubscriptionPlan.PRO);
 
       expect(stripe.updateSubscription).toHaveBeenCalledWith(
         "sub_old",
-        "price_pro",
+        "price_pro"
       );
       expect(stripe.createSubscription).not.toHaveBeenCalled();
       expect(res).toEqual({
@@ -312,7 +325,7 @@ describe("SubscriptionService", () => {
             stripeSubscriptionId: "sub_old",
             stripePriceId: "price_pro",
           }),
-        }),
+        })
       );
       expect(prisma.subscriptionHistoryEvent.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -323,13 +336,48 @@ describe("SubscriptionService", () => {
             toPlan: SubscriptionPlan.PRO,
             toStatus: SubscriptionStatus.ACTIVE,
           }),
-        }),
+        })
+      );
+    });
+
+    it("nâng gói tạo bản ghi thanh toán subscription để hiển thị trong lịch sử", async () => {
+      stripe.retrieveSubscription.mockResolvedValue(
+        stripeSub("active", "price_basic")
+      );
+      stripe.updateSubscription.mockResolvedValue({
+        ...stripeSub("active", "price_pro"),
+        latest_invoice: {
+          amount_paid: 2500,
+          currency: "usd",
+          hosted_invoice_url: "https://invoice.test/pro",
+          payment_intent: {
+            id: "pi_upgrade",
+            latest_charge: "ch_upgrade",
+          },
+        },
+      });
+
+      await service.createOrUpgrade(userId, SubscriptionPlan.PRO);
+
+      expect(prisma.payment.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { stripePaymentIntentId: "pi_upgrade" },
+          create: expect.objectContaining({
+            userId,
+            amountCents: 2500,
+            currency: "USD",
+            status: "SUCCEEDED",
+            stripePaymentIntentId: "pi_upgrade",
+            stripeChargeId: "ch_upgrade",
+            subscriptionId: 1,
+          }),
+        })
       );
     });
 
     it("đổi sang gói khác khi cái cũ còn dở → hủy cái dở rồi mới tạo", async () => {
       stripe.retrieveSubscription.mockResolvedValue(
-        stripeSub("incomplete", "price_basic"),
+        stripeSub("incomplete", "price_basic")
       );
       stripe.createSubscription.mockResolvedValue({
         ...stripeSub("incomplete", "price_pro"),
@@ -345,7 +393,7 @@ describe("SubscriptionService", () => {
 
     it("subscription cũ đã hủy → tạo mới với khóa idempotency theo người dùng + giá", async () => {
       stripe.retrieveSubscription.mockResolvedValue(
-        stripeSub("canceled", "price_pro"),
+        stripeSub("canceled", "price_pro")
       );
       stripe.createSubscription.mockResolvedValue({
         ...stripeSub("incomplete", "price_pro"),
@@ -357,9 +405,9 @@ describe("SubscriptionService", () => {
       expect(stripe.createSubscription).toHaveBeenCalledWith(
         expect.objectContaining({
           idempotencyKey: expect.stringMatching(
-            /^subscription:user-1:price_pro:new-card:\d+$/,
+            /^subscription:user-1:price_pro:new-card:\d+$/
           ),
-        }),
+        })
       );
     });
   });
@@ -373,7 +421,7 @@ describe("SubscriptionService", () => {
       });
 
       await expect(
-        service.createOrUpgrade(userId, SubscriptionPlan.PRO),
+        service.createOrUpgrade(userId, SubscriptionPlan.PRO)
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -401,14 +449,14 @@ describe("SubscriptionService", () => {
       expect(stripe.createCustomer).toHaveBeenCalledWith(
         mockUser.email,
         mockUser.name,
-        "customer:user-1", // gọi trùng → Stripe trả đúng customer cũ
+        "customer:user-1" // gọi trùng → Stripe trả đúng customer cũ
       );
       expect(stripe.createSubscription).toHaveBeenCalledWith(
         expect.objectContaining({
           customerId: "cus_new",
           priceId: "price_pro",
           trialDays: 7,
-        }),
+        })
       );
     });
 
@@ -437,7 +485,7 @@ describe("SubscriptionService", () => {
 
       expect(stripe.createCustomer).not.toHaveBeenCalled();
       expect(stripe.createSubscription).toHaveBeenCalledWith(
-        expect.objectContaining({ customerId: "cus_existing" }),
+        expect.objectContaining({ customerId: "cus_existing" })
       );
     });
 
@@ -473,7 +521,7 @@ describe("SubscriptionService", () => {
             stripeCustomerId: "cus_1",
             stripeSubscriptionId: "sub_1",
           }),
-        }),
+        })
       );
       expect(prisma.subscriptionHistoryEvent.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -483,7 +531,7 @@ describe("SubscriptionService", () => {
             toPlan: SubscriptionPlan.PRO,
             toStatus: SubscriptionStatus.TRIALING,
           }),
-        }),
+        })
       );
     });
 
@@ -508,7 +556,7 @@ describe("SubscriptionService", () => {
 
       const result = await service.createOrUpgrade(
         userId,
-        SubscriptionPlan.PRO,
+        SubscriptionPlan.PRO
       );
 
       expect(result).toEqual({
@@ -537,7 +585,7 @@ describe("SubscriptionService", () => {
 
       const result = await service.createOrUpgrade(
         userId,
-        SubscriptionPlan.PRO,
+        SubscriptionPlan.PRO
       );
 
       expect(result).toEqual({
@@ -571,7 +619,7 @@ describe("SubscriptionService", () => {
 
       expect(stripe.cancelSubscription).toHaveBeenCalledWith(
         "sub_cancel",
-        true,
+        true
       );
     });
 

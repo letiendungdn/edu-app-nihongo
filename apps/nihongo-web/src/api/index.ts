@@ -950,6 +950,8 @@ export function deleteExercise(id: number, token: string) {
 export type AdminPaymentsFilters = {
   userId?: number;
   status?: PaymentStatus;
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   limit?: number;
 };
@@ -993,6 +995,8 @@ export function fetchAdminPayments(token: string, filters: AdminPaymentsFilters 
   const params = new URLSearchParams();
   if (filters.userId) params.set('userId', String(filters.userId));
   if (filters.status) params.set('status', filters.status);
+  if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
+  if (filters.dateTo) params.set('dateTo', filters.dateTo);
   if (filters.page) params.set('page', String(filters.page));
   if (filters.limit) params.set('limit', String(filters.limit));
   const qs = params.toString();

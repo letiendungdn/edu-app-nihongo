@@ -80,6 +80,13 @@ export class AdminService {
         role: true,
         name: true,
         createdAt: true,
+        subscription: {
+          select: {
+            plan: true,
+            status: true,
+            cancelAtPeriodEnd: true,
+          },
+        },
         _count: { select: { examResults: true } },
       },
       orderBy: { createdAt: "desc" },

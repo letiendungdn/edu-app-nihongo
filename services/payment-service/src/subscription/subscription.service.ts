@@ -14,6 +14,7 @@ import {
 import { PrismaService } from "@app/prisma";
 import {
   clientSecretIntentType,
+  ExpandedStripeInvoice,
   getSubscriptionClientSecret,
   getSubscriptionPeriod,
   mapStripeSubscriptionStatus,
@@ -30,7 +31,7 @@ export class SubscriptionService {
     private readonly prisma: PrismaService,
     private readonly stripe: StripeService,
     private readonly refundService: RefundService,
-    private readonly paymentMethodService: PaymentMethodService,
+    private readonly paymentMethodService: PaymentMethodService
   ) {}
 
   /**
@@ -43,7 +44,7 @@ export class SubscriptionService {
   async createOrUpgrade(
     userId: number,
     plan: SubscriptionPlan,
-    paymentMethodId?: string,
+    paymentMethodId?: string
   ): Promise<{
     clientSecret: string | null;
     /** null khi không cần thanh toán thêm (đổi gói trên subscription đang chạy) */
@@ -69,13 +70,13 @@ export class SubscriptionService {
     if (paymentMethodId) {
       await this.paymentMethodService.assertUserOwnsCard(
         userId,
-        paymentMethodId,
+        paymentMethodId
       );
     }
 
     if (sub?.stripeSubscriptionId) {
       const existing = await this.stripe.retrieveSubscription(
-        sub.stripeSubscriptionId,
+        sub.stripeSubscriptionId
       );
       const samePrice = existing.items.data[0]?.price?.id === priceId;
 
@@ -83,7 +84,7 @@ export class SubscriptionService {
         if (samePrice) {
           return withIntentType(
             getSubscriptionClientSecret(existing),
-            existing.id,
+            existing.id
           );
         }
         // Đổi ý sang gói khác khi chưa trả tiền: bỏ cái đang dở rồi tạo mới bên dưới
@@ -94,24 +95,33 @@ export class SubscriptionService {
         }
         if (subscriptionPlanRank(plan) < subscriptionPlanRank(sub.plan)) {
           throw new BadRequestException(
-            "Không được hạ gói. Chỉ hỗ trợ nâng cấp gói.",
+            "Không được hạ gói. Chỉ hỗ trợ nâng cấp gói."
           );
         }
         const updated = await this.stripe.updateSubscription(
           existing.id,
-          priceId,
+          priceId
         );
         const customerId =
           typeof updated.customer === "string"
             ? updated.customer
             : updated.customer.id;
-        await this.persist(userId, sub, plan, updated, customerId, priceId);
+        const savedSubscription = await this.persist(
+          userId,
+          sub,
+          plan,
+          updated,
+          customerId,
+          priceId
+        );
+        await this.persistUpgradePayment(
+          userId,
+          savedSubscription.id,
+          updated.latest_invoice
+        );
         try {
           return {
-            ...withIntentType(
-              getSubscriptionClientSecret(updated),
-              updated.id,
-            ),
+            ...withIntentType(getSubscriptionClientSecret(updated), updated.id),
             changedPlan: true,
           };
         } catch {
@@ -131,7 +141,7 @@ export class SubscriptionService {
       const customer = await this.stripe.createCustomer(
         user.email,
         user.name ?? undefined,
-        `customer:user-${userId}`,
+        `customer:user-${userId}`
       );
       stripeCustomerId = customer.id;
     }
@@ -143,7 +153,9 @@ export class SubscriptionService {
       metadata: { userId: userId.toString(), plan },
       defaultPaymentMethodId: paymentMethodId,
       // Hai request trùng nhau (bấm 2 lần, mạng gửi lại) trong cùng 10 phút → cùng một subscription
-      idempotencyKey: `subscription:user-${userId}:${priceId}:${paymentMethodId ?? "new-card"}:${Math.floor(Date.now() / 600_000)}`,
+      idempotencyKey: `subscription:user-${userId}:${priceId}:${
+        paymentMethodId ?? "new-card"
+      }:${Math.floor(Date.now() / 600_000)}`,
     });
 
     await this.persist(userId, sub, plan, stripeSub, stripeCustomerId, priceId);
@@ -165,7 +177,7 @@ export class SubscriptionService {
     plan: SubscriptionPlan,
     stripeSub: Stripe.Subscription,
     stripeCustomerId: string,
-    priceId: string,
+    priceId: string
   ) {
     const period = getSubscriptionPeriod(stripeSub);
     const planToPersist = resolveSubscriptionPlan({
@@ -198,10 +210,10 @@ export class SubscriptionService {
     const eventType = !sub
       ? SubscriptionHistoryEventType.STARTED
       : sub.plan !== planToPersist
-        ? SubscriptionHistoryEventType.PLAN_CHANGED
-        : sub.status && sub.status !== status
-          ? SubscriptionHistoryEventType.STATUS_CHANGED
-          : null;
+      ? SubscriptionHistoryEventType.PLAN_CHANGED
+      : sub.status && sub.status !== status
+      ? SubscriptionHistoryEventType.STATUS_CHANGED
+      : null;
     if (
       eventType &&
       (eventType === SubscriptionHistoryEventType.STATUS_CHANGED ||
@@ -221,6 +233,57 @@ export class SubscriptionService {
         },
       });
     }
+    return savedSubscription;
+  }
+
+  private async persistUpgradePayment(
+    userId: number,
+    subscriptionId: number,
+    invoice: Stripe.Invoice | string | null
+  ): Promise<void> {
+    if (!invoice || typeof invoice === "string") return;
+
+    const expanded = invoice as ExpandedStripeInvoice;
+    if (expanded.amount_paid <= 0) return;
+
+    const paymentIntent = expanded.payment_intent;
+    const paymentIntentId =
+      typeof paymentIntent === "object" && paymentIntent
+        ? paymentIntent.id
+        : typeof paymentIntent === "string"
+        ? paymentIntent
+        : null;
+    if (!paymentIntentId) return;
+
+    const latestCharge =
+      typeof paymentIntent === "object" && paymentIntent
+        ? paymentIntent.latest_charge
+        : null;
+    const chargeId =
+      typeof latestCharge === "string"
+        ? latestCharge
+        : latestCharge?.id ?? null;
+
+    await this.prisma.payment.upsert({
+      where: { stripePaymentIntentId: paymentIntentId },
+      create: {
+        userId,
+        amountCents: expanded.amount_paid,
+        currency: (expanded.currency ?? "usd").toUpperCase(),
+        status: PaymentStatus.SUCCEEDED,
+        stripePaymentIntentId: paymentIntentId,
+        stripeChargeId: chargeId,
+        subscriptionId,
+        stripeReceiptUrl: expanded.hosted_invoice_url ?? null,
+      },
+      update: {
+        status: PaymentStatus.SUCCEEDED,
+        amountCents: expanded.amount_paid,
+        stripeChargeId: chargeId,
+        subscriptionId,
+        stripeReceiptUrl: expanded.hosted_invoice_url ?? null,
+      },
+    });
   }
 
   async cancel(userId: number): Promise<void> {
@@ -252,7 +315,7 @@ export class SubscriptionService {
 
   async adminGrantPlan(
     userId: number,
-    plan: SubscriptionPlan,
+    plan: SubscriptionPlan
   ): Promise<{ plan: SubscriptionPlan; status: SubscriptionStatus }> {
     if (plan === SubscriptionPlan.FREE) {
       throw new BadRequestException("Dùng chức năng hủy gói để chuyển về Free");
@@ -267,7 +330,7 @@ export class SubscriptionService {
       try {
         await this.stripe.cancelSubscription(
           existing.stripeSubscriptionId,
-          false,
+          false
         );
       } catch {
         // Subscription Stripe có thể đã hủy; DB vẫn cần đồng bộ.
@@ -314,7 +377,9 @@ export class SubscriptionService {
     return { plan, status: SubscriptionStatus.ACTIVE };
   }
 
-  async adminCancelPlan(userId: number): Promise<{ plan: SubscriptionPlan; status: SubscriptionStatus }> {
+  async adminCancelPlan(
+    userId: number
+  ): Promise<{ plan: SubscriptionPlan; status: SubscriptionStatus }> {
     const existing = await this.prisma.subscription.findUnique({
       where: { userId },
     });
@@ -326,7 +391,7 @@ export class SubscriptionService {
       try {
         await this.stripe.cancelSubscription(
           existing.stripeSubscriptionId,
-          false,
+          false
         );
       } catch {
         // Stripe có thể đã hủy; tiếp tục đồng bộ DB.
@@ -374,7 +439,7 @@ export class SubscriptionService {
     const fullyRefunded = sub.payments.some(
       (payment) =>
         payment.status === PaymentStatus.REFUNDED &&
-        payment.subscriptionId === sub.id,
+        payment.subscriptionId === sub.id
     );
     if (
       fullyRefunded &&
@@ -457,18 +522,22 @@ export class SubscriptionService {
       throw new BadRequestException("Không có subscription để thanh toán");
     }
 
-    const existing = await this.stripe.retrieveSubscription(sub.stripeSubscriptionId);
+    const existing = await this.stripe.retrieveSubscription(
+      sub.stripeSubscriptionId
+    );
     if (existing.status !== "trialing") {
       throw new BadRequestException("Subscription không còn đang dùng thử");
     }
 
     const existingRecord = existing as unknown as {
       default_payment_method?: string | { id: string };
-      pending_setup_intent?: string | {
-        client_secret?: string;
-        payment_method?: string | { id: string };
-        status?: string;
-      };
+      pending_setup_intent?:
+        | string
+        | {
+            client_secret?: string;
+            payment_method?: string | { id: string };
+            status?: string;
+          };
     };
     const customerId =
       typeof existing.customer === "string"
@@ -484,23 +553,22 @@ export class SubscriptionService {
       typeof setupIntent.payment_method !== "string"
         ? setupIntent.payment_method.id
         : typeof setupIntent?.payment_method === "string"
-          ? setupIntent.payment_method
-          : null;
+        ? setupIntent.payment_method
+        : null;
     const subscriptionPaymentMethod =
       existingRecord.default_payment_method &&
       typeof existingRecord.default_payment_method !== "string"
         ? existingRecord.default_payment_method.id
         : typeof existingRecord.default_payment_method === "string"
-          ? existingRecord.default_payment_method
-          : null;
+        ? existingRecord.default_payment_method
+        : null;
     const customerPaymentMethod =
       await this.stripe.getCustomerDefaultPaymentMethodId(customerId);
     const knownPaymentMethod =
-      setupPaymentMethod ??
-      subscriptionPaymentMethod ??
-      customerPaymentMethod;
-    const savedCards =
-      knownPaymentMethod ? [] : await this.paymentMethodService.listCards(userId);
+      setupPaymentMethod ?? subscriptionPaymentMethod ?? customerPaymentMethod;
+    const savedCards = knownPaymentMethod
+      ? []
+      : await this.paymentMethodService.listCards(userId);
     const savedCardPaymentMethod =
       savedCards.length > 0 ? savedCards[0].id : null;
     const paymentMethodId =
@@ -516,15 +584,16 @@ export class SubscriptionService {
       ) {
         return withIntentType(setupIntent.client_secret, existing.id);
       }
-      const freshSetup =
-        await this.paymentMethodService.createSetupIntent(userId);
+      const freshSetup = await this.paymentMethodService.createSetupIntent(
+        userId
+      );
       return withIntentType(freshSetup.clientSecret, existing.id);
     }
 
     await this.stripe.setDefaultPaymentMethod(
       customerId,
       paymentMethodId,
-      existing.id,
+      existing.id
     );
 
     const updated = await this.stripe.activateTrialSubscription(existing.id);
@@ -572,7 +641,7 @@ export class SubscriptionService {
     });
     if (!payment) {
       throw new BadRequestException(
-        "Không có giao dịch subscription để hoàn tiền",
+        "Không có giao dịch subscription để hoàn tiền"
       );
     }
 
