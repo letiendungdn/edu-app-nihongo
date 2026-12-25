@@ -157,6 +157,7 @@ export default function VocabView({
   const [microphoneInputs, setMicrophoneInputs] = useState<MediaDeviceInfo[]>([]);
   const [microphoneError, setMicrophoneError] = useState('');
   const [wordListVisible, setWordListVisible] = useState(true);
+  const [relationPopup, setRelationPopup] = useState<{ word: string; reading: string; meaning: string } | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   // Gõ tới đâu tìm tới đó: ngừng gõ SEARCH_DEBOUNCE_MS thì tự tìm, không cần bấm "Tìm" hay Enter
@@ -854,11 +855,11 @@ export default function VocabView({
                   </span>
                   <div className="vocab-relations__chips">
                     {currentRelations.synonyms.map((item) => (
-                      <span key={item.word} className="vocab-relations__chip">
+                      <button key={item.word} type="button" className="vocab-relations__chip vocab-relations__chip--button" onClick={() => setRelationPopup(item)}>
                         <span className="japanese-text vocab-relations__word">{item.word}</span>
                         <span className="vocab-relations__reading">{item.reading}</span>
                         <span className="vocab-relations__meaning">{item.meaning}</span>
-                      </span>
+                      </button>
                     ))}
                   </div>
                   <Link href="/synonyms" className="vocab-relations__link">
@@ -867,6 +868,20 @@ export default function VocabView({
                 </div>
               ) : null}
             </section>
+          ) : null}
+          {relationPopup ? (
+            <div className="vocab-relation-modal" role="dialog" aria-modal="true" aria-label="Chi tiết từ đồng nghĩa" onClick={() => setRelationPopup(null)}>
+              <div className="vocab-relation-modal__card" onClick={(event) => event.stopPropagation()}>
+                <button type="button" className="vocab-relation-modal__close" onClick={() => setRelationPopup(null)} aria-label="Đóng">×</button>
+                <p className="drill-meta">Từ đồng nghĩa</p>
+                <p className="vocab-relation-modal__word japanese-text">{relationPopup.word}</p>
+                <p className="vocab-relation-modal__reading japanese-text">{relationPopup.reading}</p>
+                <p className="vocab-relation-modal__meaning">{relationPopup.meaning}</p>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(relationPopup.reading || relationPopup.word)}>
+                  <SpeakerIcon size={16} /> Nghe phát âm
+                </button>
+              </div>
+            </div>
           ) : null}
           {patternExamples?.length ? (
             <section className="vocab-examples" aria-label="Ví dụ">

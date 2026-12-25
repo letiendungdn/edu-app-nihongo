@@ -4337,3 +4337,48 @@
   background: var(--color-warning-bg);
   border-color: var(--color-warning-border);
 }
+.vocab-relations__chip--button {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.vocab-relations__chip--button:hover {
+  background: var(--surface-hover, rgba(255, 255, 255, 0.12));
+}
+
+.vocab-relation-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.vocab-relation-modal__card {
+  position: relative;
+  width: min(380px, 100%);
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface, #171b27);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.vocab-relation-modal__close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.vocab-relation-modal__word { margin: 0.5rem 0 0; font-size: 2.5rem; font-weight: 700; }
+.vocab-relation-modal__reading { margin: 0.25rem 0; color: var(--text-secondary); font-size: 1.15rem; }
+.vocab-relation-modal__meaning { margin: 0.75rem 0 1.25rem; }
