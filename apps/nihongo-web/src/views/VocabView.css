@@ -4384,3 +4384,34 @@
 .vocab-relation-modal__meaning { margin: 0.75rem 0 1.25rem; }
 .vocab-relation-modal__lesson { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem; }
 .vocab-relation-modal__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.vocab-view--study {
+  max-width: 1400px;
+  padding: 1.25rem 1.5rem 3rem;
+}
+.vocab-view--study .vocab-body-layout {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.vocab-view--study .vocab-word-list {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(24, 36, 54, .82);
+}
+.vocab-view--study .vocab-main-layout { min-width: 0; }
+.vocab-view--study .vocab-header { margin-bottom: 1rem; }
+.vocab-view--study .flashcard-container { margin-top: 0; }
+.vocab-view--study .flashcard-front.vocab-card { border-radius: 16px; background: linear-gradient(135deg, #1c2a3d, #172235); }
+.vocab-view--study .vocab-card__spelling { font-size: clamp(2.4rem, 5vw, 4rem); }
+.vocab-view--study .vocab-card__reading { font-size: 1.25rem; }
+.vocab-view--study .vocab-card__strokes--hero { min-width: 145px; }
+.vocab-view--study .vocab-examples { margin-top: 1rem; border-radius: 16px; background: rgba(24, 36, 54, .82); }
+@media (max-width: 980px) {
+  .vocab-view--study .vocab-body-layout { grid-template-columns: 1fr; }
+  .vocab-view--study .vocab-word-list { position: static; max-height: 360px; }
+}
