@@ -6,6 +6,15 @@
   animation: fadeIn var(--transition-normal);
 }
 
+/* Final study layout: the word list is overlaid on the left and the study pane starts once. */
+.vocab-view--study .vocab-body-layout { display: block; }
+.vocab-view--study .vocab-body-layout > .vocab-main-layout { margin-left: 300px; width: calc(100% - 300px); }
+.vocab-view--study .vocab-header--compact { width: 100%; }
+.vocab-view--study .flashcard-container { width: 100%; }
+@media (max-width: 800px) {
+  .vocab-view--study .vocab-body-layout > .vocab-main-layout { margin-left: 0; width: 100%; }
+}
+
 .vocab-header {
   text-align: center;
   gap: 1rem;
