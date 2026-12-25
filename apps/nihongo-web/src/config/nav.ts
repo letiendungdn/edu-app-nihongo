@@ -70,6 +70,7 @@ export const NAV_GROUPS = [
       { href: '/sentence-practice', icon: '作', label: 'Luyện câu AI' },
       { href: '/vocab/quiz',        icon: '問', label: 'TN từ vựng' },
       { href: '/synonyms',          icon: '類', label: 'Từ đồng nghĩa' },
+      { href: '/homophones',        icon: '同', label: 'Đồng âm' },
       { href: '/kana/quiz',         icon: '仮', label: 'TN Kana' },
       { href: '/kanji/quiz',        icon: '字', label: 'TN Kanji' },
       { href: '/vocab-review',      icon: '誤', label: 'Từ sai' },
