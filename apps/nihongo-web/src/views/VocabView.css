@@ -4424,3 +4424,16 @@
   .vocab-view--study .vocab-body-layout { grid-template-columns: 1fr; }
   .vocab-view--study .vocab-word-list { position: static; max-height: 360px; }
 }
+
+/* Override legacy study rules: keep the two panes adjacent. */
+.vocab-view--study .vocab-body-layout { display: block !important; position: relative !important; }
+.vocab-view--study .vocab-body-layout > .vocab-main-layout {
+  display: block !important;
+  margin-left: 300px !important;
+  padding-left: 0 !important;
+  width: calc(100% - 300px) !important;
+}
+.vocab-view--study .vocab-word-list { left: 0 !important; width: 280px !important; }
+@media (max-width: 800px) {
+  .vocab-view--study .vocab-body-layout > .vocab-main-layout { margin-left: 0 !important; width: 100% !important; }
+}
