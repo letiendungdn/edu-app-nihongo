@@ -4549,7 +4549,11 @@
   cursor: pointer;
 }
 
-.vocab-relation-modal__word { margin: 0.5rem 0 0; font-size: 2.5rem; font-weight: 700; }
+.vocab-relation-modal__word {
+  display: flex;
+  justify-content: center;
+  margin: 0.5rem 0 0;
+}
 .vocab-relation-modal__reading { margin: 0.25rem 0; color: var(--text-secondary); font-size: 1.15rem; }
 .vocab-relation-modal__meaning { margin: 0.75rem 0 1.25rem; }
 .vocab-relation-modal__lesson { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem; }
@@ -4569,6 +4573,7 @@
   top: 1rem;
   max-height: calc(100vh - 2rem);
   overflow: hidden;
+  padding: 1rem;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: rgba(24, 36, 54, .82);

@@ -158,6 +158,13 @@ export default function VocabView({
   const [microphoneError, setMicrophoneError] = useState('');
   const [wordListVisible, setWordListVisible] = useState(true);
   const [relationPopup, setRelationPopup] = useState<{ word: string; reading: string; meaning: string; kanji: string; lesson: number } | null>(null);
+  const relationPopupStrokeText = relationPopup
+    ? getStrokeText(relationPopup.kanji || relationPopup.word)
+    : '';
+  const relationPopupStrokeSize = Math.min(
+    120,
+    260 / Math.max([...relationPopupStrokeText].length, 1),
+  );
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   // Gõ tới đâu tìm tới đó: ngừng gõ SEARCH_DEBOUNCE_MS thì tự tìm, không cần bấm "Tìm" hay Enter
@@ -867,7 +874,18 @@ export default function VocabView({
               <div className="vocab-relation-modal__card" onClick={(event) => event.stopPropagation()}>
                 <button type="button" className="vocab-relation-modal__close" onClick={() => setRelationPopup(null)} aria-label="Đóng">×</button>
                 <p className="drill-meta">Từ đồng nghĩa</p>
-                <p className="vocab-relation-modal__word japanese-text">{relationPopup.kanji || relationPopup.word}</p>
+                <div
+                  className="vocab-relation-modal__word"
+                  role="img"
+                  aria-label={`Cách viết ${relationPopup.kanji || relationPopup.word}`}
+                >
+                  <StrokeOrder
+                    text={relationPopupStrokeText}
+                    width={relationPopupStrokeSize}
+                    height={relationPopupStrokeSize}
+                    compact
+                  />
+                </div>
                 <p className="vocab-relation-modal__reading japanese-text">{relationPopup.reading}{relationPopup.kanji && relationPopup.word !== relationPopup.kanji ? ` · ${relationPopup.word}` : ''}</p>
                 <p className="vocab-relation-modal__meaning">{relationPopup.meaning}</p>
                 <p className="vocab-relation-modal__lesson">Thuộc: Bài {relationPopup.lesson}</p>
