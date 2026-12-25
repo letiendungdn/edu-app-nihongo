@@ -4437,3 +4437,7 @@
 @media (max-width: 800px) {
   .vocab-view--study .vocab-body-layout > .vocab-main-layout { margin-left: 0 !important; width: 100% !important; }
 }
+.vocab-view--study { justify-content: flex-start !important; align-items: stretch !important; }
+.vocab-view--study .vocab-body-layout { margin-top: 0 !important; padding-top: 0 !important; align-self: stretch !important; }
+.vocab-view--study .vocab-body-layout > .vocab-main-layout { margin-top: 0 !important; padding-top: 0 !important; align-self: flex-start !important; }
+.vocab-view--study .vocab-header { margin-top: 0 !important; padding-top: 0 !important; }
