@@ -420,6 +420,7 @@ export default function VocabExampleLine({
                 key={hit.id}
                 href={grammarHrefForHit(hit)}
                 className="vocab-example__grammar-chip"
+                aria-label={`${hit.pattern} ${hit.meaning}`}
                 title={hit.meaning}
                 target="_blank"
                 rel="noopener noreferrer"

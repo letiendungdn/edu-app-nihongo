@@ -521,6 +521,7 @@ export default function MoraView() {
                   key={word.id}
                   type="button"
                   className="mora-word"
+                  aria-label={[word.kana, word.kanji, word.meaning].filter(Boolean).join(' ')}
                   title="Bấm để nghe và phân tích nhịp"
                   onClick={() => {
                     setMoraInput(word.kana);
