@@ -1,27 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { SYNONYM_GROUPS } from '../utils/synonyms';
 import { playAudio } from '../utils/speech';
 import './DrillView.css';
 
 export default function SynonymsView() {
-  const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
-  const group = SYNONYM_GROUPS[index];
-  const answer = group.answer;
-
-  function grade(word: string) {
-    if (picked != null) return;
-    setPicked(word);
-  }
-
-  function next() {
-    setPicked(null);
-    setIndex((index + 1) % SYNONYM_GROUPS.length);
-  }
-
   return (
     <div className="container drill-view">
       <header className="drill-header">
@@ -32,48 +16,19 @@ export default function SynonymsView() {
         </p>
       </header>
 
-      <p className="drill-score">
-        {index + 1}/{SYNONYM_GROUPS.length}
-        {group.jlptLevel ? ` · JLPT ${group.jlptLevel}` : ''}
-      </p>
-      <div className="drill-card">
-        <p className="drill-meta">Kana: {group.reading}</p>
-        <p className="drill-prompt japanese-text">{group.prompt}</p>
-        <p style={{ color: 'var(--text-secondary)', marginTop: 8 }}>{group.meaning}</p>
-        <button
-          type="button"
-          className="btn btn-outline btn-sm"
-          onClick={() => playAudio(group.prompt)}
-        >
-          Nghe
-        </button>
-        <div className="drill-options" style={{ marginTop: '1rem' }}>
-          {group.options.map((option) => {
-            const isCorrect = option.word === answer;
-            const isPicked = option.word === picked;
-            const cls = picked == null ? '' : isCorrect ? ' is-correct' : isPicked ? ' is-wrong' : '';
-            return (
-              <button
-                key={option.word}
-                type="button"
-                className={`drill-option japanese-text${cls}`}
-                disabled={picked != null}
-                onClick={() => grade(option.word)}
-              >
-                {option.word}
-                {picked != null && (
-                  <div style={{ fontSize: '0.8rem', fontWeight: 400 }}>
-                    {option.reading} · {option.meaning}
-                  </div>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <p className="drill-score">{SYNONYM_GROUPS.length} nhóm từ đồng nghĩa</p>
+      <div className="drill-options">
+        {SYNONYM_GROUPS.map((group) => {
+          const answer = group.options.find((option) => option.word === group.answer);
+          return <section key={group.id} className="drill-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+              <div><p className="drill-meta">{group.reading}{group.jlptLevel ? ` · JLPT ${group.jlptLevel}` : ''}</p><p className="drill-prompt japanese-text">{group.prompt}</p><p style={{ color: 'var(--text-secondary)', marginTop: 8 }}>{group.meaning}</p></div>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(group.prompt)}>Nghe</button>
+            </div>
+            <div style={{ paddingTop: 12, borderTop: '1px solid var(--border)' }}><strong className="japanese-text">{answer?.word}</strong><span> — {answer?.reading} — {answer?.meaning}</span></div>
+          </section>;
+        })}
       </div>
-      <button type="button" className="btn btn-nav" onClick={next}>
-        Câu tiếp
-      </button>
     </div>
   );
 }

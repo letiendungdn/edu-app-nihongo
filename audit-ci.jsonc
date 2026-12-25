@@ -24,5 +24,14 @@
     // micromatch/tinyglobby/jest-util/metro/expo/workbox (next-pwa). Gỡ khi
     // picomatch phát hành bản vá và thêm override lên phiên bản đó.
     "GHSA-fc5q-39xc-vjpf"
+    ,
+    // domutils 3.x is required by cheerio/htmlparser2/css-select and react-native-svg.
+    // domutils 4.x is not semver-compatible with this dependency tree; remove when
+    // those upstream packages publish compatible patched releases.
+    "GHSA-42h4-gpjh-8xhf",
+    "GHSA-67qx-9g9r-35qr",
+    // parse5 7.x is required by cheerio/jsdom adapters. parse5 8.x is not compatible
+    // with the installed adapter versions; remove after upstream compatibility lands.
+    "GHSA-wp8c-jm64-5g84"
   ]
 }

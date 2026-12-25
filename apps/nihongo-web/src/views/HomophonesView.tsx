@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { useHomophonesQuery } from '../hooks/queries';
 import { playAudio } from '../utils/speech';
@@ -13,17 +13,6 @@ export default function HomophonesView() {
     () => new Set(groups.flatMap((g) => g.items.map((i) => i.id))).size,
     [groups],
   );
-  const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [targetId, setTargetId] = useState<number | null>(null);
-  const group = groups[index];
-  const target = group?.items.find((i) => i.id === targetId) ?? group?.items[0];
-
-  function grade(id: number) {
-    if (picked != null || !target) return;
-    setPicked(id);
-  }
-
   return (
     <div className="container drill-view">
       <header className="drill-header">
@@ -35,61 +24,23 @@ export default function HomophonesView() {
         </p>
       </header>
       {isLoading && <p>Đang tải...</p>}
-      {!isLoading && !group && (
+      {!isLoading && groups.length === 0 && (
         <p>Chưa gom được cặp đồng âm trong bộ từ vựng JLPT N1–N5.</p>
       )}
-      {group && target && (
+      {!isLoading && groups.length > 0 && (
         <>
-          <p className="drill-score">
-            {index + 1}/{groups.length} nhóm · {totalWords} từ
-          </p>
-          <div className="drill-card">
-            <p className="drill-meta">Đọc: {group.kana}</p>
-            <p className="drill-prompt">{target.meaning}</p>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(group.kana)}>Nghe</button>
-            <div className="drill-options" style={{ marginTop: '1rem' }}>
-              {group.items.map((item) => {
-                const cls =
-                  picked == null
-                    ? ''
-                    : item.id === target.id
-                      ? ' is-correct'
-                      : item.id === picked
-                        ? ' is-wrong'
-                        : '';
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`drill-option japanese-text${cls}`}
-                    disabled={picked != null}
-                    onClick={() => grade(item.id)}
-                  >
-                    {item.kanji || group.kana}
-                    {picked != null && (
-                      <div style={{ fontSize: '0.8rem', fontWeight: 400 }}>
-                        {item.meaning}
-                        {item.jlptLevel ? ` · ${item.jlptLevel}` : ''}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+          <p className="drill-score">{groups.length} nhóm · {totalWords} từ</p>
+          <div className="drill-options">
+            {groups.map((group) => (
+              <section key={group.kana} className="drill-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+                  <div><p className="drill-meta">Cách đọc</p><p className="drill-prompt japanese-text">{group.kana}</p></div>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(group.kana)}>Nghe</button>
+                </div>
+                {group.items.map((item) => <div key={item.id} style={{ padding: '10px 0', borderTop: '1px solid var(--border)' }}><strong className="japanese-text">{item.kanji}</strong><span> — {item.meaning}</span>{item.jlptLevel && <small> · {item.jlptLevel}</small>}</div>)}
+              </section>
+            ))}
           </div>
-          <button
-            type="button"
-            className="btn btn-nav"
-            onClick={() => {
-              setPicked(null);
-              const next = (index + 1) % groups.length;
-              setIndex(next);
-              const g = groups[next];
-              setTargetId(g?.items[Math.floor(Math.random() * g.items.length)]?.id ?? null);
-            }}
-          >
-            Câu tiếp
-          </button>
         </>
       )}
     </div>
