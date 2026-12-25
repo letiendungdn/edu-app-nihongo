@@ -877,9 +877,13 @@ export default function VocabView({
                 <p className="vocab-relation-modal__word japanese-text">{relationPopup.word}</p>
                 <p className="vocab-relation-modal__reading japanese-text">{relationPopup.reading}</p>
                 <p className="vocab-relation-modal__meaning">{relationPopup.meaning}</p>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(relationPopup.reading || relationPopup.word)}>
-                  <SpeakerIcon size={16} /> Nghe phát âm
-                </button>
+                <p className="vocab-relation-modal__lesson">Từ đang học: Bài {currentLesson}</p>
+                <div className="vocab-relation-modal__actions">
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(relationPopup.reading || relationPopup.word)}>
+                    <SpeakerIcon size={16} /> Nghe phát âm
+                  </button>
+                  <KanjiStructureButton text={relationPopup.word} className="ks-open-btn--sm" />
+                </div>
               </div>
             </div>
           ) : null}

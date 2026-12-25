@@ -170,3 +170,17 @@
 @media (max-width: 600px) {
   .drill-options { grid-template-columns: 1fr; }
 }
+.relation-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.relation-card { padding: 1.25rem; border: 1px solid var(--border); border-radius: 16px; background: var(--surface, #171b27); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.relation-card__meta { margin: 0; color: var(--text-secondary); font-size: .85rem; }
+.relation-card__source { margin: .45rem 0; font-size: 1.8rem; font-weight: 700; }
+.relation-card__meaning { margin: 0; color: var(--text-secondary); }
+.relation-card__target { display: flex; align-items: baseline; gap: .65rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.relation-card__target strong { font-size: 1.35rem; }
+.relation-card__target span { color: var(--text-secondary); }
+.relation-card__arrow { color: var(--accent, #e3a11a) !important; font-size: 1.2rem; }
+.relation-card__items { margin-top: 1rem; border-top: 1px solid var(--border); }
+.relation-card__item { display: grid; grid-template-columns: minmax(70px, auto) 1fr auto; gap: .7rem; align-items: baseline; padding: .75rem 0; border-bottom: 1px solid var(--border); }
+.relation-card__item strong { font-size: 1.25rem; }
+.relation-card__item span { color: var(--text-secondary); }
+.relation-card__item small { color: var(--text-secondary); }
