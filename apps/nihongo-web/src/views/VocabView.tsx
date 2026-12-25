@@ -157,7 +157,7 @@ export default function VocabView({
   const [microphoneInputs, setMicrophoneInputs] = useState<MediaDeviceInfo[]>([]);
   const [microphoneError, setMicrophoneError] = useState('');
   const [wordListVisible, setWordListVisible] = useState(true);
-  const [relationPopup, setRelationPopup] = useState<{ word: string; reading: string; meaning: string } | null>(null);
+  const [relationPopup, setRelationPopup] = useState<{ word: string; reading: string; meaning: string; kanji: string; lesson: number } | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   // Gõ tới đâu tìm tới đó: ngừng gõ SEARCH_DEBOUNCE_MS thì tự tìm, không cần bấm "Tìm" hay Enter
@@ -855,7 +855,10 @@ export default function VocabView({
                   </span>
                   <div className="vocab-relations__chips">
                     {currentRelations.synonyms.map((item) => (
-                      <button key={item.word} type="button" className="vocab-relations__chip vocab-relations__chip--button" onClick={() => setRelationPopup(item)}>
+                      <button key={item.word} type="button" className="vocab-relations__chip vocab-relations__chip--button" onClick={() => {
+                        const match = lessonVocab.find((v) => v.kanji === item.word || v.kana === item.reading || v.kanji === item.reading);
+                        setRelationPopup({ ...item, kanji: match?.kanji || (/^[一-龯]/.test(item.word) ? item.word : ''), lesson: currentLesson });
+                      }}>
                         <span className="japanese-text vocab-relations__word">{item.word}</span>
                         <span className="vocab-relations__reading">{item.reading}</span>
                         <span className="vocab-relations__meaning">{item.meaning}</span>
@@ -874,10 +877,10 @@ export default function VocabView({
               <div className="vocab-relation-modal__card" onClick={(event) => event.stopPropagation()}>
                 <button type="button" className="vocab-relation-modal__close" onClick={() => setRelationPopup(null)} aria-label="Đóng">×</button>
                 <p className="drill-meta">Từ đồng nghĩa</p>
-                <p className="vocab-relation-modal__word japanese-text">{relationPopup.word}</p>
-                <p className="vocab-relation-modal__reading japanese-text">{relationPopup.reading}</p>
+                <p className="vocab-relation-modal__word japanese-text">{relationPopup.kanji || relationPopup.word}</p>
+                <p className="vocab-relation-modal__reading japanese-text">{relationPopup.reading}{relationPopup.kanji && relationPopup.word !== relationPopup.kanji ? ` · ${relationPopup.word}` : ''}</p>
                 <p className="vocab-relation-modal__meaning">{relationPopup.meaning}</p>
-                <p className="vocab-relation-modal__lesson">Từ đang học: Bài {currentLesson}</p>
+                <p className="vocab-relation-modal__lesson">Thuộc: Bài {relationPopup.lesson}</p>
                 <div className="vocab-relation-modal__actions">
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(relationPopup.reading || relationPopup.word)}>
                     <SpeakerIcon size={16} /> Nghe phát âm
