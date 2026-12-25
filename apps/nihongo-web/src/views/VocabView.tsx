@@ -679,9 +679,9 @@ export default function VocabView({
           </div>
         </>
       ) : showBody ? (
-        <div
-          className={`vocab-body-layout${wordListVisible ? '' : ' vocab-body-layout--list-hidden'}`}
-        >
+        <>
+        {vocabHeader}
+        <div className={`vocab-body-layout${wordListVisible ? '' : ' vocab-body-layout--list-hidden'}`}>
           {wordListVisible && (
             <VocabWordList
               lessonNumber={currentLesson}
@@ -708,7 +708,6 @@ export default function VocabView({
               ☰ Danh sách từ
             </button>
           )}
-          {vocabHeader}
           {currentVocab ? (
           <>
           <div className="flashcard-container">
@@ -933,6 +932,7 @@ export default function VocabView({
           )}
           </div>
         </div>
+        </>
       ) : (
         <>
           {vocabHeader}
