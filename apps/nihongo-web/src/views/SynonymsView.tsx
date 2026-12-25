@@ -30,7 +30,22 @@ export default function SynonymsView() {
               <div><p className="relation-card__meta">Cách đọc</p><p className="relation-card__source japanese-text">{group.reading}</p></div>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(group.prompt)}>Nghe</button>
             </div>
-            <div className="relation-card__main"><strong className="japanese-text">{group.prompt}</strong><span className="relation-card__badge">JLPT {group.jlptLevel}</span></div><div className="relation-card__target"><span className="relation-card__arrow">→</span><strong className="japanese-text">{answer?.word}</strong><span className="japanese-text">{answer?.reading}</span>{!hideMeaning && <span>{answer?.meaning}</span>}</div>
+            <div className="relation-card__main"><strong className="japanese-text">{group.prompt}</strong><span className="relation-card__badge">JLPT {group.jlptLevel}</span></div>
+            <div className="relation-card__target">
+              <span className="relation-card__arrow">→</span>
+              {answer ? (
+                <button
+                  type="button"
+                  className="relation-card__target-word"
+                  aria-label={`Nghe phát âm ${answer.word}`}
+                  onClick={() => playAudio(answer.reading || answer.word)}
+                >
+                  <strong className="japanese-text">{answer.word}</strong>
+                </button>
+              ) : null}
+              <span className="japanese-text">{answer?.reading}</span>
+              {!hideMeaning && <span>{answer?.meaning}</span>}
+            </div>
           </section>;
         })}
       </div>
