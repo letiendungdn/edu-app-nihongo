@@ -10,6 +10,7 @@ import PlayAllButton from '../components/PlayAllButton';
 import StrokeOrder from '../components/StrokeOrder';
 import VocabPicture from '../components/VocabPicture';
 import { kanjiCharsOf, useKanjiStructure } from '../contexts/KanjiStructureContext';
+import { useVocabRelationFlags } from '../hooks/useVocabRelationFlags';
 import { usePlayAll } from '../hooks/usePlayAll';
 import { useLessons, useVocab } from '../hooks/queries';
 import { resolveVocabImage } from '@edu/vocab-images';
@@ -20,6 +21,7 @@ import { lessonHeading, lessonShortLabel, splitLessonHeading } from '../utils/le
 import { getVocabExamples } from '../utils/vocabPatternExample';
 import KanjiStructureButton from '../components/KanjiStructureButton';
 import SpeakerIcon from '../components/SpeakerIcon';
+import VocabRelationBadges from '../components/VocabRelationBadges';
 import { ExampleEnglish, JmdictAttribution, SpeakEnglishButton, VocabExtraMeanings } from '../components/VocabReading';
 import type { Vocabulary } from '../types/api';
 import './VocabLessonListView.css';
@@ -306,6 +308,7 @@ export default function VocabLessonListView({
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
   const { data: lessons = [] } = useLessons();
   const { data: words = [], isLoading, isError } = useVocab(lessonNumber);
+  const relationFlags = useVocabRelationFlags(words.length > 0);
 
   useEffect(() => {
     if (initialLessonNumber != null && initialLessonNumber > 0) {
@@ -392,6 +395,10 @@ export default function VocabLessonListView({
             <p className="vocab-lesson-list__meta">
               {lesson ? lessonShortLabel(lesson) : `Bài ${lessonNumber}`}
               {words.length > 0 ? ` · ${words.length} từ` : ''}
+              <span className="vocab-lesson-list__legend" aria-label="Ký hiệu">
+                <span className="vocab-rel-badge vocab-rel-badge--homophone">同</span> đồng âm
+                <span className="vocab-rel-badge vocab-rel-badge--synonym">類</span> đồng nghĩa
+              </span>
             </p>
           </div>
           <nav className="vocab-lesson-list__links" aria-label="Học từ vựng">
@@ -473,17 +480,27 @@ export default function VocabLessonListView({
                 >
                   <td className="vocab-lesson-list__num">{index + 1}</td>
                   <td>
-                    <WritingWord
-                      text={vocab.kanji || ''}
-                      emphasize
-                      onOpen={() => setStroke({ vocabId: vocab.id, field: 'kanji' })}
-                    />
+                    <div className="vocab-lesson-list__word-cell">
+                      <WritingWord
+                        text={vocab.kanji || ''}
+                        emphasize
+                        onOpen={() => setStroke({ vocabId: vocab.id, field: 'kanji' })}
+                      />
+                      {vocab.kanji ? (
+                        <VocabRelationBadges vocab={vocab} flags={relationFlags} />
+                      ) : null}
+                    </div>
                   </td>
                   <td className="vocab-lesson-list__kana">
-                    <WritingWord
-                      text={vocab.kana}
-                      onOpen={() => setStroke({ vocabId: vocab.id, field: 'kana' })}
-                    />
+                    <div className="vocab-lesson-list__word-cell">
+                      <WritingWord
+                        text={vocab.kana}
+                        onOpen={() => setStroke({ vocabId: vocab.id, field: 'kana' })}
+                      />
+                      {!vocab.kanji ? (
+                        <VocabRelationBadges vocab={vocab} flags={relationFlags} />
+                      ) : null}
+                    </div>
                   </td>
                   <td className="vocab-lesson-list__romaji">{vocab.romaji}</td>
                   <td>

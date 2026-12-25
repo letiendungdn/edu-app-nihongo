@@ -13,6 +13,7 @@ import { queryKeys } from '../api/query-keys';
 import { useAuth } from '../hooks/useAuth';
 import type { Vocabulary } from '../types/api';
 import { uploadContentImage } from '../utils/vocabImageUpload';
+import { hasVocabHomophone, hasVocabSynonym } from '../utils/vocabRelations';
 import ImageLightbox from './ImageLightbox';
 import KanjiStructureButton from './KanjiStructureButton';
 import { alsoInSummary } from './AlsoInBooks';
@@ -55,6 +56,10 @@ type Props = {
   onHide?: () => void;
   /** Admin content: mở sẵn chế độ sửa */
   startInEditMode?: boolean;
+  /** Các từ (kanji/kana) có trong bộ từ đồng nghĩa — để đánh dấu trong danh sách. */
+  synonymWords?: ReadonlySet<string>;
+  /** Khóa kana::kanji của các từ có từ đồng âm — để đánh dấu trong danh sách. */
+  homophoneKeys?: ReadonlySet<string>;
 };
 
 export default function VocabWordList({
@@ -66,6 +71,8 @@ export default function VocabWordList({
   onSelectWord,
   onHide,
   startInEditMode = false,
+  synonymWords,
+  homophoneKeys,
 }: Props) {
   const { isAdmin, token } = useAuth();
   const queryClient = useQueryClient();
@@ -513,6 +520,24 @@ export default function VocabWordList({
           <span className="vocab-word-list-num">{index + 1}</span>
           <span className="vocab-word-list-jp japanese-text">
             {vocab.kanji || vocab.kana}
+            {homophoneKeys && hasVocabHomophone(vocab, homophoneKeys) ? (
+              <span
+                className="vocab-word-list-rel vocab-word-list-rel--homophone"
+                title="Có từ đồng âm"
+                aria-label="Có từ đồng âm"
+              >
+                同
+              </span>
+            ) : null}
+            {synonymWords && hasVocabSynonym(vocab, synonymWords) ? (
+              <span
+                className="vocab-word-list-rel vocab-word-list-rel--synonym"
+                title="Có từ đồng nghĩa"
+                aria-label="Có từ đồng nghĩa"
+              >
+                類
+              </span>
+            ) : null}
           </span>
           <span className="vocab-word-list-meaning">{vocab.meaning}</span>
           {vocab.alsoInTextbooks?.length ? (

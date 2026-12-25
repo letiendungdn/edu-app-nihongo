@@ -337,3 +337,11 @@
   font-weight: 600;
   margin-top: 0.75rem;
 }
+
+.picture-card-word-row,
+.picture-modal-kanji-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}

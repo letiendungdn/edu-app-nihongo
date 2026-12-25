@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import LessonSelector from '../components/LessonSelector';
 import StrokeOrder from '../components/StrokeOrder';
 import { useLessons, useVocabRangeQuery, useVocab } from '../hooks/queries';
+import { useVocabRelationFlags } from '../hooks/useVocabRelationFlags';
+import VocabRelationBadges from '../components/VocabRelationBadges';
 import { playAudio } from '../utils/speech';
 import { getStrokeText, parseReadingVariants, shouldShowKanaStroke } from '../utils/japanese';
 import { resolveVocabImage } from '@edu/vocab-images';
@@ -207,6 +209,7 @@ export default function PictureDictionaryView() {
     );
   }, [rawItems, picturesOnly, searchInput]);
 
+  const relationFlags = useVocabRelationFlags(items.length > 0);
   const isLoading = scopeMode === 'single' ? loadingSingle : loadingRange;
   const rangeLabel =
     scopeMode === 'range'
@@ -380,7 +383,10 @@ export default function PictureDictionaryView() {
                 {scopeMode === 'range' && item.lessonNumber != null ? (
                   <span className="picture-card-lesson">Bài {item.lessonNumber}</span>
                 ) : null}
-                <span className="japanese-text">{item.kanji || item.kana}</span>
+                <span className="picture-card-word-row">
+                  <span className="japanese-text">{item.kanji || item.kana}</span>
+                  <VocabRelationBadges vocab={item} flags={relationFlags} />
+                </span>
                 <span className="picture-card-meaning">{item.meaning}</span>
               </div>
             </button>
@@ -411,7 +417,10 @@ export default function PictureDictionaryView() {
             {selected.lessonNumber != null ? (
               <span className="picture-modal-lesson">Bài {selected.lessonNumber}</span>
             ) : null}
-            <span className="picture-modal-kanji japanese-text">{selected.kanji || selected.kana}</span>
+            <span className="picture-modal-kanji-row">
+              <span className="picture-modal-kanji japanese-text">{selected.kanji || selected.kana}</span>
+              <VocabRelationBadges vocab={selected} flags={relationFlags} />
+            </span>
             <span className="picture-modal-kana japanese-text">{selected.kana}</span>
             <span className="picture-modal-romaji">{selected.romaji}</span>
             <p className="picture-modal-meaning">{selected.meaning}</p>

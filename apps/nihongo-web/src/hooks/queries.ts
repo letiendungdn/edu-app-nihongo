@@ -40,6 +40,7 @@ import {
   fetchKatakanaVocabularies,
   fetchVocabulariesRange,
   fetchVocabulariesPage,
+  fetchAllVocabularies,
   fetchAllVocabulariesForMora,
   fetchListeningPlaylist,
 } from '../api';
@@ -223,6 +224,20 @@ export function useMoraTrapPairsQuery() {
       const { buildMoraTrapPairsFromVocab } = await import('../utils/moraTraps');
       const vocab = await fetchAllVocabulariesForMora();
       return buildMoraTrapPairsFromVocab(vocab);
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+}
+
+/** Ghép nhóm từ đồng âm từ toàn bộ từ vựng JLPT N1–N5 trong CSDL (cache dài). */
+export function useHomophonesQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.vocab.homophones,
+    enabled,
+    queryFn: async () => {
+      const { buildHomophoneGroups } = await import('../utils/homophones');
+      const vocab = await fetchAllVocabularies();
+      return buildHomophoneGroups(vocab);
     },
     staleTime: 30 * 60 * 1000,
   });

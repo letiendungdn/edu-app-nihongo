@@ -12,6 +12,7 @@ export const queryKeys = {
     moraPage: (level: string, page: number, query: string) =>
       ['vocab', 'mora', level, page, query] as const,
     moraTraps: ['vocab', 'mora-traps'] as const,
+    homophones: ['vocab', 'homophones'] as const,
     byLesson: (id: number) => ['vocab', 'lesson', id] as const,
     byRange: (from: number, to: number) => ['vocab', 'range', from, to] as const,
     katakana: ['vocab', 'katakana'] as const,

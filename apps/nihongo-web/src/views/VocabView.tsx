@@ -12,9 +12,11 @@ import VocabWordList from '../components/VocabWordList';
 import VocabExampleLine from '../components/VocabExampleLine';
 import ContentAccessNotice from '../components/ContentAccessNotice';
 import PronunciationAssessmentControl from '../components/PronunciationAssessmentControl';
+import VocabRelationBadges from '../components/VocabRelationBadges';
 import { usePlayAll } from '../hooks/usePlayAll';
 import { useAuth } from '../hooks/useAuth';
-import { useFeatureFlag, useGrammar, useLessons, useVocab, useVocabSearchQuery } from '../hooks/queries';
+import { useFeatureFlag, useGrammar, useHomophonesQuery, useLessons, useVocab, useVocabSearchQuery } from '../hooks/queries';
+import { buildVocabRelationFlags, findVocabRelations } from '../utils/vocabRelations';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import StrokeOrder from '../components/StrokeOrder';
 import {
@@ -455,6 +457,19 @@ export default function VocabView({
 
   const isSearchActive = searchQuery.trim().length > 0;
   const searchHits = search?.hits ?? [];
+  const { data: homophoneGroups = [] } = useHomophonesQuery(Boolean(currentVocab));
+  const relationFlags = useMemo(
+    () => buildVocabRelationFlags(homophoneGroups),
+    [homophoneGroups],
+  );
+  const currentRelations = useMemo(
+    () => (currentVocab ? findVocabRelations(currentVocab, homophoneGroups) : null),
+    [currentVocab, homophoneGroups],
+  );
+  const hasCurrentRelations = Boolean(
+    currentRelations &&
+      (currentRelations.homophones.length > 0 || currentRelations.synonyms.length > 0),
+  );
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -577,6 +592,7 @@ export default function VocabView({
                           onClick={() => handleSelectSearchHit(hit)}
                         >
                           <span className="kanji-search-char japanese-text">{hit.kanji || hit.kana}</span>
+                          <VocabRelationBadges vocab={hit} flags={relationFlags} />
                           <span className="kanji-search-meta">
                             {hit.kanji ? <span className="japanese-text">{hit.kana} · </span> : null}
                             {hit.romaji ? `${hit.romaji} · ` : ''}
@@ -674,6 +690,8 @@ export default function VocabView({
               expectedCount={expectedCount}
               onSelectWord={handleSelectWord}
               onHide={() => setWordListVisible(false)}
+              synonymWords={relationFlags.synonymWords}
+              homophoneKeys={relationFlags.homophoneKeys}
             />
           )}
 
@@ -742,6 +760,22 @@ export default function VocabView({
                         <div className="vocab-card__tags">
                           <span className="vocab-card__type-tag">TỪ</span>
                           <VocabExtraMeanings vocab={currentVocab} />
+                          {currentRelations && currentRelations.homophones.length > 0 ? (
+                            <span
+                              className="vocab-card__relation-tag vocab-card__relation-tag--homophone"
+                              title="Từ này có từ đồng âm"
+                            >
+                              同音 · {currentRelations.homophones.length}
+                            </span>
+                          ) : null}
+                          {currentRelations && currentRelations.synonyms.length > 0 ? (
+                            <span
+                              className="vocab-card__relation-tag vocab-card__relation-tag--synonym"
+                              title="Từ này có từ đồng nghĩa"
+                            >
+                              類義 · {currentRelations.synonyms.length}
+                            </span>
+                          ) : null}
                         </div>
                         <AlsoInBooks books={currentVocab.alsoInTextbooks} />
                         {currentVocab.pitchAccent ? (
@@ -787,6 +821,53 @@ export default function VocabView({
               </div>
             </div>
           </div>
+          {hasCurrentRelations && currentRelations ? (
+            <section className="vocab-relations" aria-label="Từ đồng âm và đồng nghĩa">
+              {currentRelations.homophones.length > 0 ? (
+                <div className="vocab-relations__row">
+                  <span className="vocab-relations__label vocab-relations__label--homophone">
+                    同音 · Đồng âm
+                  </span>
+                  <div className="vocab-relations__chips">
+                    {currentRelations.homophones.map((item) => (
+                      <span
+                        key={`${item.kanji}-${item.meaning}`}
+                        className="vocab-relations__chip"
+                      >
+                        <span className="japanese-text vocab-relations__word">{item.kanji}</span>
+                        {item.jlptLevel ? (
+                          <span className="vocab-relations__level">{item.jlptLevel}</span>
+                        ) : null}
+                        <span className="vocab-relations__meaning">{item.meaning}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <Link href="/homophones" className="vocab-relations__link">
+                    Luyện đồng âm →
+                  </Link>
+                </div>
+              ) : null}
+              {currentRelations.synonyms.length > 0 ? (
+                <div className="vocab-relations__row">
+                  <span className="vocab-relations__label vocab-relations__label--synonym">
+                    類義 · Đồng nghĩa
+                  </span>
+                  <div className="vocab-relations__chips">
+                    {currentRelations.synonyms.map((item) => (
+                      <span key={item.word} className="vocab-relations__chip">
+                        <span className="japanese-text vocab-relations__word">{item.word}</span>
+                        <span className="vocab-relations__reading">{item.reading}</span>
+                        <span className="vocab-relations__meaning">{item.meaning}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <Link href="/synonyms" className="vocab-relations__link">
+                    Luyện đồng nghĩa →
+                  </Link>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
           {patternExamples?.length ? (
             <section className="vocab-examples" aria-label="Ví dụ">
               <div className="vocab-examples__head">

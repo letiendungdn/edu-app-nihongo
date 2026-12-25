@@ -115,12 +115,17 @@ export function fetchVocabulariesPage(options: {
   return apiRequest<PaginatedResponse<Vocabulary>>(`/vocabularies?${params.toString()}`);
 }
 
-/** Toàn bộ từ vựng (phân trang) — dùng để ghép cặp bẫy mora từ CSDL. */
-export function fetchAllVocabulariesForMora() {
+/** Toàn bộ từ vựng (phân trang) — dùng cho các bài luyện tổng hợp từ CSDL. */
+export function fetchAllVocabularies() {
   return fetchPaginatedAll<Vocabulary>(
     (page, limit) => `/vocabularies?page=${page}&limit=${limit}`,
     200,
   );
+}
+
+/** Toàn bộ từ vựng (phân trang) — dùng để ghép cặp bẫy mora từ CSDL. */
+export function fetchAllVocabulariesForMora() {
+  return fetchAllVocabularies();
 }
 
 /** Feature flag đang bật cho người xem (gửi token nếu có để nhận cờ theo vai trò). */

@@ -157,6 +157,38 @@ model Vocabulary {
   @@index([jlptLevel])
 }
 
+/// Từ đồng nghĩa (類義語): một nhóm có từ gợi ý (prompt) và đáp án (answer)
+/// cùng với các lựa chọn (options). Dùng cho trang /synonyms drill.
+model SynonymGroup {
+  id        Int        @id @default(autoincrement())
+  jlptLevel JlptLevel? // null = chung / chưa phân cấp
+  prompt    String     // từ cần tìm đồng nghĩa (ví dụ: 始める)
+  reading   String     // cách đọc kana (ví dụ: はじめる)
+  meaning   String     // nghĩa Việt của prompt
+  answer    String     // từ đồng nghĩa đúng (ví dụ: 始まる)
+  sortOrder Int        @default(0)
+  options   SynonymOption[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([jlptLevel, sortOrder])
+}
+
+/// Một lựa chọn đáp án trong nhóm từ đồng nghĩa.
+model SynonymOption {
+  id             Int         @id @default(autoincrement())
+  synonymGroupId Int
+  group          SynonymGroup @relation(fields: [synonymGroupId], references: [id], onDelete: Cascade)
+  word           String      // từ đáp án (ví dụ: 始まる)
+  reading      String      // cách đọc kana
+  meaning      String      // nghĩa Việt
+  isCorrect    Boolean     @default(false)
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+
+  @@index([synonymGroupId, sortOrder])
+}
+
 /// Kho tra cứu JMdict, tách biệt với từ vựng theo bài học.
 model JmdictEntry {
   entSeq       Int      @id

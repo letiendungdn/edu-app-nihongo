@@ -1,26 +1,68 @@
 export type HomophoneGroup = {
   kana: string;
-  items: Array<{ kanji: string | null; meaning: string; id: number }>;
+  items: Array<{
+    kanji: string | null;
+    meaning: string;
+    id: number;
+    jlptLevel?: string | null;
+  }>;
 };
 
+const KANA_ONLY = /^[ぁ-んァ-ヶー]+$/;
+const VALID_WRITING = /^[一-龯ぁ-んァ-ヶー々〆]+$/;
+const HAS_KANJI = /[一-龯]/;
+const POLITE_ENDING = /(ます|です|ました|ません|でした)$/;
+
+/**
+ * Gom các từ đồng âm (cùng kana, khác chữ viết) từ toàn bộ từ vựng.
+ * Chỉ giữ những cách viết có kanji hợp lệ để câu đố luôn có lựa chọn khác nhau;
+ * bỏ dạng chia lịch sự (～ます/～です) và ký hiệu ngữ pháp (～, ［ ］...).
+ */
 export function buildHomophoneGroups(
-  vocab: Array<{ id: number; kana: string; kanji?: string | null; meaning: string }>,
+  vocab: Array<{
+    id: number;
+    kana: string;
+    kanji?: string | null;
+    meaning: string;
+    jlptLevel?: string | null;
+  }>,
 ): HomophoneGroup[] {
-  const byKana = new Map<string, HomophoneGroup['items']>();
+  const byKana = new Map<string, Map<string, HomophoneGroup['items'][number]>>();
+
   for (const row of vocab) {
-    const kana = row.kana.replace(/[\s　]/g, '');
-    if (kana.length < 2) continue;
-    const list = byKana.get(kana) ?? [];
-    const key = `${row.kanji ?? ''}::${row.meaning}`;
-    if (list.some((x) => `${x.kanji ?? ''}::${x.meaning}` === key)) continue;
-    list.push({ kanji: row.kanji ?? null, meaning: row.meaning, id: row.id });
-    byKana.set(kana, list);
+    const kana = (row.kana ?? '').replace(/[\s　]/g, '');
+    if (kana.length < 2 || !KANA_ONLY.test(kana) || POLITE_ENDING.test(kana)) continue;
+
+    const kanji = (row.kanji ?? '').trim();
+    if (!kanji || !VALID_WRITING.test(kanji) || !HAS_KANJI.test(kanji)) continue;
+    if (POLITE_ENDING.test(kanji)) continue;
+
+    const writing = `${kanji}::${kana}`;
+    let byWriting = byKana.get(kana);
+    if (!byWriting) {
+      byWriting = new Map();
+      byKana.set(kana, byWriting);
+    }
+
+    const nextItem = {
+      kanji,
+      meaning: row.meaning,
+      id: row.id,
+      jlptLevel: row.jlptLevel ?? null,
+    };
+    const existing = byWriting.get(writing);
+    // Cùng một cách viết xuất hiện ở nhiều bài/sách: giữ nghĩa gọn nhất.
+    if (
+      !existing ||
+      (row.meaning?.trim() &&
+        (!existing.meaning?.trim() || row.meaning.trim().length < existing.meaning.trim().length))
+    ) {
+      byWriting.set(writing, nextItem);
+    }
   }
+
   return [...byKana.entries()]
-    .map(([kana, items]) => ({ kana, items }))
-    .filter((g) => {
-      const writings = new Set(g.items.map((i) => i.kanji ?? i.meaning));
-      return writings.size >= 2;
-    })
-    .sort((a, b) => b.items.length - a.items.length);
+    .map(([kana, byWriting]) => ({ kana, items: [...byWriting.values()] }))
+    .filter((g) => g.items.length >= 2)
+    .sort((a, b) => b.items.length - a.items.length || a.kana.localeCompare(b.kana, 'ja'));
 }

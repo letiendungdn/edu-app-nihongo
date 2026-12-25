@@ -9,6 +9,7 @@ const ITEMS = [
   { href: '/kanji-readings', title: 'Kanji trong từ', desc: '一本 đọc いっぽん, không phải いちほん' },
   { href: '/srs', title: 'SRS hai chiều', desc: 'JP→VN, VN→JP, nghe rồi gõ' },
   { href: '/homophones', title: 'Đồng âm', desc: 'Cùng kana, khác chữ và nghĩa' },
+  { href: '/synonyms', title: '類義語 — Từ đồng nghĩa', desc: 'Chọn từ có nghĩa gần nhất trong bối cảnh JLPT' },
   { href: '/keigo', title: '敬語', desc: '丁寧・尊敬・謙譲 với động từ thường gặp' },
   { href: '/radicals', title: 'Bộ thủ 部首', desc: 'Nhóm kanji theo 氵木言…' },
   { href: '/grammar-srs', title: 'SRS ngữ pháp', desc: 'Ghim mẫu rồi ôn SM-2 trên máy này' },

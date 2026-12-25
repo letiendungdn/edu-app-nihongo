@@ -69,6 +69,7 @@ export const NAV_GROUPS = [
       { href: '/srs',               icon: '憶', label: 'SRS — Thẻ ghi nhớ' },
       { href: '/sentence-practice', icon: '作', label: 'Luyện câu AI' },
       { href: '/vocab/quiz',        icon: '問', label: 'TN từ vựng' },
+      { href: '/synonyms',          icon: '類', label: 'Từ đồng nghĩa' },
       { href: '/kana/quiz',         icon: '仮', label: 'TN Kana' },
       { href: '/kanji/quiz',        icon: '字', label: 'TN Kanji' },
       { href: '/vocab-review',      icon: '誤', label: 'Từ sai' },

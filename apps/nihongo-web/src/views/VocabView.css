@@ -4190,3 +4190,150 @@
     margin-right: 0;
   }
 }
+
+/* Từ đồng âm / đồng nghĩa của từ đang học và đánh dấu trong danh sách từ */
+.vocab-card__relation-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.vocab-card__relation-tag--homophone {
+  color: var(--color-info);
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}
+
+.vocab-card__relation-tag--synonym {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.vocab-relations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--panel-bg, var(--bg-color));
+}
+
+.vocab-relations__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vocab-relations__label {
+  flex: none;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.vocab-relations__label--homophone {
+  color: var(--color-info);
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}
+
+.vocab-relations__label--synonym {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.vocab-relations__chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.vocab-relations__chip {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.vocab-relations__word {
+  font-weight: 700;
+}
+
+.vocab-relations__reading,
+.vocab-relations__level {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.vocab-relations__meaning {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.vocab-relations__link {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.vocab-relations__link:hover {
+  text-decoration: underline;
+}
+
+.vocab-word-list-rel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  margin-left: 0.28rem;
+  padding: 0 0.2rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.vocab-word-list-rel--homophone {
+  color: var(--color-info);
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}
+
+.vocab-word-list-rel--synonym {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}

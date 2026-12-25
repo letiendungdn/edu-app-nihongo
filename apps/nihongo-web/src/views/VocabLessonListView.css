@@ -1157,3 +1157,24 @@
   letter-spacing: 0.03em;
   color: var(--text-secondary);
 }
+
+.vocab-lesson-list__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.vocab-lesson-list__legend .vocab-rel-badge--synonym {
+  margin-left: 0.35rem;
+}
+
+.vocab-lesson-list__word-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
