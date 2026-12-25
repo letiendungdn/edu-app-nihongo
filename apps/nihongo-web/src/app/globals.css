@@ -1584,9 +1584,9 @@ textarea::placeholder { color: var(--text-muted); }
 }
 
 [data-theme="light"] {
-  --bg-color:            #f7f4f0;
+  --bg-color:            #f7f8fa;
   --surface-color:       #ffffff;
-  --surface-color-light: #f3f0eb;
+  --surface-color-light: #f1f5f9;
   --surface-hover:       rgba(60 40 20 / 0.04);
   --surface-sunken:      #efebe5;
 
@@ -1606,20 +1606,19 @@ textarea::placeholder { color: var(--text-muted); }
   --brand-grad:        linear-gradient(135deg, #b3243f 0%, #ff6a3d 100%);
   --brand-grad-shadow: 0 6px 16px rgba(200 50 50 / 0.26);
   --page-glow:
-    radial-gradient(900px 520px at 88% -8%, rgba(255 140 120 / 0.14), transparent 62%),
-    radial-gradient(700px 420px at 30% 110%, rgba(255 200 150 / 0.1), transparent 60%);
+    radial-gradient(900px 520px at 88% -8%, rgba(255 255 255 / 0.7), transparent 62%);
   --panel-bg:     #ffffff;
   --panel-border: rgba(60 40 20 / 0.06);
   --panel-shadow: 0 4px 28px rgba(60 40 20 / 0.07);
 
-  --sidebar-bg:          #f1eeea;
-  --sidebar-border:      rgba(60 40 20 / 0.08);
-  --sidebar-text:        #3f3a34;
-  --sidebar-text-muted:  #948d83;
-  --sidebar-hover:       rgba(60 40 20 / 0.05);
+  --sidebar-bg:          #f7f8fa;
+  --sidebar-border:      rgba(15 23 42 / 0.08);
+  --sidebar-text:        #344054;
+  --sidebar-text-muted:  #667085;
+  --sidebar-hover:       rgba(15 23 42 / 0.045);
   --sidebar-item-bg:     transparent;
-  --sidebar-active-bg:   var(--brand-grad);
-  --sidebar-active-text: #ffffff;
+  --sidebar-active-bg:   #eef1f6;
+  --sidebar-active-text: #263b70;
 
   --stroke-active-color: #c8323f;
 }
@@ -1663,12 +1662,17 @@ textarea::placeholder { color: var(--text-muted); }
 [data-theme="light"] .nav-item.active {
   background: var(--sidebar-active-bg);
   color: var(--sidebar-active-text);
-  box-shadow: var(--brand-grad-shadow);
+  box-shadow: none;
 }
 
 .nav-item.active .nav-item__icon {
   color: #fff;
   background: rgba(255 255 255 / 0.18);
+}
+
+[data-theme="light"] .nav-item.active .nav-item__icon {
+  color: var(--sidebar-active-text);
+  background: transparent;
 }
 
 .nav-book__level.active {

@@ -467,11 +467,8 @@ export default function VocabView({
     () => (currentVocab ? findVocabRelations(currentVocab, homophoneGroups) : null),
     [currentVocab, homophoneGroups],
   );
-  const hasCurrentRelations = Boolean(
-    currentRelations &&
-      (currentRelations.homophones.length > 0 || currentRelations.synonyms.length > 0),
-  );
-
+  const currentHomophones = currentRelations?.homophones ?? [];
+  const currentSynonyms = currentRelations?.synonyms ?? [];
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSearchQuery(searchInput.trim());
@@ -736,14 +733,8 @@ export default function VocabView({
                     </div>
                     <div className="vocab-card__word">
                       <div className="vocab-card__word-forms">
-                        {currentVocab.kanji && currentVocab.kanji !== currentVocab.kana ? (
-                          <p className="vocab-card__spelling japanese-text">
-                            {currentVocab.kanji}
-                            <span>（{currentVocab.kana}）</span>
-                          </p>
-                        ) : null}
                         <p
-                          className="vocab-card__reading japanese-text"
+                          className={`vocab-card__reading japanese-text${currentVocab.kana.length > 20 ? ' vocab-card__reading--long' : ''}`}
                           aria-label={`Cách đọc: ${currentVocab.kana}`}
                         >
                           {currentVocab.kana}
@@ -818,18 +809,15 @@ export default function VocabView({
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-          {hasCurrentRelations && currentRelations ? (
-            <section className="vocab-relations" aria-label="Từ đồng âm và đồng nghĩa">
-              {currentRelations.homophones.length > 0 ? (
+                {(currentHomophones.length > 0 || currentSynonyms.length > 0) ? (
+                <section className="vocab-relations vocab-relations--inside-card" aria-label="Từ đồng âm và đồng nghĩa">
+                {currentHomophones.length > 0 ? (
                 <div className="vocab-relations__row">
                   <span className="vocab-relations__label vocab-relations__label--homophone">
                     同音 · Đồng âm
                   </span>
                   <div className="vocab-relations__chips">
-                    {currentRelations.homophones.map((item) => (
+                    {currentHomophones.map((item) => (
                       <span
                         key={`${item.kanji}-${item.meaning}`}
                         className="vocab-relations__chip"
@@ -846,14 +834,14 @@ export default function VocabView({
                     Luyện đồng âm →
                   </Link>
                 </div>
-              ) : null}
-              {currentRelations.synonyms.length > 0 ? (
+                ) : null}
+                {currentSynonyms.length > 0 ? (
                 <div className="vocab-relations__row">
                   <span className="vocab-relations__label vocab-relations__label--synonym">
                     類義 · Đồng nghĩa
                   </span>
                   <div className="vocab-relations__chips">
-                    {currentRelations.synonyms.map((item) => (
+                    {currentSynonyms.map((item) => (
                       <button key={item.word} type="button" className="vocab-relations__chip vocab-relations__chip--button" onClick={() => {
                         const match = lessonVocab.find((v) => v.kanji === item.word || v.kana === item.reading || v.kanji === item.reading);
                         setRelationPopup({ ...item, kanji: match?.kanji || (/^[一-龯]/.test(item.word) ? item.word : ''), lesson: currentLesson });
@@ -868,9 +856,12 @@ export default function VocabView({
                     Luyện đồng nghĩa →
                   </Link>
                 </div>
-              ) : null}
-            </section>
-          ) : null}
+                ) : null}
+                </section>
+                ) : null}
+              </div>
+            </div>
+          </div>
           {relationPopup ? (
             <div className="vocab-relation-modal" role="dialog" aria-modal="true" aria-label="Chi tiết từ đồng nghĩa" onClick={() => setRelationPopup(null)}>
               <div className="vocab-relation-modal__card" onClick={(event) => event.stopPropagation()}>
