@@ -1,0 +1,109 @@
+/* Mẹo nhớ từ vựng (âm thanh / từ giống nhau / Hán Việt): khối riêng dưới thẻ, cùng ngôn ngữ với khối Ví dụ */
+.vocab-mnemonics {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.9rem 1.05rem 1rem;
+  border-radius: 16px;
+  background: var(--vc-example-bg, var(--surface-color, var(--bg-color)));
+  border: 1px solid var(--vc-example-border, var(--border-color));
+  box-shadow: var(--shadow-sm, 0 4px 14px rgba(0 0 0 / 0.06));
+  color: var(--vc-example-text, var(--text-primary));
+}
+
+.vocab-mnemonics__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.55rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.vocab-mnemonics__title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--vc-example-text, var(--text-primary));
+}
+
+.vocab-mnemonics__hint {
+  font-size: 0.74rem;
+  color: var(--vc-example-muted, var(--text-secondary));
+}
+
+.vocab-mnemonics__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+}
+
+.vocab-mnemonics__row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.vocab-mnemonics__label {
+  flex: none;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.vocab-mnemonics__row--sound .vocab-mnemonics__label {
+  color: var(--color-info);
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+}
+
+.vocab-mnemonics__row--similar .vocab-mnemonics__label {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.vocab-mnemonics__row--hanviet .vocab-mnemonics__label {
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
+}
+
+.vocab-mnemonics__text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+[data-theme='light'] .vocab-mnemonics {
+  background: #ffffff;
+  border: 1px solid rgba(60 40 20 / 0.07);
+  box-shadow: 0 8px 24px rgba(60 40 20 / 0.06);
+}
+
+@media (max-width: 640px) {
+  .vocab-mnemonics {
+    padding-inline: 0.75rem;
+  }
+
+  .vocab-mnemonics__hint {
+    display: none;
+  }
+
+  .vocab-mnemonics__row {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .vocab-mnemonics__label {
+    justify-self: start;
+  }
+}

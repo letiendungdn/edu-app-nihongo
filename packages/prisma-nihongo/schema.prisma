@@ -137,6 +137,12 @@ model Vocabulary {
   hanViet         String?
   /// Furigana dạng JSON [[chữ, cách đọc], …], tính từ kanji + kana (toFurigana trong nest-common)
   furigana        String?
+  /// Mẹo nhớ theo âm thanh tương tự (tự soạn, tiếng Việt)
+  mnemonicSound   String?
+  /// Mẹo nhớ theo từ gần giống / cùng chữ / cùng cách đọc (tự soạn, tiếng Việt)
+  mnemonicSimilar String?
+  /// Mẹo nhớ theo âm Hán Việt (tự soạn, tiếng Việt)
+  mnemonicHanViet String?
   partOfSpeech    String?
   jlptLevel       JlptLevel?
   pitchAccent     String?

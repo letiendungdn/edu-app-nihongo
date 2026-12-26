@@ -59,6 +59,12 @@ export interface Vocabulary {
   hanViet?: string | null;
   /** JSON [[chữ, cách đọc], …] — xem parseFurigana */
   furigana?: string | null;
+  /** Mẹo nhớ theo âm thanh tương tự (tự soạn) */
+  mnemonicSound?: string | null;
+  /** Mẹo nhớ theo từ gần giống / cùng chữ / cùng cách đọc (tự soạn) */
+  mnemonicSimilar?: string | null;
+  /** Mẹo nhớ theo âm Hán Việt (tự soạn) */
+  mnemonicHanViet?: string | null;
   /** Câu ví dụ đầu tiên (giữ cho client cũ); đủ các câu nằm ở `examples`. */
   exampleJa?: string | null;
   exampleKana?: string | null;

@@ -9,6 +9,7 @@ import { seedBookAudioOfficial } from './seed-book-audio-official';
 import { seedTextbooks } from './seed-textbooks';
 import { seedSubscriptionPlans } from './seed-plans';
 import { seedVocabSuffixes } from './seed-vocab-suffixes';
+import { seedVocabMnemonics } from './seed-vocab-mnemonics';
 import { seedKanjiVocabExamples } from './seed-kanji-vocab-examples';
 import { seedJlptTags } from './seed-jlpt-tags';
 import { seedMockExamTemplates } from './seed-mock-exam-templates';
@@ -19,6 +20,7 @@ async function main() {
   // Nội dung học (từ vựng, câu ví dụ, kanji, ngữ pháp, JLPT, hội thoại, sơ đồ…) nạp từ
   // infra/postgres/nihongo-content-seed.sql — DB là nguồn gốc, không còn file .data.ts.
   await seedContent(prisma);
+  await seedVocabMnemonics(prisma);
   await seedJlptExercises(prisma);
   await seedListeningPresetsExpand(prisma);
   await seedJlptTags(prisma);

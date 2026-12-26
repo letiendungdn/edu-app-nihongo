@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { speakJapaneseThenMeaning, meaningForSpeech, playAudio } from '../utils/speech';
 import { VocabExtraMeanings } from '../components/VocabReading';
+import VocabMnemonics from '../components/VocabMnemonics';
 import LessonSelector from '../components/LessonSelector';
 import TextbookFrameworkNote from '../components/TextbookFrameworkNote';
 import PlayAllButton from '../components/PlayAllButton';
@@ -869,6 +870,7 @@ export default function VocabView({
               </div>
             </div>
           </div>
+          <VocabMnemonics vocab={currentVocab} />
           {relationPopup ? (
             <div className="vocab-relation-modal" role="dialog" aria-modal="true" aria-label="Chi tiết từ đồng nghĩa" onClick={() => setRelationPopup(null)}>
               <div className="vocab-relation-modal__card" onClick={(event) => event.stopPropagation()}>

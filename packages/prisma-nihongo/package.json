@@ -22,6 +22,7 @@
     "jlpt:cleanup-empty-lessons": "tsx scripts/cleanup-empty-lessons.ts",
     "import:jmdict": "ts-node import-jmdict.ts",
     "seed:vocab-suffixes": "ts-node seed-vocab-suffixes.ts",
+    "seed:vocab-mnemonics": "ts-node seed-vocab-mnemonics.ts",
     "seed:kanji-vocab-examples": "ts-node seed-kanji-vocab-examples.ts",
     "studio": "prisma studio"
   },
