@@ -3766,6 +3766,7 @@
   align-items: stretch;
   text-align: left;
   gap: 0;
+  container: vocab-card-content / inline-size;
 }
 
 .vocab-view--study .vocab-card__hero {
@@ -4133,8 +4134,8 @@
   }
 
   .vocab-view--study .vocab-card__stroke-sequence {
-    flex-wrap: nowrap;
-    width: max-content;
+    flex-wrap: wrap;
+    width: 100%;
     max-width: 100%;
   }
 
@@ -4356,6 +4357,34 @@
   .vocab-view--study .flashcard--multi-reading,
   .vocab-view--study .flashcard-front.vocab-card {
     height: auto;
+  }
+}
+
+@container vocab-card-content (max-width: 600px) {
+  .vocab-view--study .vocab-card__hero {
+    grid-template-columns: minmax(0, 1fr) 56px;
+    grid-template-areas:
+      "strokes actions"
+      "word word";
+    align-items: start;
+    gap: 0.75rem;
+  }
+
+  .vocab-view--study .vocab-card__stroke-sequence {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .vocab-view--study .vocab-card__word {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+
+  .vocab-view--study .vocab-card__hero-actions {
+    align-self: start;
   }
 }
 
