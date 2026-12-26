@@ -323,7 +323,7 @@ export const SOUND_CHANGE_ENTRIES: SoundChangeEntry[] = [
     reading: 'いっしょうけんめい',
     meaning: 'cố gắng hết sức',
     base: '一 (いち) + 生 (しょう) + 懸命 (けんめい)',
-    change: 'いち → いっ',
+    change: 'いち + しょう → いっしょう',
     note: 'ち → っ trước sh.',
   },
   {

@@ -50,6 +50,8 @@ describe('SoundChangesView', () => {
       expect(screen.getByRole('heading', { name: level })).toBeTruthy();
     }
     expect(screen.getByText('手紙')).toBeTruthy();
+    expect(screen.getAllByText('tegami').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('kami → gami').length).toBeGreaterThan(0);
     expect(screen.getByText('一切')).toBeTruthy();
   });
 
@@ -69,7 +71,7 @@ describe('SoundChangesView', () => {
     expect(screen.queryByText('手紙')).toBeNull();
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm từ bị biến âm' }), {
-      target: { value: 'いって' },
+      target: { value: 'itte' },
     });
     expect(screen.getByText('行く → 行って')).toBeTruthy();
     expect(screen.queryByText('書く → 書いて')).toBeNull();

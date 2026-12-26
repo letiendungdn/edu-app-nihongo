@@ -10,6 +10,7 @@ import {
   type SoundChangeEntry,
   type SoundChangeKind,
 } from '../data/japaneseSoundChanges';
+import { kanaToRomaji } from '../utils/kanaToRomaji';
 import {
   loadSpeechVoices,
   playAudio,
@@ -31,11 +32,21 @@ function speakJapanese(text: string) {
   if (speech) void playAudio(speech, SPEECH_LANG.ja);
 }
 
+function romajiFor(entry: SoundChangeEntry): string {
+  return kanaToRomaji(entry.reading);
+}
+
+function changeRomajiFor(entry: SoundChangeEntry): string {
+  return kanaToRomaji(entry.change);
+}
+
 function matchesQuery(entry: SoundChangeEntry, query: string): boolean {
   if (!query) return true;
   const haystack = [
     entry.word,
     entry.reading,
+    romajiFor(entry),
+    changeRomajiFor(entry),
     entry.meaning,
     entry.base,
     entry.change,
@@ -282,7 +293,8 @@ export default function SoundChangesView() {
 
                     <p className="sound-change-card__reading">
                       <span className="japanese-text">{entry.reading}</span>
-                      <span className="sound-change-card__meaning"> · {entry.meaning}</span>
+                      <span className="sound-change-card__romaji">{romajiFor(entry)}</span>
+                      <span className="sound-change-card__meaning">· {entry.meaning}</span>
                     </p>
 
                     <p className="sound-change-card__base">
@@ -293,6 +305,7 @@ export default function SoundChangesView() {
                     <div className="sound-change-card__change">
                       <span className="sound-change-card__field-label">Biến âm</span>
                       <span className="japanese-text">{entry.change}</span>
+                      <span className="sound-change-card__romaji">{changeRomajiFor(entry)}</span>
                     </div>
 
                     <p className="sound-change-card__note">{entry.note}</p>
