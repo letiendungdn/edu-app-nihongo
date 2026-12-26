@@ -169,7 +169,24 @@ UPDATE "KanjiEntry" k SET "meaningEn" = kd.meaning_en FROM kd
 WHERE k.character = kd.character AND coalesce(k."meaningEn",'') = '';
 ```
 
-### 6. Bản dịch tiếng Anh của câu ví dụ
+### 6. Âm ON/KUN, số nét, cấp học của kanji (KANJIDIC2)
+
+Script `kanjidic_details.py` sinh SQL điền các cột còn trống `KanjiEntry.onyomi`, `kunyomi`, `strokeCount`, `grade`
+từ cùng file KANJIDIC2, không ghi đè dữ liệu đã có:
+
+```bash
+$DB -tAc "select distinct character from \"KanjiEntry\" where coalesce(\"onyomi\",'')='' or coalesce(\"kunyomi\",'')='' or \"strokeCount\" is null or grade is null" > "$WORK/kanji_chars.txt"
+python3 -I packages/prisma-nihongo/scripts/vocab-enrich/kanjidic_details.py "$WORK/kanjidic2.xml" "$WORK/kanji_chars.txt" "$WORK/kanji_details.sql"
+$DB < "$WORK/kanji_details.sql"
+```
+
+Kết quả đã sinh sẵn trong `scripts/vocab-enrich/kanji-details.sql` (chạy lại trực tiếp bằng
+`$DB < packages/prisma-nihongo/scripts/vocab-enrich/kanji-details.sql`). On’yomi được chuyển katakana → hiragana,
+dấu `.` của okurigana → `-`, nhiều âm nối bằng `, `; số nét lấy giá trị chuẩn đầu tiên. Chữ `々` (dấu lặp, không có
+trong KANJIDIC), kokuji không có on’yomi/âm Hán Việt, chữ chỉ có on’yomi và chữ ngoài Jōyō/Jinmeiyou vẫn để trống
+đúng bản chất. Dữ liệu lấy từ KANJIDIC2 © EDRDG, CC BY-SA 4.0.
+
+### 7. Bản dịch tiếng Anh của câu ví dụ
 
 `example-translations.tsv` (`ja<TAB>en`, có dòng tiêu đề) chứa bản dịch máy cho mọi câu ví dụ đang có trong
 `VocabularyExample.ja`, `Example.jp` (ngữ pháp) và `KanjiVocab.exampleJa`. Bản dịch được viết dựa trên câu tiếng
@@ -197,7 +214,7 @@ Khoảng 2.300 câu ví dụ của kanji/từ vựng trước đây được scr
 「これは努力です」, 「涙から来ました」…) đã được viết lại thành câu tự nhiên cho từng từ (đủ ja, kana, vi, en).
 `seed-kanji-vocab-examples.ts` giờ chỉ sinh câu cho từ chỉ số lượng/thời gian; từ khác để trống cho người soạn điền.
 
-### 7. Lưu vào seed
+### 8. Lưu vào seed
 
 ```bash
 npm run db:export-content
