@@ -4,8 +4,8 @@ export const JLPT_VOCAB_CUMULATIVE: Record<'N5' | 'N4' | 'N3' | 'N2' | 'N1', num
   N4: 1500,
   N3: 3750,
   N2: 6000,
-  /** ~9700 sau khi gộp Minna + OpenJLPT + elzup (unique kana). */
-  N1: 9700,
+  /** ~10000 sau khi gộp Minna + OpenJLPT + elzup + bổ sung N1 (unique kana). */
+  N1: 10000,
 };
 
 export const JLPT_KANJI_CUMULATIVE: Record<'N5' | 'N4' | 'N3' | 'N2' | 'N1', number> = {
