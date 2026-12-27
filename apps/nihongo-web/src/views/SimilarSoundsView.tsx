@@ -420,22 +420,34 @@ export default function SimilarSoundsView() {
                         : ''
                     : '';
                   return (
-                    <button
-                      key={side}
-                      type="button"
-                      className={`similar-choice${stateClass}`}
-                      onClick={() => answer(side)}
-                      disabled={revealed}
-                      aria-label={`Chọn ${word.kana}`}
-                    >
-                      {word.kanji ? (
-                        <span className="similar-choice__kanji japanese-text">{word.kanji}</span>
-                      ) : null}
-                      <span className="similar-choice__kana japanese-text">{word.kana}</span>
+                    <div className="similar-choice-card" key={side}>
+                      <button
+                        type="button"
+                        className={`similar-choice${stateClass}`}
+                        onClick={() => answer(side)}
+                        disabled={revealed}
+                        aria-label={`Chọn ${word.kana}`}
+                      >
+                        {word.kanji ? (
+                          <span className="similar-choice__kanji japanese-text">{word.kanji}</span>
+                        ) : null}
+                        <span className="similar-choice__kana japanese-text">{word.kana}</span>
+                        {revealed ? (
+                          <span className="similar-choice__meaning">{word.meaning}</span>
+                        ) : null}
+                      </button>
                       {revealed ? (
-                        <span className="similar-choice__meaning">{word.meaning}</span>
+                        <button
+                          type="button"
+                          className="similar-choice__audio"
+                          onClick={() => playJapanese(word.kana)}
+                          title="Nghe phát âm"
+                          aria-label={`Nghe ${word.kana}`}
+                        >
+                          🔊
+                        </button>
                       ) : null}
-                    </button>
+                    </div>
                   );
                 })}
               </div>

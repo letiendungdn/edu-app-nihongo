@@ -508,12 +508,20 @@
   gap: 0.8rem;
 }
 
+.similar-choice-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
 .similar-choice {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.22rem;
+  width: 100%;
   min-height: 5.5rem;
   padding: 0.9rem 0.75rem;
   border: 1px solid var(--border-color);
@@ -561,6 +569,29 @@
   color: var(--text-secondary);
   font-size: 0.8rem;
   line-height: 1.4;
+}
+
+.similar-choice__audio {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.42rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.similar-choice__audio:hover,
+.similar-choice__audio:focus-visible {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-color));
 }
 
 .similar-practice__feedback {

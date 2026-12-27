@@ -107,6 +107,10 @@ describe('SimilarSoundsView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chọn てんき' }));
     expect(screen.getByText('Chính xác!')).toBeTruthy();
     expect(screen.getByText('Đúng 1/1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Nghe てんき' }));
+    expect(speech.playAudio).toHaveBeenLastCalledWith('てんき', 'ja-JP');
+    fireEvent.click(screen.getByRole('button', { name: 'Nghe でんき' }));
+    expect(speech.playAudio).toHaveBeenLastCalledWith('でんき', 'ja-JP');
 
     fireEvent.click(screen.getByRole('button', { name: /Câu tiếp theo/ }));
     expect(speech.playAudio).toHaveBeenLastCalledWith('にし', 'ja-JP');
