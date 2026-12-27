@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   JLPT_LEVELS,
   SOUND_CHANGE_ENTRIES,
@@ -140,6 +141,9 @@ export default function SoundChangesView() {
           thì môi khép im một nhịp rồi bật nhẹ ra. Mục nào có gợi ý{' '}
           <span className="japanese-text">Đọc nghe như</span> thì đọc theo gợi ý đó; bấm 🐢
           cạnh gợi ý để nghe chậm cho rõ khoảng ngắt.
+        </p>
+        <p className="sound-changes-related">
+          <Link href="/similar-sounds">🎧 Luyện nghe các cặp từ phát âm gần giống nhau →</Link>
         </p>
       </header>
 

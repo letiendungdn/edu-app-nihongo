@@ -11,6 +11,8 @@ interface PronunciationHintProps {
   kana?: string | null;
   /** Dạng gọn (≈ sam-byaku) cho thẻ nhỏ. */
   compact?: boolean;
+  /** Hiện nút 🐢 nghe chậm ngay trong pill (mặc định bật). */
+  showPlay?: boolean;
   className?: string;
 }
 
@@ -22,6 +24,7 @@ interface PronunciationHintProps {
 export default function PronunciationHint({
   kana,
   compact = false,
+  showPlay = true,
   className = '',
 }: PronunciationHintProps) {
   const hint = pronunciationHint(kana);
@@ -46,7 +49,7 @@ export default function PronunciationHint({
         {compact ? '≈' : 'Đọc nghe như'}
       </span>
       <span className="pronunciation-hint__value">{hint}</span>
-      {reading ? (
+      {showPlay && reading ? (
         <button
           type="button"
           className="pronunciation-hint__play"

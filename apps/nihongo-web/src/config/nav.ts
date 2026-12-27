@@ -42,6 +42,7 @@ export const NAV_GROUPS = [
       { href: '/mora',                icon: '拍', label: 'Tách nhịp mora' },
       { href: '/pronunciation-rules', icon: '則', label: 'Quy tắc phát âm' },
       { href: '/sound-changes',       icon: '変', label: 'Biến âm' },
+      { href: '/similar-sounds',      icon: '似', label: 'Từ gần âm' },
       { href: '/tts',                 icon: '声', label: 'Đọc văn bản' },
       { href: '/stt',                 icon: '録', label: 'Ghi âm → chữ' },
       { href: '/english-katakana',    icon: 'カ', label: 'EN ↔ カナ' },

@@ -49,6 +49,21 @@
   font-weight: 700;
 }
 
+.sound-changes-related {
+  margin: 0.65rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.sound-changes-related a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.sound-changes-related a:hover {
+  text-decoration: underline;
+}
+
 .sound-changes-guide {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
