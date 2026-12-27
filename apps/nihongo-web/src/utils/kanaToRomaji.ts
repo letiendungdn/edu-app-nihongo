@@ -143,7 +143,7 @@ function toHiragana(text: string): string {
   return text.replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 }
 
-export function kanaToRomaji(input: string): string {
+function convertKana(input: string, phonetic: boolean): string {
   const s = toHiragana(input.normalize('NFKC'));
   let out = '';
   let i = 0;
@@ -153,8 +153,8 @@ export function kanaToRomaji(input: string): string {
 
     if (ch === 'っ') {
       const next = DIGRAPH[s.slice(i + 1, i + 3)] ?? BASE[s[i + 1]] ?? '';
-      if (next.startsWith('ch')) out += 't';
-      else if (next && !/^[aeiou]/.test(next)) out += next[0];
+      if (next.startsWith('ch')) out += phonetic ? 't-' : 't';
+      else if (next && !/^[aeiou]/.test(next)) out += phonetic ? `${next[0]}-` : next[0];
       i += 1;
       continue;
     }
@@ -171,7 +171,8 @@ export function kanaToRomaji(input: string): string {
     }
     if (ch === 'ん') {
       const next = DIGRAPH[s.slice(i + 1, i + 3)] ?? BASE[s[i + 1]] ?? '';
-      out += /^[aeiouy]/.test(next) ? "n'" : 'n';
+      if (phonetic && /^[bpm]/.test(next)) out += 'm-';
+      else out += /^[aeiouy]/.test(next) ? "n'" : 'n';
       i += 1;
       continue;
     }
@@ -184,4 +185,32 @@ export function kanaToRomaji(input: string): string {
     i += 1;
   }
   return out;
+}
+
+export function kanaToRomaji(input: string): string {
+  return convertKana(input, false);
+}
+
+/**
+ * Romaji gợi ý theo phát âm thực tế:
+ * - ん trước b/p/m đọc thành [m] (さんびゃく → sam-byaku, しんぱい → shim-pai)
+ * - っ ngắt nhịp trước phụ âm sau (がっこう → gak-kou, いっしょ → is-sho)
+ */
+export function kanaToPronunciation(input: string): string {
+  return convertKana(input, true);
+}
+
+/**
+ * Gợi ý đọc gần đúng cho từ có biến âm (ん → [m], っ ngắt nhịp).
+ * Trả về null nếu cách đọc thường đã đủ rõ hoặc chuỗi không phải kana đơn thuần.
+ */
+export function pronunciationHint(input: string | null | undefined): string | null {
+  const trimmed = (input ?? '').trim();
+  if (!trimmed) return null;
+  const forms = trimmed.split('→');
+  const reading = forms[forms.length - 1].trim();
+  if (!reading || !/^[\u3040-\u309f\u30a0-\u30ffー・\s]+$/.test(reading)) return null;
+  const standard = kanaToRomaji(reading);
+  const phonetic = kanaToPronunciation(reading);
+  return phonetic !== standard ? phonetic : null;
 }

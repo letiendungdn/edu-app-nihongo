@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { convertCurrencyAmount, japaneseYenReading, type ExchangeDirection } from '../utils/japanese-money';
+import PronunciationHint from '../components/PronunciationHint';
 import { playAudio } from '../utils/speech';
 import './MoneyView.css';
 
@@ -168,6 +169,10 @@ export default function MoneyView() {
             <span className="money-total-label">Tổng cộng · {totalPieces} tờ/đồng</span>
             <strong>{formatCurrency(totalYen, 'JPY')}</strong>
             <span className="money-reading">{japaneseYenReading(totalYen)}</span>
+            <PronunciationHint
+              kana={japaneseYenReading(totalYen)}
+              className="money-reading-hint"
+            />
             <span className="money-total-equivalent">
               {totalVnd === null
                 ? 'Chưa có tỉ giá quy đổi'

@@ -10,7 +10,8 @@ import {
   type SoundChangeEntry,
   type SoundChangeKind,
 } from '../data/japaneseSoundChanges';
-import { kanaToRomaji } from '../utils/kanaToRomaji';
+import { kanaToRomaji, pronunciationHint } from '../utils/kanaToRomaji';
+import PronunciationHint from '../components/PronunciationHint';
 import {
   loadSpeechVoices,
   playAudio,
@@ -46,6 +47,7 @@ function matchesQuery(entry: SoundChangeEntry, query: string): boolean {
     entry.word,
     entry.reading,
     romajiFor(entry),
+    pronunciationHint(entry.reading) ?? '',
     changeRomajiFor(entry),
     entry.meaning,
     entry.base,
@@ -131,6 +133,11 @@ export default function SoundChangesView() {
           Tuyển chọn từ vựng bị biến âm khi ghép từ hoặc chia động từ, xếp theo JLPT từ N5
           đến N1 (phân loại mang tính tham khảo). Bấm loa để nghe phát âm, chọn thẻ kiểu biến
           âm để lọc nhanh.
+        </p>
+        <p className="sound-changes-pronunciation-note">
+          <strong>Mẹo đọc:</strong> ん trước b/p/m nghe gần như <em>m</em> (さんびゃく →
+          sam-byaku); っ làm ngắt nhịp trước phụ âm sau (がっこう → gak-kou). Mục nào có gợi
+          ý <span className="japanese-text">Đọc nghe như</span> thì đọc theo gợi ý đó.
         </p>
       </header>
 
@@ -296,6 +303,10 @@ export default function SoundChangesView() {
                       <span className="sound-change-card__romaji">{romajiFor(entry)}</span>
                       <span className="sound-change-card__meaning">· {entry.meaning}</span>
                     </p>
+                    <PronunciationHint
+                      kana={entry.reading}
+                      className="sound-change-card__pronunciation"
+                    />
 
                     <p className="sound-change-card__base">
                       <span className="sound-change-card__field-label">Gốc</span>

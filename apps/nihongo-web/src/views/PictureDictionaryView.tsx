@@ -8,6 +8,7 @@ import StrokeOrder from '../components/StrokeOrder';
 import { useLessons, useVocabRangeQuery, useVocab } from '../hooks/queries';
 import { useVocabRelationFlags } from '../hooks/useVocabRelationFlags';
 import VocabRelationBadges from '../components/VocabRelationBadges';
+import PronunciationHint from '../components/PronunciationHint';
 import { playAudio } from '../utils/speech';
 import { getStrokeText, parseReadingVariants, shouldShowKanaStroke } from '../utils/japanese';
 import { resolveVocabImage } from '@edu/vocab-images';
@@ -423,6 +424,7 @@ export default function PictureDictionaryView() {
             </span>
             <span className="picture-modal-kana japanese-text">{selected.kana}</span>
             <span className="picture-modal-romaji">{selected.romaji}</span>
+            <PronunciationHint kana={selected.kana} compact />
             <p className="picture-modal-meaning">{selected.meaning}</p>
           </div>
         </div>

@@ -7,6 +7,7 @@ import {
   SPEECH_LANG,
   speechTextFromJapanese,
 } from '../utils/speech';
+import PronunciationHint from './PronunciationHint';
 import type { JapanesePronunciationRulesPayload } from '../types/reference';
 import './PronunciationRulesPanel.css';
 
@@ -110,6 +111,7 @@ export default function PronunciationRulesPanel({ data }: PronunciationRulesPane
                             {point.romaji && (
                               <span className="pronunciation-rules-romaji">{point.romaji}</span>
                             )}
+                            {point.japanese && <PronunciationHint kana={point.japanese} compact />}
                           </p>
                         )}
                         <p className="pronunciation-rules-explanation">
@@ -134,6 +136,7 @@ export default function PronunciationRulesPanel({ data }: PronunciationRulesPane
                             />
                             <span className="japanese-text">{ex.japanese}</span>
                             <span className="pronunciation-rules-romaji">{ex.romaji}</span>
+                            <PronunciationHint kana={ex.japanese} compact />
                             <span className="pronunciation-rules-meaning">— {ex.meaning}</span>
                             {ex.note && (
                               <span className="pronunciation-rules-note">({ex.note})</span>

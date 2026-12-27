@@ -17,6 +17,7 @@ vi.mock('../hooks/queries', () => ({
           items: [
             { n: 1, kana: 'ひとり', romaji: 'hitori', vi: 'một người', kanji: '一人' },
             { n: 2, kana: 'ふたり', romaji: 'futari', vi: 'hai người', kanji: '二人' },
+            { n: 300, kana: 'さんびゃく', romaji: 'sanbyaku', vi: 'ba trăm', kanji: '三百' },
           ],
         },
       ],
@@ -56,5 +57,10 @@ describe('CountersView playback feedback', () => {
     expect(screen.getByRole('status').textContent).toBe('Đang đọc: 二人 · ふたり');
     expect(document.querySelector('[data-counter-index="1"]')?.classList.contains('is-speaking')).toBe(true);
     expect(document.querySelector('[data-counter-index="0"]')?.classList.contains('is-speaking')).toBe(false);
+  });
+
+  it('hiện gợi ý đọc gần đúng cho 三百', () => {
+    render(<CountersView />);
+    expect(screen.getByText('sam-byaku')).toBeTruthy();
   });
 });

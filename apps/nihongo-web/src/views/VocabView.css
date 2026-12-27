@@ -3806,6 +3806,10 @@
   min-width: 0;
 }
 
+.vocab-card__pronunciation {
+  margin-top: 0.3rem;
+}
+
 .vocab-card__spelling {
   margin: 0 0 0.2rem;
   color: var(--text-primary);

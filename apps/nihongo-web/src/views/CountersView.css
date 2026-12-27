@@ -106,6 +106,17 @@
   text-align: left;
 }
 
+.counters-pronunciation-tip {
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.counters-pronunciation-tip strong {
+  color: var(--text-primary);
+}
+
 .counters-play-top,
 .counters-play-bottom {
   display: flex;

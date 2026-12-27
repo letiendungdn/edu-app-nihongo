@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import LessonSelector from '../components/LessonSelector';
+import PronunciationHint from '../components/PronunciationHint';
 import { useLessons, useMoraTrapPairsQuery, useVocab } from '../hooks/queries';
 import { playAudio } from '../utils/speech';
 import { splitKanaIntoMora, type Mora } from '../utils/kana';
@@ -195,6 +196,7 @@ export default function MoraView() {
               >
                 📢 Nghe chuẩn: {summaryRomaji || kanaOnly}
               </button>
+              <PronunciationHint kana={kanaOnly} compact />
             </article>
 
             {trapKana ? (

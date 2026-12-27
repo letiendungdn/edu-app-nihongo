@@ -177,6 +177,10 @@
   font-family: var(--font-japanese, inherit);
 }
 
+.money-reading-hint {
+  margin-top: 0.35rem;
+}
+
 .money-total-equivalent {
   display: block;
   margin-top: 0.3rem;

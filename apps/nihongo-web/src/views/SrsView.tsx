@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/api-client";
 import { playAudio, stopAudio } from "@/utils/speech";
 import SpeakerIcon from "@/components/SpeakerIcon";
+import PronunciationHint from "@/components/PronunciationHint";
 import { normalizeTypedJp } from "@/utils/conjugate";
 import "./SrsView.css";
 
@@ -577,6 +578,7 @@ export default function SrsView() {
                       {card.kana}
                     </div>
                   )}
+                  <PronunciationHint kana={card.kana} compact />
                   <p className="srs-card__hint">Nhấn để xem nghĩa</p>
                 </>
               )}
@@ -625,6 +627,7 @@ export default function SrsView() {
               {card.kanji && (
                 <div className="srs-card__kana japanese-text">{card.kana}</div>
               )}
+              <PronunciationHint kana={card.kana} compact />
               <div className="srs-card__meaning">{card.meaning}</div>
               {mode === "listen-type" && typedChecked && (
                 <p className={typedOk ? "srs-typed-ok" : "srs-typed-bad"}>

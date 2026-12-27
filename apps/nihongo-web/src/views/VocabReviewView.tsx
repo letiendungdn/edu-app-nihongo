@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { playAudio } from '../utils/speech';
+import PronunciationHint from '../components/PronunciationHint';
 import { queryKeys, useVocabReview } from '../hooks/queries';
 import {
   DAILY_REVIEW_LIMIT,
@@ -164,6 +165,7 @@ export default function VocabReviewView() {
                   <>
                     <span className="vr-kana japanese-text">{current.kana}</span>
                     {current.romaji && <span className="vr-romaji">{current.romaji}</span>}
+                    <PronunciationHint kana={current.kana} compact />
                     <p className="vr-meaning">{current.meaning}</p>
                     <p className="vr-meta">
                       Bài {current.lessonNumber} · Sai {current.wrongCount} lần

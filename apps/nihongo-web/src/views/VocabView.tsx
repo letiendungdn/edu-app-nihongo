@@ -14,6 +14,7 @@ import VocabExampleLine from '../components/VocabExampleLine';
 import ContentAccessNotice from '../components/ContentAccessNotice';
 import PronunciationAssessmentControl from '../components/PronunciationAssessmentControl';
 import VocabRelationBadges from '../components/VocabRelationBadges';
+import PronunciationHint from '../components/PronunciationHint';
 import { usePlayAll } from '../hooks/usePlayAll';
 import { useAuth } from '../hooks/useAuth';
 import { useFeatureFlag, useGrammar, useHomophonesQuery, useLessons, useVocab, useVocabSearchQuery } from '../hooks/queries';
@@ -747,6 +748,11 @@ export default function VocabView({
                         >
                           {currentVocab.kana}
                         </p>
+                        <PronunciationHint
+                          kana={currentVocab.kana}
+                          compact
+                          className="vocab-card__pronunciation"
+                        />
                       </div>
                       <div className="flashcard-front-meta vocab-card__meta">
                         <p className="vocab-card__headline">

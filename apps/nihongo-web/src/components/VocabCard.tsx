@@ -1,6 +1,7 @@
 'use client';
 
 import type { Vocabulary } from '../types/api';
+import PronunciationHint from './PronunciationHint';
 import './VocabCard.css';
 
 interface VocabCardProps {
@@ -54,6 +55,7 @@ export default function VocabCard({
       ) : (
         <>
           <span className="vocab-card-kana japanese-text">{vocab.kana}</span>
+          <PronunciationHint kana={vocab.kana} compact />
           <span className="vocab-card-romaji">{vocab.romaji}</span>
           <span className="vocab-card-meaning">{vocab.meaning}</span>
         </>

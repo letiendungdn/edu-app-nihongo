@@ -14,6 +14,7 @@ import type { KanjiVocabItem } from '../types/api';
 import SpeakerIcon from './SpeakerIcon';
 import { ExampleEnglish } from './VocabReading';
 import KanjiStructureButton from './KanjiStructureButton';
+import PronunciationHint from './PronunciationHint';
 
 type Props = {
   kanjiEntryId: number;
@@ -365,6 +366,7 @@ export default function KanjiVocabSidepanel({
                 <div className="kanji-vocab-item-main">
                   <span className="japanese-text">{v.word}</span>
                   <span className="kanji-vocab-reading">（{v.reading}）</span>
+                  <PronunciationHint kana={v.reading} compact />
                   <span className="kanji-vocab-meaning">— {v.meaningVi}</span>
                   <KanjiStructureButton text={v.word} className="ks-open-btn--sm" />
                   {canEdit && (

@@ -26,6 +26,29 @@
   line-height: 1.6;
 }
 
+.sound-changes-pronunciation-note {
+  margin: 0.7rem auto 0;
+  max-width: 680px;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 28%, var(--border-color));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-color) 7%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.sound-changes-pronunciation-note strong {
+  color: var(--text-primary);
+}
+
+.sound-changes-pronunciation-note em {
+  color: var(--primary-color);
+  font-style: normal;
+  font-weight: 700;
+}
+
 .sound-changes-guide {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -387,6 +410,11 @@
   font-style: italic;
   font-weight: 500;
   letter-spacing: 0.01em;
+}
+
+.sound-change-card__pronunciation {
+  align-self: flex-start;
+  margin-top: -0.15rem;
 }
 
 .sound-change-card__meaning {

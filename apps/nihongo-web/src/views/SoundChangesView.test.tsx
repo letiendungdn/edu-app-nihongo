@@ -53,6 +53,8 @@ describe('SoundChangesView', () => {
     expect(screen.getAllByText('tegami').length).toBeGreaterThan(0);
     expect(screen.getAllByText('kami → gami').length).toBeGreaterThan(0);
     expect(screen.getByText('一切')).toBeTruthy();
+    expect(screen.getByText('sam-bon')).toBeTruthy();
+    expect(screen.getByText('gak-kou')).toBeTruthy();
   });
 
   it('lọc theo JLPT', () => {

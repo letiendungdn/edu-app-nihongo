@@ -22,6 +22,7 @@ import { getVocabExamples } from '../utils/vocabPatternExample';
 import KanjiStructureButton from '../components/KanjiStructureButton';
 import SpeakerIcon from '../components/SpeakerIcon';
 import VocabRelationBadges from '../components/VocabRelationBadges';
+import PronunciationHint from '../components/PronunciationHint';
 import { ExampleEnglish, JmdictAttribution, SpeakEnglishButton, VocabExtraMeanings } from '../components/VocabReading';
 import type { Vocabulary } from '../types/api';
 import './VocabLessonListView.css';
@@ -199,6 +200,7 @@ function StrokeModal({
         <p className="vocab-stroke-modal__sub-meta">
           {vocab.romaji} · {vocab.meaning}
         </p>
+        <PronunciationHint kana={vocab.kana} compact />
         <p className="vocab-stroke-modal__label">
           {script === 'kana'
             ? 'Cách viết hiragana · 🔊 / phím cách nghe · ← → sang từ kế'
@@ -502,7 +504,10 @@ export default function VocabLessonListView({
                       ) : null}
                     </div>
                   </td>
-                  <td className="vocab-lesson-list__romaji">{vocab.romaji}</td>
+                  <td className="vocab-lesson-list__romaji">
+                    {vocab.romaji}
+                    <PronunciationHint kana={vocab.kana} compact />
+                  </td>
                   <td>
                     {vocab.meaning}
                     {vocab.hanViet ? <span className="vocab-lesson-list__hanviet">{vocab.hanViet}</span> : null}

@@ -6,6 +6,7 @@ import PlayAllButton from '../components/PlayAllButton';
 import { usePlayAll } from '../hooks/usePlayAll';
 import { useJapaneseCountersQuery } from '../hooks/queries';
 import StrokeOrder from '../components/StrokeOrder';
+import PronunciationHint from '../components/PronunciationHint';
 import type { CounterItem } from '../types/reference';
 import { counterHintBullets } from '../utils/counter-hint';
 import { buildCounterSentenceQuestions } from '../utils/counterSentences';
@@ -74,6 +75,7 @@ function CounterPopup({
               <span className="counter-popup-num">{item.n}</span>
               <span className="counter-popup-kana japanese-text">{item.kana}</span>
               <span className="counter-popup-romaji">{item.romaji}</span>
+              <PronunciationHint kana={item.kana} compact />
             </div>
           </div>
           <button type="button" className="counter-popup-step" onClick={() => onStep(1)} aria-label="Chữ sau">
@@ -239,6 +241,11 @@ export default function CountersView() {
             {hintBullets.map((line) => (
               <li key={line}>{line}</li>
             ))}
+            <li className="counters-pronunciation-tip">
+              Chữ có <strong>ん</strong> trước b/p/m đọc gần như <strong>m</strong> (さんびゃく →
+              sam-byaku); <strong>っ</strong> làm ngắt nhịp trước phụ âm sau (ろっぴゃく →
+              rop-pyaku). Mục nào có <strong>≈</strong> là gợi ý đọc gần đúng.
+            </li>
           </ul>
         </div>
 
@@ -321,6 +328,7 @@ export default function CountersView() {
                 )}
                 {item.kanji && <span className="counter-kana japanese-text">{item.kana}</span>}
                 <span className="counter-romaji">{item.romaji}</span>
+                <PronunciationHint kana={item.kana} compact />
                 <span className="counter-vi">{item.vi}</span>
                 <button
                   type="button"
