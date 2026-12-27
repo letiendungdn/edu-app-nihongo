@@ -571,10 +571,15 @@
   line-height: 1.4;
 }
 
-.similar-choice__audio {
+.similar-choice__audios {
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.similar-choice__audio {
   display: inline-flex;
   align-items: center;
   justify-content: center;

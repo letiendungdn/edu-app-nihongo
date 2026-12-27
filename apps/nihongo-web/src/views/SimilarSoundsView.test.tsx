@@ -111,6 +111,8 @@ describe('SimilarSoundsView', () => {
     expect(speech.playAudio).toHaveBeenLastCalledWith('てんき', 'ja-JP');
     fireEvent.click(screen.getByRole('button', { name: 'Nghe でんき' }));
     expect(speech.playAudio).toHaveBeenLastCalledWith('でんき', 'ja-JP');
+    fireEvent.click(screen.getByRole('button', { name: 'Nghe chậm でんき' }));
+    expect(speech.playAudio).toHaveBeenLastCalledWith('でんき', 'ja-JP', { rate: 0.55 });
 
     fireEvent.click(screen.getByRole('button', { name: /Câu tiếp theo/ }));
     expect(speech.playAudio).toHaveBeenLastCalledWith('にし', 'ja-JP');

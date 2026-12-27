@@ -437,15 +437,26 @@ export default function SimilarSoundsView() {
                         ) : null}
                       </button>
                       {revealed ? (
-                        <button
-                          type="button"
-                          className="similar-choice__audio"
-                          onClick={() => playJapanese(word.kana)}
-                          title="Nghe phát âm"
-                          aria-label={`Nghe ${word.kana}`}
-                        >
-                          🔊
-                        </button>
+                        <div className="similar-choice__audios">
+                          <button
+                            type="button"
+                            className="similar-choice__audio"
+                            onClick={() => playJapanese(word.kana)}
+                            title="Nghe phát âm"
+                            aria-label={`Nghe ${word.kana}`}
+                          >
+                            🔊
+                          </button>
+                          <button
+                            type="button"
+                            className="similar-choice__audio"
+                            onClick={() => playJapanese(word.kana, true)}
+                            title="Nghe chậm (0.55x)"
+                            aria-label={`Nghe chậm ${word.kana}`}
+                          >
+                            🐢
+                          </button>
+                        </div>
                       ) : null}
                     </div>
                   );
