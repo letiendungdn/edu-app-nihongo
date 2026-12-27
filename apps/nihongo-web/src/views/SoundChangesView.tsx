@@ -136,8 +136,10 @@ export default function SoundChangesView() {
         </p>
         <p className="sound-changes-pronunciation-note">
           <strong>Mẹo đọc:</strong> ん trước b/p/m nghe gần như <em>m</em> (さんびゃく →
-          sam-byaku); っ làm ngắt nhịp trước phụ âm sau (がっこう → gak-kou). Mục nào có gợi
-          ý <span className="japanese-text">Đọc nghe như</span> thì đọc theo gợi ý đó.
+          sam-byaku); っ làm ngắt nhịp trước phụ âm sau (がっこう → gak-kou), với ぴゃ/ぱ/ば
+          thì môi khép im một nhịp rồi bật nhẹ ra. Mục nào có gợi ý{' '}
+          <span className="japanese-text">Đọc nghe như</span> thì đọc theo gợi ý đó; bấm 🐢
+          cạnh gợi ý để nghe chậm cho rõ khoảng ngắt.
         </p>
       </header>
 

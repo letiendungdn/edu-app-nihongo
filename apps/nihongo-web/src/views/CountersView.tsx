@@ -244,7 +244,8 @@ export default function CountersView() {
             <li className="counters-pronunciation-tip">
               Chữ có <strong>ん</strong> trước b/p/m đọc gần như <strong>m</strong> (さんびゃく →
               sam-byaku); <strong>っ</strong> làm ngắt nhịp trước phụ âm sau (ろっぴゃく →
-              rop-pyaku). Mục nào có <strong>≈</strong> là gợi ý đọc gần đúng.
+              rop-pyaku): môi khép im một nhịp rồi bật nhẹ ra. Mục nào có <strong>≈</strong> là
+              gợi ý đọc gần đúng; bấm <strong>🐢</strong> để nghe chậm cho rõ khoảng ngắt.
             </li>
           </ul>
         </div>
