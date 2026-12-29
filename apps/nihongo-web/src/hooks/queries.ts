@@ -42,6 +42,7 @@ import {
   fetchVocabulariesPage,
   fetchAllVocabularies,
   fetchAllVocabulariesForMora,
+  fetchIrregularReadingRows,
   fetchListeningPlaylist,
 } from '../api';
 import type { AdminPaymentsFilters } from '../api';
@@ -249,9 +250,10 @@ export function useIrregularReadingsQuery(enabled = true) {
     queryKey: queryKeys.vocab.irregularReadings,
     enabled,
     queryFn: async () => {
-      const { buildIrregularReadingEntries } = await import('../utils/irregularReadings');
-      const vocab = await fetchAllVocabularies();
-      return buildIrregularReadingEntries(vocab);
+      const { IRREGULAR_READING_DEFINITIONS, buildIrregularReadingEntries } =
+        await import('../utils/irregularReadings');
+      const rows = await fetchIrregularReadingRows(IRREGULAR_READING_DEFINITIONS);
+      return buildIrregularReadingEntries(rows);
     },
     staleTime: 30 * 60 * 1000,
   });

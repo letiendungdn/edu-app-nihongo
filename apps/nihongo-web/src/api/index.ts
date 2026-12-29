@@ -128,6 +128,19 @@ export function fetchAllVocabulariesForMora() {
   return fetchAllVocabularies();
 }
 
+/**
+ * Tra các dòng từ vựng trong CSDL theo đúng cặp kanji + kana.
+ * Dùng cho trang từ đọc đặc biệt để người chưa đăng nhập vẫn xem được nội dung tham khảo.
+ */
+export function fetchIrregularReadingRows(
+  pairs: Array<{ kanji: string; kana: string }>,
+) {
+  const lookup = pairs.map((pair) => `${pair.kanji}|${pair.kana}`).join(',');
+  return apiRequest<
+    import('../utils/irregularReadings').IrregularReadingVocabRow[]
+  >(`/vocabularies/irregular-readings?pairs=${encodeURIComponent(lookup)}`);
+}
+
 /** Feature flag đang bật cho người xem (gửi token nếu có để nhận cờ theo vai trò). */
 export async function fetchFeatureFlags(token?: string | null): Promise<string[]> {
   const res = await apiRequest<{ enabled: string[] }>('/feature-flags', {

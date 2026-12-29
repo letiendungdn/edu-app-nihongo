@@ -41,6 +41,33 @@ type AccessRecord = {
 };
 type AccessCollection<T> = T[] | { data: T[]; [key: string]: unknown };
 
+const MAX_IRREGULAR_READING_PAIRS = 100;
+
+/**
+ * Query `pairs` dạng `漢字|かな,漢字|かな` do trang Từ đọc đặc biệt gửi lên.
+ * Chỉ tra đúng cặp chữ Hán + cách đọc, không thay thế API danh sách từ vựng có phân quyền.
+ */
+export function parseIrregularReadingPairs(
+  raw?: string
+): Array<{ kanji: string; kana: string }> {
+  if (!raw) return [];
+  const pairs: Array<{ kanji: string; kana: string }> = [];
+  const seen = new Set<string>();
+  for (const item of raw.split(",")) {
+    const sep = item.indexOf("|");
+    if (sep <= 0) continue;
+    const kanji = item.slice(0, sep).trim();
+    const kana = item.slice(sep + 1).trim();
+    if (!kanji || !kana) continue;
+    const key = `${kanji}\u0000${kana}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({ kanji, kana });
+    if (pairs.length >= MAX_IRREGULAR_READING_PAIRS) break;
+  }
+  return pairs;
+}
+
 @ApiTags("vocabularies")
 @Controller("api/vocabularies")
 export class VocabulariesController {
@@ -222,6 +249,32 @@ export class VocabulariesController {
         orderedIds: dto.orderedIds,
       })
     );
+  }
+
+  // Trang tra cứu cách đọc đặc biệt (熟字訓 / 当て字) là nội dung tham khảo công khai:
+  // chỉ trả các dòng khớp đúng cặp kanji + kana của danh sách tuyển chọn, không mở toàn bộ kho từ.
+  @Get("irregular-readings")
+  @Public()
+  @ApiOperation({
+    summary: "Look up curated irregular-reading vocabulary rows by kanji+kana",
+  })
+  async irregularReadings(@Query("pairs") pairs?: string) {
+    const exact = parseIrregularReadingPairs(pairs);
+    if (!exact.length) return [];
+    return this.prisma.vocabulary.findMany({
+      where: {
+        OR: exact.map(({ kanji, kana }) => ({ kanji, kana })),
+      },
+      select: {
+        id: true,
+        kanji: true,
+        kana: true,
+        romaji: true,
+        meaning: true,
+        jlptLevel: true,
+        lessonId: true,
+      },
+    });
   }
 
   @Get(":id")
