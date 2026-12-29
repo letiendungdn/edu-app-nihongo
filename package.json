@@ -73,7 +73,7 @@
     "body-parser": "2.4.0",
     "dompurify": "3.5.0",
     "multer": "2.5.0",
-    "node-forge": "1.4.5",
+    "node-forge": "1.6.0",
     "decode-uri-component": "0.5.1",
     "cron-parser": "5.10.7",
     "css-select": "7.0.0",
