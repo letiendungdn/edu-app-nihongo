@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import StrokeOrder from '../components/StrokeOrder';
 import { useIrregularReadingsQuery, useLessons } from '../hooks/queries';
@@ -44,20 +44,48 @@ function IrregularWritingModal({
   entry,
   hideMeaning,
   onClose,
+  onStep,
 }: {
   entry: IrregularReadingEntry;
   hideMeaning: boolean;
   onClose: () => void;
+  onStep: (direction: -1 | 1) => void;
 }) {
   const category = IRREGULAR_READING_CATEGORY_MAP[entry.category];
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key === ' ' || event.code === 'Space') {
+        event.preventDefault();
+        playAudio(entry.kana, 'ja-JP');
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        onStep(-1);
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        onStep(1);
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [entry.kana, onClose, onStep]);
 
   const strokeText = getStrokeText(entry.kanji);
   const charCount = Math.max([...strokeText].length, 1);
@@ -83,11 +111,34 @@ function IrregularWritingModal({
         <p className="irregular-writing-modal__kicker">
           <span className="japanese-text">{category.ja}</span> · Cách viết
         </p>
-        <div className="irregular-writing-modal__head">
-          <h2 className="irregular-writing-modal__word japanese-text">{entry.kanji}</h2>
-          <p className="irregular-writing-modal__reading japanese-text">{entry.kana}</p>
-          <p className="irregular-writing-modal__romaji">{entry.romaji}</p>
+        <div className="irregular-writing-modal__nav">
+          <button
+            type="button"
+            className="irregular-writing-modal__step"
+            onClick={() => onStep(-1)}
+            aria-label="Từ trước"
+            title="Từ trước (←)"
+          >
+            ←
+          </button>
+          <div className="irregular-writing-modal__head">
+            <h2 className="irregular-writing-modal__word japanese-text">{entry.kanji}</h2>
+            <p className="irregular-writing-modal__reading japanese-text">{entry.kana}</p>
+            <p className="irregular-writing-modal__romaji">{entry.romaji}</p>
+          </div>
+          <button
+            type="button"
+            className="irregular-writing-modal__step"
+            onClick={() => onStep(1)}
+            aria-label="Từ sau"
+            title="Từ sau (→)"
+          >
+            →
+          </button>
         </div>
+        <p className="irregular-writing-modal__key-hint">
+          ← → đổi từ · phím cách nghe · Esc đóng
+        </p>
         <p
           className={`irregular-writing-modal__meaning${
             hideMeaning ? ' irregular-writing-modal__meaning--hidden' : ''
@@ -255,6 +306,24 @@ export default function IrregularReadingsView() {
     setHideMeaning(false);
   };
 
+  const closeWritingModal = useCallback(() => setWritingEntry(null), []);
+
+  const stepWritingEntry = useCallback(
+    (direction: -1 | 1) => {
+      setWritingEntry((current) => {
+        if (!current || filteredEntries.length === 0) return current;
+        const index = filteredEntries.findIndex(
+          (item) => item.kanji === current.kanji && item.kana === current.kana,
+        );
+        if (index < 0) return current;
+        return filteredEntries[
+          (index + direction + filteredEntries.length) % filteredEntries.length
+        ];
+      });
+    },
+    [filteredEntries],
+  );
+
   return (
     <div className="container irregular-readings-view">
       <header className="irregular-readings-header">
@@ -409,7 +478,8 @@ export default function IrregularReadingsView() {
         <IrregularWritingModal
           entry={writingEntry}
           hideMeaning={hideMeaning}
-          onClose={() => setWritingEntry(null)}
+          onClose={closeWritingModal}
+          onStep={stepWritingEntry}
         />
       ) : null}
     </div>

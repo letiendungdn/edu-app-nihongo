@@ -138,7 +138,7 @@ describe('IrregularReadingsView', () => {
     expect(speech.playAudio).toHaveBeenLastCalledWith('はたち', 'ja-JP', { rate: 0.55 });
   });
 
-  it('bấm vào thân thẻ để mở cách viết và đóng bằng Escape', () => {
+  it('bấm vào thân thẻ để mở cách viết, chuyển từ bằng nút và bàn phím, rồi đóng', () => {
     render(<IrregularReadingsView />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Xem cách viết 二十歳' }));
@@ -146,6 +146,22 @@ describe('IrregularReadingsView', () => {
     expect(dialog).toBeTruthy();
     expect(screen.getByTestId('stroke-order').textContent).toBe('二十歳');
     expect(screen.getByText('Nhấn vào từng chữ để xem lại nét viết.')).toBeTruthy();
+    expect(screen.getByText(/← → đổi từ · phím cách nghe · Esc đóng/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Từ sau' }));
+    expect(screen.getByRole('dialog', { name: 'Cách viết 今日' })).toBeTruthy();
+    expect(screen.getByTestId('stroke-order').textContent).toBe('今日');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Từ trước' }));
+    expect(screen.getByRole('dialog', { name: 'Cách viết 二十歳' })).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(screen.getByRole('dialog', { name: 'Cách viết 今日' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    expect(screen.getByRole('dialog', { name: 'Cách viết 二十歳' })).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: ' ' });
+    expect(speech.playAudio).toHaveBeenLastCalledWith('はたち', 'ja-JP');
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Cách viết 二十歳' })).toBeNull();

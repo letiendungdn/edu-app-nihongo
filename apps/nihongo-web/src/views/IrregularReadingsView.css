@@ -459,11 +459,53 @@
   text-transform: uppercase;
 }
 
+.irregular-writing-modal__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0 0.25rem;
+}
+
+.irregular-writing-modal__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.irregular-writing-modal__step:hover,
+.irregular-writing-modal__step:focus-visible {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-color));
+}
+
 .irregular-writing-modal__head {
   display: flex;
+  flex: 1;
+  min-width: 0;
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
+  text-align: center;
+}
+
+.irregular-writing-modal__key-hint {
+  margin: -0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
   text-align: center;
 }
 
