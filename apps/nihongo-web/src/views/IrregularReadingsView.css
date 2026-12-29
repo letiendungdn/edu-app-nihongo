@@ -299,11 +299,31 @@
   flex-direction: column;
   align-items: center;
   gap: 0.18rem;
+  width: 100%;
   padding: 0.75rem 0.6rem;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   background: var(--surface-color-light);
+  color: inherit;
+  font: inherit;
   text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.irregular-card__main:hover,
+.irregular-card__main:focus-visible {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 16%, transparent);
+  transform: translateY(-1px);
+}
+
+.irregular-card__write-hint {
+  margin-top: 0.22rem;
+  color: var(--primary-color);
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.85;
 }
 
 .irregular-card__kanji {
@@ -374,6 +394,184 @@
   color: var(--text-muted);
 }
 
+.irregular-writing-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  align-items: safe center;
+  justify-content: center;
+  padding: 0.75rem;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(3px);
+  animation: irregular-modal-fade 0.15s ease;
+}
+
+.irregular-writing-modal__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: min(36rem, 100%);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 1.15rem 1.1rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: irregular-modal-rise 0.18s ease;
+}
+
+.irregular-writing-modal__close {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.75rem;
+  padding: 0.25rem 0.4rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.irregular-writing-modal__close:hover,
+.irregular-writing-modal__close:focus-visible {
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+}
+
+.irregular-writing-modal__kicker {
+  margin: 0;
+  padding-right: 1.5rem;
+  color: var(--primary-color);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.irregular-writing-modal__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+.irregular-writing-modal__word {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.irregular-writing-modal__reading {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.irregular-writing-modal__romaji {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.irregular-writing-modal__meaning {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.irregular-writing-modal__meaning--hidden {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.irregular-writing-modal__canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.85rem 0.7rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--surface-color-light);
+}
+
+.irregular-writing-modal__canvas .stroke-order-wrapper,
+.irregular-writing-modal__canvas .stroke-order-container {
+  width: auto;
+  max-width: 100%;
+}
+
+.irregular-writing-modal__canvas .stroke-order-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+.irregular-writing-modal__canvas .stroke-order-char-host,
+.irregular-writing-modal__canvas .stroke-order-char {
+  max-width: 100%;
+}
+
+.irregular-writing-modal__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.irregular-writing-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+@keyframes irregular-modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes irregular-modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .irregular-writing-modal,
+  .irregular-writing-modal__card {
+    animation: none;
+  }
+}
+
 @media (max-width: 560px) {
   .irregular-readings-toolbar {
     padding: 0.85rem;
@@ -385,5 +583,9 @@
 
   .irregular-card__kanji {
     font-size: 1.45rem;
+  }
+
+  .irregular-writing-modal__card {
+    padding: 1rem 0.8rem 0.85rem;
   }
 }

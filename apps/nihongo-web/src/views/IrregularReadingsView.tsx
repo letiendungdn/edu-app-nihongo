@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import StrokeOrder from '../components/StrokeOrder';
 import { useIrregularReadingsQuery, useLessons } from '../hooks/queries';
+import { getStrokeText } from '../utils/japanese';
 import { kanaToRomaji } from '../utils/kanaToRomaji';
 import {
   IRREGULAR_READING_CATEGORIES,
@@ -38,14 +40,104 @@ function matchesQuery(entry: IrregularReadingEntry, query: string): boolean {
   return haystack.includes(query);
 }
 
+function IrregularWritingModal({
+  entry,
+  hideMeaning,
+  onClose,
+}: {
+  entry: IrregularReadingEntry;
+  hideMeaning: boolean;
+  onClose: () => void;
+}) {
+  const category = IRREGULAR_READING_CATEGORY_MAP[entry.category];
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const strokeText = getStrokeText(entry.kanji);
+  const charCount = Math.max([...strokeText].length, 1);
+  const strokeSize = Math.min(140, Math.max(48, Math.floor(320 / charCount)));
+
+  return (
+    <div
+      className="irregular-writing-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Cách viết ${entry.kanji}`}
+      onClick={onClose}
+    >
+      <div className="irregular-writing-modal__card" onClick={(event) => event.stopPropagation()}>
+        <button
+          type="button"
+          className="irregular-writing-modal__close"
+          onClick={onClose}
+          aria-label="Đóng"
+        >
+          ✕
+        </button>
+        <p className="irregular-writing-modal__kicker">
+          <span className="japanese-text">{category.ja}</span> · Cách viết
+        </p>
+        <div className="irregular-writing-modal__head">
+          <h2 className="irregular-writing-modal__word japanese-text">{entry.kanji}</h2>
+          <p className="irregular-writing-modal__reading japanese-text">{entry.kana}</p>
+          <p className="irregular-writing-modal__romaji">{entry.romaji}</p>
+        </div>
+        <p
+          className={`irregular-writing-modal__meaning${
+            hideMeaning ? ' irregular-writing-modal__meaning--hidden' : ''
+          }`}
+        >
+          {hideMeaning ? 'Nghĩa đang ẩn' : entry.meaning}
+        </p>
+        <div className="irregular-writing-modal__canvas">
+          <StrokeOrder
+            key={`${entry.kanji}-${entry.kana}`}
+            text={entry.kanji}
+            width={strokeSize}
+            height={strokeSize}
+            compact
+          />
+          <p className="irregular-writing-modal__hint">
+            Nhấn vào từng chữ để xem lại nét viết.
+          </p>
+        </div>
+        <div className="irregular-writing-modal__actions">
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => playAudio(entry.kana, 'ja-JP')}
+          >
+            🔊 Nghe đọc
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => playAudio(entry.kana, 'ja-JP', { rate: SLOW_PLAYBACK_RATE })}
+          >
+            🐢 Nghe chậm
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function IrregularCard({
   entry,
   lessonNumber,
   hideMeaning,
+  onShowWriting,
 }: {
   entry: IrregularReadingEntry;
   lessonNumber?: number;
   hideMeaning: boolean;
+  onShowWriting: (entry: IrregularReadingEntry) => void;
 }) {
   const category = IRREGULAR_READING_CATEGORY_MAP[entry.category];
 
@@ -82,11 +174,17 @@ function IrregularCard({
         </div>
       </header>
 
-      <div className="irregular-card__main">
+      <button
+        type="button"
+        className="irregular-card__main"
+        onClick={() => onShowWriting(entry)}
+        aria-label={`Xem cách viết ${entry.kanji}`}
+      >
         <p className="irregular-card__kanji japanese-text">{entry.kanji}</p>
         <p className="irregular-card__kana japanese-text">{entry.kana}</p>
         <p className="irregular-card__romaji">{entry.romaji}</p>
-      </div>
+        <span className="irregular-card__write-hint">✎ Xem cách viết</span>
+      </button>
 
       {hideMeaning ? (
         <p className="irregular-card__meaning irregular-card__meaning--hidden">Nghĩa đang ẩn</p>
@@ -120,6 +218,7 @@ export default function IrregularReadingsView() {
   const [level, setLevel] = useState<LevelFilter>('all');
   const [query, setQuery] = useState('');
   const [hideMeaning, setHideMeaning] = useState(false);
+  const [writingEntry, setWritingEntry] = useState<IrregularReadingEntry | null>(null);
 
   const lessonNumberById = useMemo(() => {
     const map = new Map<number, number>();
@@ -300,10 +399,19 @@ export default function IrregularReadingsView() {
               entry={entry}
               lessonNumber={lessonNumberById.get(entry.lessonId)}
               hideMeaning={hideMeaning}
+              onShowWriting={setWritingEntry}
             />
           ))}
         </div>
       )}
+
+      {writingEntry ? (
+        <IrregularWritingModal
+          entry={writingEntry}
+          hideMeaning={hideMeaning}
+          onClose={() => setWritingEntry(null)}
+        />
+      ) : null}
     </div>
   );
 }

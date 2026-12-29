@@ -58,6 +58,9 @@ vi.mock('../hooks/queries', () => hooks);
 
 const speech = vi.hoisted(() => ({ playAudio: vi.fn() }));
 vi.mock('../utils/speech', () => speech);
+vi.mock('../components/StrokeOrder', () => ({
+  default: ({ text }: { text: string }) => <div data-testid="stroke-order">{text}</div>,
+}));
 
 import IrregularReadingsView from './IrregularReadingsView';
 
@@ -133,6 +136,19 @@ describe('IrregularReadingsView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Nghe chậm はたち' }));
     expect(speech.playAudio).toHaveBeenLastCalledWith('はたち', 'ja-JP', { rate: 0.55 });
+  });
+
+  it('bấm vào thân thẻ để mở cách viết và đóng bằng Escape', () => {
+    render(<IrregularReadingsView />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem cách viết 二十歳' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cách viết 二十歳' });
+    expect(dialog).toBeTruthy();
+    expect(screen.getByTestId('stroke-order').textContent).toBe('二十歳');
+    expect(screen.getByText('Nhấn vào từng chữ để xem lại nét viết.')).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Cách viết 二十歳' })).toBeNull();
   });
 
   it('báo lỗi và cho thử lại khi không tải được CSDL', () => {
