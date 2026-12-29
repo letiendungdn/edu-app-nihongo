@@ -54,6 +54,10 @@ function IrregularWritingModal({
   const category = IRREGULAR_READING_CATEGORY_MAP[entry.category];
 
   useEffect(() => {
+    playAudio(entry.kana, 'ja-JP');
+  }, [entry.kana]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (

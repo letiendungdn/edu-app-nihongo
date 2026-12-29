@@ -147,13 +147,16 @@ describe('IrregularReadingsView', () => {
     expect(screen.getByTestId('stroke-order').textContent).toBe('二十歳');
     expect(screen.getByText('Nhấn vào từng chữ để xem lại nét viết.')).toBeTruthy();
     expect(screen.getByText(/← → đổi từ · phím cách nghe · Esc đóng/)).toBeTruthy();
+    expect(speech.playAudio).toHaveBeenLastCalledWith('はたち', 'ja-JP');
 
     fireEvent.click(screen.getByRole('button', { name: 'Từ sau' }));
     expect(screen.getByRole('dialog', { name: 'Cách viết 今日' })).toBeTruthy();
     expect(screen.getByTestId('stroke-order').textContent).toBe('今日');
+    expect(speech.playAudio).toHaveBeenLastCalledWith('きょう', 'ja-JP');
 
     fireEvent.click(screen.getByRole('button', { name: 'Từ trước' }));
     expect(screen.getByRole('dialog', { name: 'Cách viết 二十歳' })).toBeTruthy();
+    expect(speech.playAudio).toHaveBeenLastCalledWith('はたち', 'ja-JP');
 
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(screen.getByRole('dialog', { name: 'Cách viết 今日' })).toBeTruthy();
