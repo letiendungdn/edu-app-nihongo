@@ -226,8 +226,9 @@ export default function SimilarSoundsView() {
           Những cặp từ chỉ khác nhau một nét âm nhỏ: hữu thanh ↔ vô thanh, b ↔ p, âm ngắt っ,
           trường âm hay âm ghép ゃ/ゅ/ょ. Bấm 🔊 để nghe, 🐢 để nghe chậm, rồi chuyển sang{' '}
           <strong>Luyện nghe</strong> để chọn đúng từ vừa nghe. Xem thêm{' '}
-          <Link href="/sound-changes">Biến âm</Link> và{' '}
-          <Link href="/pronunciation-rules">Quy tắc phát âm</Link>.
+          <Link href="/sound-changes">Biến âm</Link>,{' '}
+          <Link href="/pronunciation-rules">Quy tắc phát âm</Link> và{' '}
+          <Link href="/irregular-readings">Từ đọc đặc biệt</Link>.
         </p>
         <p className="similar-sounds-note">
           <strong>Mẹo nghe:</strong> ん trước b/p/m nghe gần như <em>m</em> (さんびゃく →

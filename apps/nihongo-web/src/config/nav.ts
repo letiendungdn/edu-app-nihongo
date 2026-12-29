@@ -12,6 +12,7 @@ export const NAV_GROUPS = [
       { href: '/vocab/picture', icon: '絵', label: 'Từ điển tranh' },
       { href: '/vocab/dictionary', icon: '辞', label: 'Từ điển JMdict' },
       { href: '/vocab/reverse', icon: '↔', label: 'Từ đọc xuôi ngược' },
+      { href: '/irregular-readings', icon: '特', label: 'Từ đọc đặc biệt' },
       { href: '/grammar',   icon: '文',  label: 'Ngữ pháp' },
       { href: '/grammar/mindmap', icon: '系', label: 'Sơ đồ ngữ pháp' },
       { href: '/grammar/hoi-dap', icon: '問', label: 'Hỏi đáp ngữ pháp' },

@@ -243,6 +243,20 @@ export function useHomophonesQuery(enabled = true) {
   });
 }
 
+/** Lọc các từ có cách đọc đặc biệt (熟字訓 / 当て字) từ toàn bộ từ vựng trong CSDL. */
+export function useIrregularReadingsQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.vocab.irregularReadings,
+    enabled,
+    queryFn: async () => {
+      const { buildIrregularReadingEntries } = await import('../utils/irregularReadings');
+      const vocab = await fetchAllVocabularies();
+      return buildIrregularReadingEntries(vocab);
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+}
+
 export function useListeningPlaylistQuery(
   lessonFrom: number,
   lessonTo: number,
