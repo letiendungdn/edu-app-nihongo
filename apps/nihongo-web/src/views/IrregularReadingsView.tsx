@@ -113,7 +113,12 @@ function IrregularWritingModal({
           ✕
         </button>
         <p className="irregular-writing-modal__kicker">
-          <span className="japanese-text">{category.ja}</span> · Cách viết
+          <span>
+            <span className="japanese-text">{category.ja}</span> · Cách viết
+          </span>
+          {entry.jlptLevel ? (
+            <span className="irregular-writing-modal__level">{entry.jlptLevel}</span>
+          ) : null}
         </p>
         <div className="irregular-writing-modal__nav">
           <button

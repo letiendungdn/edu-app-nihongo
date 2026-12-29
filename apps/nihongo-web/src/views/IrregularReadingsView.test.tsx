@@ -145,6 +145,7 @@ describe('IrregularReadingsView', () => {
     const dialog = screen.getByRole('dialog', { name: 'Cách viết 二十歳' });
     expect(dialog).toBeTruthy();
     expect(screen.getByTestId('stroke-order').textContent).toBe('二十歳');
+    expect(dialog.querySelector('.irregular-writing-modal__level')?.textContent).toBe('N5');
     expect(screen.getByText('Nhấn vào từng chữ để xem lại nét viết.')).toBeTruthy();
     expect(screen.getByText(/← → đổi từ · phím cách nghe · Esc đóng/)).toBeTruthy();
     expect(speech.playAudio).toHaveBeenLastCalledWith('はたち', 'ja-JP');
