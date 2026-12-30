@@ -12,12 +12,18 @@ import VocabPicture from '../components/VocabPicture';
 import { kanjiCharsOf, useKanjiStructure } from '../contexts/KanjiStructureContext';
 import { useVocabRelationFlags } from '../hooks/useVocabRelationFlags';
 import { usePlayAll } from '../hooks/usePlayAll';
-import { useLessons, useVocab } from '../hooks/queries';
+import { useLessons, useVocab, useVocabGroup } from '../hooks/queries';
 import { resolveVocabImage } from '@edu/vocab-images';
 import { getStrokeText } from '../utils/japanese';
 import { isKanji } from '../utils/kanji-structure';
 import { meaningForSpeech, playAudio, speakJapaneseThenMeaning } from '../utils/speech';
 import { lessonHeading, lessonShortLabel, splitLessonHeading } from '../utils/lessonHeading';
+import {
+  groupLessonsForVocabGroup,
+  parseVocabGroupKey,
+  vocabGroupLabel,
+  type VocabGroupKey,
+} from '../utils/vocabGroups';
 import { getVocabExamples } from '../utils/vocabPatternExample';
 import KanjiStructureButton from '../components/KanjiStructureButton';
 import SpeakerIcon from '../components/SpeakerIcon';
@@ -299,17 +305,35 @@ function matches(vocab: Vocabulary, query: string): boolean {
 
 export default function VocabLessonListView({
   initialLessonNumber,
+  initialGroupKey,
 }: {
   initialLessonNumber?: number;
+  initialGroupKey?: string;
 }) {
   const router = useRouter();
   const [lessonNumber, setLessonNumber] = useState(initialLessonNumber ?? 1);
+  const [groupKey, setGroupKey] = useState<VocabGroupKey | null>(
+    parseVocabGroupKey(initialGroupKey) ?? null,
+  );
   const [filter, setFilter] = useState('');
   const [stroke, setStroke] = useState<StrokeFocus | null>(null);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
-  const { data: lessons = [] } = useLessons();
-  const { data: words = [], isLoading, isError } = useVocab(lessonNumber);
+  const { data: lessons = [], isLoading: lessonsLoading } = useLessons();
+  const isGroup = groupKey != null;
+  const {
+    data: lessonWords = [],
+    isLoading: loadingLesson,
+    isError: lessonError,
+  } = useVocab(lessonNumber, !isGroup);
+  const {
+    data: groupWords = [],
+    isLoading: loadingGroup,
+    isError: groupError,
+  } = useVocabGroup(groupKey, lessons, isGroup);
+  const words = isGroup ? groupWords : lessonWords;
+  const isLoading = isGroup ? loadingGroup || lessonsLoading : loadingLesson;
+  const isError = isGroup ? groupError : lessonError;
   const relationFlags = useVocabRelationFlags(words.length > 0);
 
   useEffect(() => {
@@ -318,8 +342,21 @@ export default function VocabLessonListView({
     }
   }, [initialLessonNumber]);
 
-  const lesson = lessons.find((item) => item.lessonNumber === lessonNumber);
-  const titleParts = splitLessonHeading(lessonHeading('vocab', lesson));
+  useEffect(() => {
+    setGroupKey(parseVocabGroupKey(initialGroupKey) ?? null);
+  }, [initialGroupKey]);
+
+  const lesson = isGroup
+    ? undefined
+    : lessons.find((item) => item.lessonNumber === lessonNumber);
+  const groupLabel = vocabGroupLabel(groupKey) ?? 'Từ vựng tổng hợp';
+  const groupMembers = useMemo(
+    () => (isGroup ? groupLessonsForVocabGroup(groupKey, lessons) : []),
+    [isGroup, groupKey, lessons],
+  );
+  const titleParts = isGroup
+    ? { lead: 'Tổng hợp', rest: groupLabel }
+    : splitLessonHeading(lessonHeading('vocab', lesson));
   const query = filter.trim().toLowerCase();
   const rows = useMemo(
     () =>
@@ -339,6 +376,7 @@ export default function VocabLessonListView({
   };
 
   const selectLesson = (next: number) => {
+    setGroupKey(null);
     setLessonNumber(next);
     setFilter('');
     router.replace(`/vocab/list?lesson=${next}`, { scroll: false });
@@ -347,7 +385,7 @@ export default function VocabLessonListView({
   useEffect(() => {
     stopPlayAll();
     setSpeakingId(null);
-  }, [lessonNumber, query, stopPlayAll]);
+  }, [lessonNumber, groupKey, query, stopPlayAll]);
 
   useEffect(() => {
     if (!isPlayingAll) setSpeakingId(null);
@@ -393,9 +431,13 @@ export default function VocabLessonListView({
                 </>
               ) : null}
             </h1>
-            <TextbookFrameworkNote textbook={lesson?.textbook} />
+            {isGroup ? null : <TextbookFrameworkNote textbook={lesson?.textbook} />}
             <p className="vocab-lesson-list__meta">
-              {lesson ? lessonShortLabel(lesson) : `Bài ${lessonNumber}`}
+              {isGroup
+                ? `Tổng hợp ${groupMembers.length} bài`
+                : lesson
+                  ? lessonShortLabel(lesson)
+                  : `Bài ${lessonNumber}`}
               {words.length > 0 ? ` · ${words.length} từ` : ''}
               <span className="vocab-lesson-list__legend" aria-label="Ký hiệu">
                 <span className="vocab-rel-badge vocab-rel-badge--homophone">同</span> đồng âm
@@ -407,10 +449,24 @@ export default function VocabLessonListView({
             <Link href="/vocab/list" className="btn btn-outline btn-sm vocab-lesson-list__chip">
               <span aria-hidden="true">←</span> Chọn bài
             </Link>
-            <Link href={`/vocab?lesson=${lessonNumber}`} className="btn btn-primary btn-sm vocab-lesson-list__chip">
+            <Link
+              href={
+                groupKey
+                  ? `/vocab?group=${encodeURIComponent(groupKey)}`
+                  : `/vocab?lesson=${lessonNumber}`
+              }
+              className="btn btn-primary btn-sm vocab-lesson-list__chip"
+            >
               <span aria-hidden="true">▭</span> Học thẻ
             </Link>
-            <Link href={`/vocab/picture?lesson=${lessonNumber}`} className="btn btn-outline btn-sm vocab-lesson-list__chip">
+            <Link
+              href={
+                groupKey
+                  ? `/vocab/picture?group=${encodeURIComponent(groupKey)}`
+                  : `/vocab/picture?lesson=${lessonNumber}`
+              }
+              className="btn btn-outline btn-sm vocab-lesson-list__chip"
+            >
               <span className="vocab-lesson-list__chip-icon" aria-hidden="true">▣</span> Từ điển tranh
             </Link>
             <Link href="/vocab/quiz" className="btn btn-outline btn-sm vocab-lesson-list__chip">
@@ -422,7 +478,12 @@ export default function VocabLessonListView({
           </nav>
         </div>
         <div className="vocab-lesson-list__toolbar">
-          <LessonSelector value={lessonNumber} onChange={selectLesson} id="vocab-list-lesson" />
+          <LessonSelector
+            value={lessonNumber}
+            onChange={selectLesson}
+            id="vocab-list-lesson"
+            emptyLabel={groupKey ? `Tổng hợp: ${groupLabel}` : undefined}
+          />
           <div className="vocab-lesson-list__search-wrap">
             <input
               type="search"
@@ -452,13 +513,19 @@ export default function VocabLessonListView({
         <p className="vocab-lesson-list__status">Không tải được danh sách. Kiểm tra API rồi tải lại trang.</p>
       ) : rows.length === 0 ? (
         <p className="vocab-lesson-list__status">
-          {words.length === 0 ? 'Bài này chưa có từ.' : 'Không có từ khớp bộ lọc.'}
+          {words.length === 0
+            ? isGroup
+              ? 'Nhóm tổng hợp này chưa có từ.'
+              : 'Bài này chưa có từ.'
+            : 'Không có từ khớp bộ lọc.'}
         </p>
       ) : (
         <div className="vocab-lesson-list__table-wrap">
           <table className="vocab-lesson-list__table">
             <caption className="sr-only">
-              Từ vựng {lesson ? lessonShortLabel(lesson) : `bài ${lessonNumber}`}
+              {isGroup
+                ? `Từ vựng tổng hợp ${groupLabel}`
+                : `Từ vựng ${lesson ? lessonShortLabel(lesson) : `bài ${lessonNumber}`}`}
             </caption>
             <thead>
               <tr>

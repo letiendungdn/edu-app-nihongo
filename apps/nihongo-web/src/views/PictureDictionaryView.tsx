@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import LessonSelector from '../components/LessonSelector';
 import StrokeOrder from '../components/StrokeOrder';
-import { useLessons, useVocabRangeQuery, useVocab } from '../hooks/queries';
+import { useLessons, useVocabRangeQuery, useVocab, useVocabGroup } from '../hooks/queries';
 import { useVocabRelationFlags } from '../hooks/useVocabRelationFlags';
 import VocabRelationBadges from '../components/VocabRelationBadges';
 import PronunciationHint from '../components/PronunciationHint';
@@ -13,6 +13,7 @@ import { playAudio } from '../utils/speech';
 import { getStrokeText, parseReadingVariants, shouldShowKanaStroke } from '../utils/japanese';
 import { resolveVocabImage } from '@edu/vocab-images';
 import type { Vocabulary } from '../types/api';
+import { parseVocabGroupKey, vocabGroupLabel } from '../utils/vocabGroups';
 import './PictureDictionaryView.css';
 
 type ScopeMode = 'single' | 'range';
@@ -158,10 +159,16 @@ function mapPictureVocab(list: Vocabulary[], lessonNumber?: number): PictureVoca
   }));
 }
 
-export default function PictureDictionaryView() {
+export default function PictureDictionaryView({
+  initialGroupKey,
+}: {
+  initialGroupKey?: string;
+} = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { data: lessons = [] } = useLessons();
+  const groupKey = parseVocabGroupKey(initialGroupKey ?? searchParams.get('group'));
+  const isGroup = groupKey != null;
+  const { data: lessons = [], isLoading: lessonsLoading } = useLessons();
   const maxLesson = lessons[lessons.length - 1]?.lessonNumber ?? 50;
 
   const initialLesson = useMemo(() => {
@@ -182,7 +189,17 @@ export default function PictureDictionaryView() {
     if (initialLesson > 0) setLesson(initialLesson);
   }, [initialLesson]);
 
-  const { data: singleLessonVocab = [], isLoading: loadingSingle } = useVocab(lesson);
+  const {
+    data: singleLessonVocab = [],
+    isLoading: loadingSingleLesson,
+  } = useVocab(lesson, !isGroup);
+  const { data: groupVocab = [], isLoading: loadingGroup } = useVocabGroup(
+    groupKey,
+    lessons,
+    isGroup,
+  );
+  const singleVocab = isGroup ? groupVocab : singleLessonVocab;
+  const loadingSingle = isGroup ? loadingGroup || lessonsLoading : loadingSingleLesson;
   const { data: rangeVocab = [], isLoading: loadingRange } = useVocabRangeQuery(
     lessonFrom,
     lessonTo,
@@ -191,10 +208,12 @@ export default function PictureDictionaryView() {
 
   const rawItems = useMemo(() => {
     if (scopeMode === 'single') {
-      return mapPictureVocab(singleLessonVocab, lesson);
+      return isGroup
+        ? mapPictureVocab(singleVocab)
+        : mapPictureVocab(singleVocab, lesson);
     }
     return mapPictureVocab(rangeVocab);
-  }, [scopeMode, singleLessonVocab, lesson, rangeVocab]);
+  }, [scopeMode, singleVocab, isGroup, lesson, rangeVocab]);
 
   const items = useMemo(() => {
     const withPictures = picturesOnly ? rawItems.filter((v) => v.resolvedImage) : rawItems;
@@ -212,10 +231,13 @@ export default function PictureDictionaryView() {
 
   const relationFlags = useVocabRelationFlags(items.length > 0);
   const isLoading = scopeMode === 'single' ? loadingSingle : loadingRange;
+  const groupLabel = vocabGroupLabel(groupKey) ?? 'Từ vựng tổng hợp';
   const rangeLabel =
     scopeMode === 'range'
       ? `Bài ${Math.min(lessonFrom, lessonTo)}–${Math.max(lessonFrom, lessonTo)}`
-      : `Bài ${lesson}`;
+      : isGroup
+        ? `Tổng hợp ${groupLabel}`
+        : `Bài ${lesson}`;
 
   useEffect(() => {
     if (!selected?.kana) return;
@@ -239,18 +261,36 @@ export default function PictureDictionaryView() {
         <div>
           <h2 className="view-title">Từ điển hình ảnh</h2>
           <p className="picture-dict-subtitle">
-            Minna no Nihongo · {rangeLabel} · {items.length} từ {picturesOnly ? 'có ảnh' : ''}
-            {items.length === 0 && !isLoading && ' · thử bài 3–15 cho từ vật thể'}
+            {isGroup ? 'Tổng hợp' : 'Minna no Nihongo'} · {rangeLabel} · {items.length} từ{' '}
+            {picturesOnly ? 'có ảnh' : ''}
+            {items.length === 0 &&
+              !isLoading &&
+              !isGroup &&
+              ' · thử bài 3–15 cho từ vật thể'}
           </p>
         </div>
         <div className="picture-dict-links">
           <Link href="/vocab/picture" className="btn btn-outline">
             ← Chọn bài
           </Link>
-          <Link href={`/vocab?lesson=${lesson}`} className="btn btn-outline">
+          <Link
+            href={
+              groupKey
+                ? `/vocab?group=${encodeURIComponent(groupKey)}`
+                : `/vocab?lesson=${lesson}`
+            }
+            className="btn btn-outline"
+          >
             Flashcard
           </Link>
-          <Link href={`/vocab/list?lesson=${lesson}`} className="btn btn-outline">
+          <Link
+            href={
+              groupKey
+                ? `/vocab/list?group=${encodeURIComponent(groupKey)}`
+                : `/vocab/list?lesson=${lesson}`
+            }
+            className="btn btn-outline"
+          >
             Danh sách từ
           </Link>
         </div>
@@ -284,6 +324,7 @@ export default function PictureDictionaryView() {
             setLesson(next);
             router.replace(`/vocab/picture?lesson=${next}`, { scroll: false });
           }}
+          emptyLabel={groupKey ? `Tổng hợp: ${groupLabel}` : undefined}
         />
       ) : (
         <div className="picture-dict-range">
@@ -361,7 +402,9 @@ export default function PictureDictionaryView() {
           <p>
             {scopeMode === 'range'
               ? `Chưa có từ có hình trong ${rangeLabel}. Thử mở rộng phạm vi hoặc tắt lọc "Chỉ từ có ảnh".`
-              : `Bài ${lesson} chưa có từ có hình ảnh. Thử bài khác, chuyển sang "Nhiều bài", hoặc tắt lọc.`}
+              : isGroup
+                ? `Nhóm tổng hợp ${groupLabel} chưa có từ có hình ảnh. Thử tắt lọc hoặc chọn bài khác.`
+                : `Bài ${lesson} chưa có từ có hình ảnh. Thử bài khác, chuyển sang "Nhiều bài", hoặc tắt lọc.`}
           </p>
         </div>
       ) : (

@@ -15,6 +15,8 @@ interface LessonSelectorProps {
   countKind?: LessonCountKind;
   /** @deprecated Dùng countKind="vocab" | "none" */
   showVocabCount?: boolean;
+  /** Hiển thị lựa chọn tổng hợp (giá trị rỗng) ở đầu danh sách. */
+  emptyLabel?: string;
 }
 
 function countSuffixForLesson(
@@ -41,6 +43,7 @@ export default function LessonSelector({
   filterWithContent = true,
   countKind,
   showVocabCount = true,
+  emptyLabel,
 }: LessonSelectorProps) {
   const resolvedCountKind: LessonCountKind =
     countKind ?? (showVocabCount ? 'vocab' : 'none');
@@ -92,10 +95,14 @@ export default function LessonSelector({
       {showLabel && <label htmlFor={id}>Chọn bài học: </label>}
       <select
         id={id}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        value={emptyLabel ? '' : value}
+        onChange={(e) => {
+          if (e.target.value === '') return;
+          onChange(Number(e.target.value));
+        }}
         className="select-input"
       >
+        {emptyLabel ? <option value="">{emptyLabel}</option> : null}
         {groups.length > 1
           ? groups.map((group) => (
               <optgroup key={group.key} label={group.label}>

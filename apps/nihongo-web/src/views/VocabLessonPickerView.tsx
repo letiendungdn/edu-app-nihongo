@@ -6,10 +6,12 @@ import { useLessons } from '../hooks/queries';
 import type { LessonContentFilter } from '../api';
 import type { Lesson } from '../types/api';
 import { groupLessons } from '../utils/lessonGroups';
+import { getVocabGroupDef, groupLessonsForVocabGroup } from '../utils/vocabGroups';
 import './VocabLessonPickerView.css';
 
 export default function VocabLessonPickerView({
   hrefFor = (lessonNumber: number) => `/vocab?lesson=${lessonNumber}`,
+  hrefForGroup = (groupKey: string) => `/vocab?group=${encodeURIComponent(groupKey)}`,
   title = 'Từ vựng — Chọn bài học',
   subtitle = 'Chọn bài để học flashcard. Sau đó có thể đổi bài, xem danh sách từ hoặc làm trắc nghiệm.',
   has = 'vocab',
@@ -18,6 +20,7 @@ export default function VocabLessonPickerView({
   links,
 }: {
   hrefFor?: (lessonNumber: number) => string;
+  hrefForGroup?: (groupKey: string) => string;
   title?: string;
   subtitle?: string;
   has?: LessonContentFilter;
@@ -26,6 +29,7 @@ export default function VocabLessonPickerView({
   links?: ReactNode;
 } = {}) {
   const { data: lessons = [], isLoading, isError } = useLessons({ has });
+  const { data: allLessons = [] } = useLessons();
   const [filter, setFilter] = useState('');
 
   const groups = useMemo(() => {
@@ -85,6 +89,37 @@ export default function VocabLessonPickerView({
         <p className="vocab-lesson-picker__status">Không có bài khớp bộ lọc.</p>
       ) : (
         groups.map((group) => {
+          const collapsedDef = has === 'vocab' ? getVocabGroupDef(group.key) : undefined;
+          if (collapsedDef) {
+            const members =
+              allLessons.length > 0
+                ? groupLessonsForVocabGroup(collapsedDef.key, allLessons)
+                : group.items;
+            const total = members.reduce((sum, lesson) => sum + (countOf(lesson) ?? 0), 0);
+            return (
+              <section key={group.key} className="vocab-lesson-picker__group">
+                <h3 className="vocab-lesson-picker__group-title">
+                  <span>{group.label}</span>
+                  <span className="vocab-lesson-picker__group-stats">
+                    1 bài · {total.toLocaleString('vi-VN')} {countUnit}
+                  </span>
+                </h3>
+                <div className="vocab-lesson-picker__grid">
+                  <Link
+                    href={hrefForGroup(collapsedDef.key)}
+                    className="vocab-lesson-picker__card glass-panel"
+                  >
+                    <span className="vocab-lesson-picker__num">Tổng hợp</span>
+                    <span className="vocab-lesson-picker__name">{collapsedDef.label}</span>
+                    <span className="vocab-lesson-picker__meta">
+                      {total.toLocaleString('vi-VN')} {countUnit}
+                    </span>
+                  </Link>
+                </div>
+              </section>
+            );
+          }
+
           const lessonCount = group.items.length;
           const itemCount = group.items.reduce((sum, lesson) => sum + (countOf(lesson) ?? 0), 0);
           return (

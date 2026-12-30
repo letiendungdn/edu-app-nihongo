@@ -53,6 +53,7 @@ import { usePresence } from './usePresence';
 export {
   useLessons,
   useVocab,
+  useVocabGroup,
   useGrammar,
   useExamTemplates,
   useVocabReview,

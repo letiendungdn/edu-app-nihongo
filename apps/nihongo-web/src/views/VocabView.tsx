@@ -17,7 +17,7 @@ import VocabRelationBadges from '../components/VocabRelationBadges';
 import PronunciationHint from '../components/PronunciationHint';
 import { usePlayAll } from '../hooks/usePlayAll';
 import { useAuth } from '../hooks/useAuth';
-import { useFeatureFlag, useGrammar, useHomophonesQuery, useLessons, useVocab, useVocabSearchQuery } from '../hooks/queries';
+import { useFeatureFlag, useGrammar, useHomophonesQuery, useLessons, useVocab, useVocabGroup, useVocabSearchQuery } from '../hooks/queries';
 import { buildVocabRelationFlags, findVocabRelations } from '../utils/vocabRelations';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import StrokeOrder from '../components/StrokeOrder';
@@ -36,6 +36,11 @@ import { logActivity } from '../api';
 import SpeakerIcon from '../components/SpeakerIcon';
 import './VocabView.css';
 import { lessonHeading, lessonShortLabel } from '../utils/lessonHeading';
+import {
+  parseVocabGroupKey,
+  vocabGroupLabel,
+  type VocabGroupKey,
+} from '../utils/vocabGroups';
 import { ApiError, type VocabularySearchHit } from '../types/api';
 
 function useCopyText() {
@@ -138,9 +143,19 @@ function VocabStrokeSequence({
 /** Ngừng gõ bao lâu thì tự tra từ. Đủ ngắn để thấy như tức thì, đủ dài để không gọi API mỗi phím. */
 const SEARCH_DEBOUNCE_MS = 300;
 
-function updateVocabUrl(lessonNumber: number, vocabId: number) {
+function updateVocabUrl(
+  lessonNumber: number,
+  vocabId: number,
+  groupKey?: string | null,
+) {
   const url = new URL(window.location.href);
-  url.searchParams.set('lesson', String(lessonNumber));
+  if (groupKey) {
+    url.searchParams.set('group', groupKey);
+    url.searchParams.delete('lesson');
+  } else {
+    url.searchParams.set('lesson', String(lessonNumber));
+    url.searchParams.delete('group');
+  }
   url.searchParams.set('word', String(vocabId));
   window.history.replaceState(null, '', url);
 }
@@ -148,12 +163,17 @@ function updateVocabUrl(lessonNumber: number, vocabId: number) {
 export default function VocabView({
   initialLessonNumber,
   initialVocabId,
+  initialGroupKey,
 }: {
   initialLessonNumber?: number;
   initialVocabId?: number;
+  initialGroupKey?: string;
 } = {}) {
   const router = useRouter();
   const [currentLesson, setCurrentLesson] = useState(initialLessonNumber ?? 1);
+  const [groupKey, setGroupKey] = useState<VocabGroupKey | null>(
+    parseVocabGroupKey(initialGroupKey) ?? null,
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [microphoneDeviceId, setMicrophoneDeviceId] = useState('');
   const [microphoneInputs, setMicrophoneInputs] = useState<MediaDeviceInfo[]>([]);
@@ -178,9 +198,22 @@ export default function VocabView({
   const vocabLoggedRef = useRef(false);
   const { copied: flashcardCopied, copy: copyFlashcard } = useCopyText();
   const { isAdmin } = useAuth();
-  const { data: lessons = [] } = useLessons();
-  const { data: lessonVocab = [], isLoading: loading, error: vocabError } = useVocab(currentLesson);
-  const { data: lessonGrammar = [] } = useGrammar(currentLesson);
+  const { data: lessons = [], isLoading: lessonsLoading } = useLessons();
+  const isGroup = groupKey != null;
+  const {
+    data: lessonVocabRaw = [],
+    isLoading: loadingLesson,
+    error: lessonVocabError,
+  } = useVocab(currentLesson, !isGroup);
+  const {
+    data: groupVocab = [],
+    isLoading: loadingGroup,
+    error: groupVocabError,
+  } = useVocabGroup(groupKey, lessons, isGroup);
+  const lessonVocab = isGroup ? groupVocab : lessonVocabRaw;
+  const loading = isGroup ? loadingGroup || lessonsLoading : loadingLesson;
+  const vocabError = isGroup ? groupVocabError : lessonVocabError;
+  const { data: lessonGrammar = [] } = useGrammar(isGroup ? 0 : currentLesson);
   const lessonGrammarLinks = useMemo(
     () =>
       lessonGrammar.map((g) => ({
@@ -226,13 +259,14 @@ export default function VocabView({
     const vocab = lessonVocab[index];
     if (!vocab) return;
     setCurrentIndex(index);
-    updateVocabUrl(currentLesson, vocab.id);
+    updateVocabUrl(currentLesson, vocab.id, groupKey);
   };
 
   // Mọi lần đổi bài đi qua đây để state và ?lesson= trên URL không lệch nhau (bản cũ: chọn kết quả
   // tra từ ở bài khác chỉ đổi state, tải lại trang / chia sẻ link thì về bài cũ). Việc reset thẻ,
   // dừng phát do effect theo `currentLesson` bên dưới lo.
   const goToLesson = (next: number) => {
+    setGroupKey(null);
     setCurrentLesson(next);
     router.replace(`/vocab?lesson=${next}`, { scroll: false });
   };
@@ -244,23 +278,32 @@ export default function VocabView({
   }, [initialLessonNumber]);
 
   useEffect(() => {
+    setGroupKey(parseVocabGroupKey(initialGroupKey) ?? null);
+  }, [initialGroupKey]);
+
+  useEffect(() => {
     if (initialVocabId != null && initialVocabId > 0) {
       setPendingVocabId(initialVocabId);
     }
   }, [initialVocabId]);
 
-  const currentLessonMeta = lessons.find((l) => l.lessonNumber === currentLesson);
+  const currentLessonMeta = isGroup
+    ? undefined
+    : lessons.find((l) => l.lessonNumber === currentLesson);
   const lessonId = currentLessonMeta?.id ?? null;
-  const expectedCount = currentLessonMeta?._count?.vocabularies ?? null;
-  const vocabTitle = lessonHeading('vocab', currentLessonMeta);
+  const expectedCount = isGroup ? null : (currentLessonMeta?._count?.vocabularies ?? null);
+  const vocabTitle = groupKey
+    ? `Tổng hợp ${vocabGroupLabel(groupKey) ?? 'từ vựng'}`
+    : lessonHeading('vocab', currentLessonMeta);
 
-  const previousLessonRef = useRef(currentLesson);
+  const previousViewRef = useRef(`${groupKey ?? ''}:${currentLesson}`);
   useEffect(() => {
-    if (previousLessonRef.current === currentLesson) return;
-    previousLessonRef.current = currentLesson;
+    const key = `${groupKey ?? ''}:${currentLesson}`;
+    if (previousViewRef.current === key) return;
+    previousViewRef.current = key;
     stopPlayAll();
     setCurrentIndex(0);
-  }, [currentLesson, stopPlayAll]);
+  }, [currentLesson, groupKey, stopPlayAll]);
 
   // Mở từ vừa chọn trong kết quả tra từ khi danh sách của bài đó đã tải xong
   useEffect(() => {
@@ -272,10 +315,10 @@ export default function VocabView({
     const idx = lessonVocab.findIndex((v) => v.id === pendingVocabId);
     if (idx >= 0) {
       setCurrentIndex(idx);
-      updateVocabUrl(currentLesson, pendingVocabId);
+      updateVocabUrl(currentLesson, pendingVocabId, groupKey);
     }
     setPendingVocabId(null);
-  }, [pendingVocabId, lessonVocab, loading, currentLesson]);
+  }, [pendingVocabId, lessonVocab, loading, currentLesson, groupKey]);
 
   useEffect(() => {
     if (lessonVocab.length === 0) {
@@ -516,7 +559,14 @@ export default function VocabView({
             <span className="vocab-chip__icon" aria-hidden="true">←</span>
             Chọn bài
           </Link>
-          <Link href={`/vocab/list?lesson=${currentLesson}`} className="btn btn-outline btn-sm vocab-chip vocab-chip--accent">
+          <Link
+            href={
+              groupKey
+                ? `/vocab/list?group=${encodeURIComponent(groupKey)}`
+                : `/vocab/list?lesson=${currentLesson}`
+            }
+            className="btn btn-outline btn-sm vocab-chip vocab-chip--accent"
+          >
             <span className="vocab-chip__icon" aria-hidden="true">☰</span>
             Danh sách từ
           </Link>
@@ -528,7 +578,14 @@ export default function VocabView({
             <span className="vocab-chip__icon vocab-chip__icon--text" aria-hidden="true">TN</span>
             TN Kanji (Minna)
           </Link>
-          <Link href={`/vocab/picture?lesson=${currentLesson}`} className="btn btn-outline btn-sm vocab-chip">
+          <Link
+            href={
+              groupKey
+                ? `/vocab/picture?group=${encodeURIComponent(groupKey)}`
+                : `/vocab/picture?lesson=${currentLesson}`
+            }
+            className="btn btn-outline btn-sm vocab-chip"
+          >
             <span className="vocab-chip__icon vocab-chip__icon--tile" aria-hidden="true">▣</span>
             Từ điển tranh
           </Link>
@@ -547,6 +604,9 @@ export default function VocabView({
           value={currentLesson}
           onChange={goToLesson}
           showLabel={false}
+          emptyLabel={
+            groupKey ? `Tổng hợp: ${vocabGroupLabel(groupKey) ?? 'từ vựng'}` : undefined
+          }
         />
         <div className="vocab-toolbar">
         {searchAllLessonsOn ? (
@@ -690,6 +750,7 @@ export default function VocabView({
         <div className={`vocab-body-layout${wordListVisible ? '' : ' vocab-body-layout--list-hidden'}`}>
           {wordListVisible && (
             <VocabWordList
+              key={groupKey ? `group:${groupKey}` : `lesson:${currentLesson}`}
               lessonNumber={currentLesson}
               lessonId={lessonId}
               vocabularies={lessonVocab}
@@ -699,6 +760,7 @@ export default function VocabView({
               onHide={() => setWordListVisible(false)}
               synonymWords={relationFlags.synonymWords}
               homophoneKeys={relationFlags.homophoneKeys}
+              readOnly={isGroup}
             />
           )}
 
@@ -954,13 +1016,14 @@ export default function VocabView({
       ) : (
         <>
           {vocabHeader}
-          {accessDenied ? (
+          {accessDenied && !isGroup ? (
             <ContentAccessNotice message={`Bài ${currentLesson} cần gói học phù hợp hoặc sách từ vựng tương ứng.`} />
           ) : (
             <div className="empty-state">
               <p>
-                Dữ liệu từ vựng cho Bài {currentLesson} chưa có sẵn. Hãy chọn bài khác
-                nhé!
+                {isGroup
+                  ? 'Chưa tải được từ vựng của nhóm tổng hợp này. Thử chọn bài khác hoặc tải lại trang.'
+                  : `Dữ liệu từ vựng cho Bài ${currentLesson} chưa có sẵn. Hãy chọn bài khác nhé!`}
               </p>
             </div>
           )}

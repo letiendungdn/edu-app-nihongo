@@ -245,6 +245,27 @@ async function mapPool<T, R>(
   return results;
 }
 
+/** Tải từ vựng của một nhóm bài (vd. cả bộ Sou Matome) và gộp trùng theo id từ vựng. */
+export async function fetchVocabulariesForLessons(
+  lessonNumbers: number[],
+): Promise<Vocabulary[]> {
+  const numbers = [...new Set(lessonNumbers)].filter((n) => n > 0);
+  if (numbers.length === 0) return [];
+  const batches = await mapPool(numbers, VOCAB_RANGE_CONCURRENCY, (n) =>
+    fetchVocabularies(n),
+  );
+  const seen = new Set<number>();
+  const merged: Vocabulary[] = [];
+  for (const list of batches) {
+    for (const item of list) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
 export async function fetchVocabulariesRange(
   lessonFrom: number,
   lessonTo: number,

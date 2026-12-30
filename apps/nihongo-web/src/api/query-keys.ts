@@ -15,6 +15,8 @@ export const queryKeys = {
     homophones: ['vocab', 'homophones'] as const,
     irregularReadings: ['vocab', 'irregular-readings'] as const,
     byLesson: (id: number) => ['vocab', 'lesson', id] as const,
+    group: (key: string, lessonNumbers: number[]) =>
+      ['vocab', 'group', key, lessonNumbers] as const,
     byRange: (from: number, to: number) => ['vocab', 'range', from, to] as const,
     katakana: ['vocab', 'katakana'] as const,
     unique: ['vocab', 'unique'] as const,

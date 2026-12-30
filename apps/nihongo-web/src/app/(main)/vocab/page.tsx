@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import VocabView from '@/views/VocabView';
 import VocabLessonPickerView from '@/views/VocabLessonPickerView';
+import { parseVocabGroupKey } from '@/utils/vocabGroups';
 
 function positiveInt(raw: string | null): number | undefined {
   const value = raw ? Number(raw) : NaN;
@@ -14,13 +15,20 @@ function VocabPageInner() {
   const searchParams = useSearchParams();
   const lesson = positiveInt(searchParams.get('lesson'));
   const word = positiveInt(searchParams.get('word'));
+  const group = parseVocabGroupKey(searchParams.get('group'));
 
-  // Chưa chọn bài → trang lưới bài học. Có ?lesson= hoặc ?word= → flashcard.
-  if (lesson == null && word == null) {
+  // Chưa chọn bài → trang lưới bài học. Có ?lesson=, ?group= hoặc ?word= → flashcard.
+  if (lesson == null && word == null && group == null) {
     return <VocabLessonPickerView />;
   }
 
-  return <VocabView initialLessonNumber={lesson} initialVocabId={word} />;
+  return (
+    <VocabView
+      initialLessonNumber={lesson}
+      initialVocabId={word}
+      initialGroupKey={group}
+    />
+  );
 }
 
 export default function VocabPage() {

@@ -60,6 +60,8 @@ type Props = {
   synonymWords?: ReadonlySet<string>;
   /** Khóa kana::kanji của các từ có từ đồng âm — để đánh dấu trong danh sách. */
   homophoneKeys?: ReadonlySet<string>;
+  /** Chế độ xem tổng hợp: không cho sửa/xóa/thêm từ. */
+  readOnly?: boolean;
 };
 
 export default function VocabWordList({
@@ -73,6 +75,7 @@ export default function VocabWordList({
   startInEditMode = false,
   synonymWords,
   homophoneKeys,
+  readOnly = false,
 }: Props) {
   const { isAdmin, token } = useAuth();
   const queryClient = useQueryClient();
@@ -96,7 +99,7 @@ export default function VocabWordList({
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
-  const canEdit = isAdmin && editMode;
+  const canEdit = isAdmin && editMode && !readOnly;
   const searchActive = searchQuery.trim().length > 0;
   const isListIncomplete =
     expectedCount != null &&
@@ -607,7 +610,7 @@ export default function VocabWordList({
             ‹
           </button>
         )}
-        {isAdmin && (
+        {isAdmin && !readOnly && (
           <div className="vocab-admin-toolbar">
             <button
               type="button"
