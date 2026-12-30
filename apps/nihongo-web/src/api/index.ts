@@ -18,6 +18,7 @@ import type {
   KanjiLesson,
   KatakanaVocabulary,
   Lesson,
+  UniqueVocabulary,
   ListeningPlaylist,
   LoginResponse,
   MockExamTemplate,
@@ -92,6 +93,10 @@ export function fetchLessons(options?: { has?: LessonContentFilter }) {
 
 export function fetchKatakanaVocabularies() {
   return apiRequest<PaginatedResponse<KatakanaVocabulary>>('/vocabularies?script=katakana');
+}
+
+export function fetchUniqueVocabularies() {
+  return apiRequest<PaginatedResponse<UniqueVocabulary>>('/vocabularies?script=unique');
 }
 
 export function fetchVocabularies(lessonNumber: number) {

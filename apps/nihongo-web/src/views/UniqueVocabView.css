@@ -1,0 +1,70 @@
+.vocab-unique-book-filter {
+  display: inline-flex;
+  align-items: center;
+}
+
+.vocab-unique-book-filter .select-input {
+  background: var(--bg-color);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
+.vocab-unique-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-width: 20rem;
+}
+
+.vocab-unique-source {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 35%, transparent);
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.vocab-unique-source:hover,
+.vocab-unique-source:focus-visible {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.vocab-unique-sub {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.vocab-unique-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vocab-unique-pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vocab-unique-page-info {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.vocab-unique-table td {
+  vertical-align: top;
+}

@@ -38,6 +38,7 @@ import {
   fetchKanjiByJlpt,
   fetchGrammarCountByJlpt,
   fetchKatakanaVocabularies,
+  fetchUniqueVocabularies,
   fetchVocabulariesRange,
   fetchVocabulariesPage,
   fetchAllVocabularies,
@@ -132,6 +133,14 @@ export function useKatakanaVocabQuery() {
   return useQuery({
     queryKey: queryKeys.vocab.katakana,
     queryFn: fetchKatakanaVocabularies,
+    staleTime: STALE_5M,
+  });
+}
+
+export function useUniqueVocabQuery() {
+  return useQuery({
+    queryKey: queryKeys.vocab.unique,
+    queryFn: fetchUniqueVocabularies,
     staleTime: STALE_5M,
   });
 }

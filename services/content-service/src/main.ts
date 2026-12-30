@@ -20,6 +20,9 @@ async function bootstrap() {
         package: GRPC_PACKAGES.content,
         protoPath: CONTENT_PROTO_PATH,
         url: `${host}:${port}`,
+        // Danh sách từ vựng tổng hợp (script=unique) ~5MB, vượt mặc định 4MB của gRPC.
+        maxSendMessageLength: 16 * 1024 * 1024,
+        maxReceiveMessageLength: 16 * 1024 * 1024,
       },
     },
   );

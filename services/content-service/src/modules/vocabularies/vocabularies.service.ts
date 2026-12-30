@@ -13,7 +13,7 @@ import {
 } from "@app/common";
 import { CreateVocabularyDto, UpdateVocabularyDto } from "@app/contracts";
 import { LEVEL_POOL_LESSON } from "@app/prisma/level-pool";
-import { withAlsoIn } from "../shared/book-overlap";
+import { bookCode, withAlsoIn } from "../shared/book-overlap";
 
 /** Câu ví dụ nằm ở bảng VocabularyExample; đọc kèm theo thứ tự hiển thị. */
 const EXAMPLES_INCLUDE = {
@@ -109,6 +109,168 @@ export function isKatakanaWritten(
 ): boolean {
   const written = (kanji?.trim() || kana || "").trim();
   return /[ァ-ヶ]/.test(written) && !/[ぁ-ん一-龯]/.test(written);
+}
+
+function katakanaWrittenKey(row: {
+  kanji: string | null;
+  kana: string;
+}): string {
+  return (row.kanji?.trim() || row.kana || "").trim().normalize("NFKC");
+}
+
+/** Cùng quy tắc với view "VocabularyUnique": bỏ khoảng trắng và ký hiệu trang trí. */
+const UNIQUE_STRIP_RE = /[\s～〜~（）()]/g;
+
+export function uniqueVocabKey(row: {
+  kanji: string | null;
+  kana: string;
+}): string {
+  const written = row.kanji?.trim() || row.kana || "";
+  const word = written.replace(UNIQUE_STRIP_RE, "");
+  const reading = (row.kana || "").replace(UNIQUE_STRIP_RE, "");
+  return `${word}\u0000${reading}`;
+}
+
+type UniqueVocabRow = {
+  id: number;
+  kanji: string | null;
+  kana: string;
+  romaji: string;
+  meaning: string;
+  meaningEn: string | null;
+  meaningEnSource: string | null;
+  jlptLevel: string | null;
+  sortOrder: number;
+  lesson: {
+    lessonNumber: number;
+    title: string | null;
+    textbook: string | null;
+  };
+};
+
+const UNIQUE_BOOK_ORDER = [
+  "MINNA",
+  "KLL",
+  "JLPT",
+  "SOUMATOME",
+  "SHINKANZEN",
+  "TRY",
+];
+
+function uniqueBookRank(book: string): number {
+  const index = UNIQUE_BOOK_ORDER.indexOf(book);
+  return index === -1 ? 99 : index;
+}
+
+const JLPT_ORDER = ["N5", "N4", "N3", "N2", "N1"];
+
+function easiestJlpt(levels: Array<string | null>): string | null {
+  let best: string | null = null;
+  let bestRank = 99;
+  for (const level of levels) {
+    if (!level) continue;
+    const rank = JLPT_ORDER.indexOf(level);
+    if (rank !== -1 && rank < bestRank) {
+      best = level;
+      bestRank = rank;
+    }
+  }
+  return best;
+}
+
+/**
+ * Gộp các dòng từ vựng trùng nhau giữa sách/bài (cùng chữ viết + cách đọc) thành một từ duy nhất.
+ * Giữ dòng đầu theo thứ tự sách/bài làm đại diện, kèm tất cả vị trí (sách + bài) đang có từ đó.
+ */
+export function groupUniqueVocabulary(rows: UniqueVocabRow[]) {
+  const groups = new Map<string, UniqueVocabRow[]>();
+  for (const row of rows) {
+    const key = uniqueVocabKey(row);
+    const list = groups.get(key);
+    if (list) list.push(row);
+    else groups.set(key, [row]);
+  }
+
+  const entries = [...groups.values()].map((group) => {
+    const sorted = [...group].sort((a, b) => {
+      const bookDiff =
+        uniqueBookRank(bookCode(a.lesson.textbook)) -
+        uniqueBookRank(bookCode(b.lesson.textbook));
+      if (bookDiff !== 0) return bookDiff;
+      const lessonDiff = a.lesson.lessonNumber - b.lesson.lessonNumber;
+      if (lessonDiff !== 0) return lessonDiff;
+      return a.sortOrder - b.sortOrder || a.id - b.id;
+    });
+    const canonical = sorted[0];
+    const enRow =
+      sorted.find((row) => row.meaningEn?.trim()) ?? canonical;
+    const placements: Array<{
+      book: string;
+      lessonNumber: number;
+      title: string | null;
+    }> = [];
+    const seenPlacements = new Set<string>();
+    for (const row of sorted) {
+      const book = bookCode(row.lesson.textbook);
+      const placementKey = `${book}:${row.lesson.lessonNumber}`;
+      if (seenPlacements.has(placementKey)) continue;
+      seenPlacements.add(placementKey);
+      placements.push({
+        book,
+        lessonNumber: row.lesson.lessonNumber,
+        title: row.lesson.title,
+      });
+    }
+    return {
+      bookRank: uniqueBookRank(bookCode(canonical.lesson.textbook)),
+      lessonNumber: canonical.lesson.lessonNumber,
+      sortOrder: canonical.sortOrder,
+      id: canonical.id,
+      value: {
+        id: canonical.id,
+        kanji: canonical.kanji,
+        kana: canonical.kana,
+        romaji: canonical.romaji,
+        meaning: canonical.meaning,
+        meaningEn: canonical.meaningEn?.trim()
+          ? canonical.meaningEn
+          : enRow.meaningEn,
+        meaningEnSource: canonical.meaningEn?.trim()
+          ? canonical.meaningEnSource
+          : enRow.meaningEnSource,
+        jlptLevel: easiestJlpt(sorted.map((row) => row.jlptLevel)),
+        lesson: canonical.lesson,
+        placements,
+      },
+    };
+  });
+
+  entries.sort(
+    (a, b) =>
+      a.bookRank - b.bookRank ||
+      a.lessonNumber - b.lessonNumber ||
+      a.sortOrder - b.sortOrder ||
+      a.id - b.id,
+  );
+  return entries.map((entry) => entry.value);
+}
+
+/**
+ * Mỗi từ katakana có thể xuất hiện ở nhiều sách/bài (MINNA, SOUMATOME, TRY…).
+ * Trang tra cứu chỉ cần một dòng cho mỗi cách viết: giữ bản gặp đầu tiên theo thứ tự bài.
+ */
+export function dedupeKatakanaRows<
+  T extends { kanji: string | null; kana: string },
+>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const row of rows) {
+    const key = katakanaWrittenKey(row);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(row);
+  }
+  return result;
 }
 
 type SearchableVocab = {
@@ -283,6 +445,7 @@ export class VocabulariesService {
     script?: string,
   ) {
     if (script === "katakana") return this.findKatakana();
+    if (script === "unique") return this.findUnique();
 
     if (jlptLevel || query) {
       const where: Record<string, unknown> = {};
@@ -410,7 +573,42 @@ export class VocabulariesService {
         { id: "asc" },
       ],
     });
-    const data = rows.filter((row) => isKatakanaWritten(row.kanji, row.kana));
+    const data = dedupeKatakanaRows(
+      rows.filter((row) => isKatakanaWritten(row.kanji, row.kana)),
+    );
+    const result = { data, total: data.length, page: 1, limit: data.length };
+    await this.cacheManager.set(cacheKey, result, CacheTTL.medium * 1000);
+    return result;
+  }
+
+  private async findUnique() {
+    const cacheKey = CacheKeys.vocabUnique();
+    const cached = await this.cacheManager.get<{
+      data: unknown[];
+      total: number;
+      page: number;
+      limit: number;
+    }>(cacheKey);
+    if (cached) return cached;
+
+    const rows = await this.prisma.vocabulary.findMany({
+      select: {
+        id: true,
+        kanji: true,
+        kana: true,
+        romaji: true,
+        meaning: true,
+        meaningEn: true,
+        meaningEnSource: true,
+        jlptLevel: true,
+        sortOrder: true,
+        lesson: {
+          select: { lessonNumber: true, title: true, textbook: true },
+        },
+      },
+      orderBy: { id: "asc" },
+    });
+    const data = groupUniqueVocabulary(rows);
     const result = { data, total: data.length, page: 1, limit: data.length };
     await this.cacheManager.set(cacheKey, result, CacheTTL.medium * 1000);
     return result;
@@ -558,6 +756,7 @@ export class VocabulariesService {
     this.romajiGeneration++;
     await this.cacheManager.del(CacheKeys.vocabByLesson(lessonId));
     await this.cacheManager.del(CacheKeys.vocabKatakana());
+    await this.cacheManager.del(CacheKeys.vocabUnique());
     await Promise.all(
       CacheKeys.lessonListAll().map((key) => this.cacheManager.del(key)),
     );

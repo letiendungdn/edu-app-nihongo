@@ -39,10 +39,10 @@ export class LessonPaginationDto extends PaginationDto {
   q?: string;
 
   @ApiPropertyOptional({
-    description: 'Chỉ lấy từ có dạng viết là katakana',
-    enum: ['katakana'],
+    description: 'Danh sách đặc biệt: katakana (chỉ từ katakana) hoặc unique (gộp trùng giữa các sách)',
+    enum: ['katakana', 'unique'],
   })
   @IsOptional()
-  @IsIn(['katakana'])
-  script?: 'katakana';
+  @IsIn(['katakana', 'unique'])
+  script?: 'katakana' | 'unique';
 }

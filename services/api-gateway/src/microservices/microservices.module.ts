@@ -21,6 +21,8 @@ import { ContentGrpcClient, ExamGrpcClient } from "./grpc-clients";
             package: GRPC_PACKAGES.content,
             protoPath: CONTENT_PROTO_PATH,
             url: config.get<string>("grpc.contentUrl") ?? "localhost:50051",
+            // Danh sách từ vựng tổng hợp (script=unique) ~5MB, vượt mặc định 4MB của gRPC.
+            maxReceiveMessageLength: 16 * 1024 * 1024,
           },
         }),
       },

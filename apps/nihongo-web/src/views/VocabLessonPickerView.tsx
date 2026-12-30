@@ -50,6 +50,9 @@ export default function VocabLessonPickerView({
         <nav className="vocab-lesson-picker__links" aria-label="Công cụ học">
           {links ?? (
             <>
+              <Link href="/vocab/list/all" className="btn btn-outline btn-sm">
+                Tất cả từ · gộp trùng
+              </Link>
               <Link href="/vocab/quiz" className="btn btn-outline btn-sm">
                 Trắc nghiệm JP ↔ VI
               </Link>

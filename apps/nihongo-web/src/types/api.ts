@@ -40,6 +40,24 @@ export interface KatakanaVocabulary {
   };
 }
 
+export interface UniqueVocabulary {
+  id: number;
+  kanji: string | null;
+  kana: string;
+  romaji: string;
+  meaning: string;
+  meaningEn?: string | null;
+  meaningEnSource?: 'manual' | 'jmdict' | 'ai' | null;
+  jlptLevel: string | null;
+  lesson: {
+    lessonNumber: number;
+    title: string | null;
+    textbook: string | null;
+  };
+  /** Tất cả sách/bài đang có từ này (đã gộp trùng). */
+  placements: AlsoInTextbook[];
+}
+
 export interface Vocabulary {
   id: number;
   kanji: string | null;

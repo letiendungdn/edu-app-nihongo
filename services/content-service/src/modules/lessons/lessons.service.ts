@@ -99,8 +99,9 @@ export class LessonsService {
   }
 
   private async invalidateLessonLists() {
-    await Promise.all(
-      CacheKeys.lessonListAll().map((key) => this.cacheManager.del(key)),
-    );
+    await Promise.all([
+      ...CacheKeys.lessonListAll().map((key) => this.cacheManager.del(key)),
+      this.cacheManager.del(CacheKeys.vocabUnique()),
+    ]);
   }
 }

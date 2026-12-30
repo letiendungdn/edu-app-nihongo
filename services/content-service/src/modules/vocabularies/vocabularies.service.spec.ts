@@ -3,6 +3,8 @@ import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { PrismaService } from "@app/prisma";
 import {
   VocabulariesService,
+  dedupeKatakanaRows,
+  groupUniqueVocabulary,
   isKatakanaWritten,
   rankVocabSearch,
 } from "./vocabularies.service";
@@ -105,6 +107,171 @@ describe("VocabulariesService", () => {
     expect(result.data).toEqual([
       expect.objectContaining({ kana: "コーヒー" }),
     ]);
+  });
+
+  it("findAll script=katakana gom các từ trùng cách viết khác bài/sách", async () => {
+    prisma.vocabulary.findMany.mockResolvedValue([
+      {
+        id: 1,
+        kanji: null,
+        kana: "アパート",
+        romaji: "apato",
+        meaning: "nhà chung cư",
+        jlptLevel: "N5",
+        lesson: { lessonNumber: 22, textbook: "MINNA", title: null },
+      },
+      {
+        id: 2,
+        kanji: null,
+        kana: "アパート",
+        romaji: "apaato",
+        meaning: "căn hộ",
+        jlptLevel: "N4",
+        lesson: { lessonNumber: 42, textbook: "MINNA", title: null },
+      },
+      {
+        id: 3,
+        kanji: null,
+        kana: "カメラ",
+        romaji: "kamera",
+        meaning: "máy ảnh",
+        jlptLevel: "N5",
+        lesson: { lessonNumber: 2, textbook: "MINNA", title: null },
+      },
+    ]);
+
+    const result = await service.findAll(
+      undefined,
+      1,
+      50,
+      undefined,
+      undefined,
+      "katakana",
+    );
+
+    expect(result.total).toBe(2);
+    expect(result.data.map((row) => row.id)).toEqual([1, 3]);
+  });
+
+  it("dedupeKatakanaRows giữ dòng đầu tiên của mỗi cách viết", () => {
+    const rows = dedupeKatakanaRows([
+      { id: 1, kanji: null, kana: "テレビ" },
+      { id: 2, kanji: "テレビ", kana: "テレビ" },
+      { id: 3, kanji: null, kana: "　テレビ " },
+      { id: 4, kanji: null, kana: "ラジオ" },
+    ]);
+    expect(rows.map((row) => row.id)).toEqual([1, 4]);
+  });
+
+  it("findAll script=unique gom từ trùng giữa các sách và giữ đủ vị trí", async () => {
+    prisma.vocabulary.findMany.mockResolvedValue([
+      {
+        id: 10,
+        kanji: null,
+        kana: "カメラ",
+        romaji: "kamera",
+        meaning: "máy ảnh",
+        meaningEn: null,
+        meaningEnSource: null,
+        jlptLevel: "N5",
+        sortOrder: 0,
+        lesson: { lessonNumber: 2, title: "Bài 2", textbook: "MINNA" },
+      },
+      {
+        id: 20,
+        kanji: null,
+        kana: "カメラ",
+        romaji: "kamera",
+        meaning: "máy ảnh",
+        meaningEn: "camera",
+        meaningEnSource: "jmdict",
+        jlptLevel: "N4",
+        sortOrder: 1,
+        lesson: { lessonNumber: 24204, title: "Sou Matome N4", textbook: "SOUMATOME" },
+      },
+      {
+        id: 30,
+        kanji: null,
+        kana: "カメラ",
+        romaji: "kamera",
+        meaning: "máy ảnh",
+        meaningEn: "camera",
+        meaningEnSource: "jmdict",
+        jlptLevel: "N5",
+        sortOrder: 2,
+        lesson: { lessonNumber: 44107, title: "TRY! N4", textbook: "TRY" },
+      },
+      {
+        id: 40,
+        kanji: "本",
+        kana: "ほん",
+        romaji: "hon",
+        meaning: "sách",
+        meaningEn: "book",
+        meaningEnSource: "manual",
+        jlptLevel: "N5",
+        sortOrder: 0,
+        lesson: { lessonNumber: 2, title: "Bài 2", textbook: "MINNA" },
+      },
+    ]);
+
+    const result = await service.findAll(
+      undefined,
+      1,
+      50,
+      undefined,
+      undefined,
+      "unique",
+    );
+
+    expect(result.total).toBe(2);
+    expect(result.data[0]).toEqual(
+      expect.objectContaining({
+        id: 10,
+        kana: "カメラ",
+        meaningEn: "camera",
+        meaningEnSource: "jmdict",
+        jlptLevel: "N5",
+        placements: [
+          { book: "MINNA", lessonNumber: 2, title: "Bài 2" },
+          { book: "SOUMATOME", lessonNumber: 24204, title: "Sou Matome N4" },
+          { book: "TRY", lessonNumber: 44107, title: "TRY! N4" },
+        ],
+      }),
+    );
+    expect(result.data[1]).toEqual(expect.objectContaining({ id: 40 }));
+  });
+
+  it("groupUniqueVocabulary coi khoảng trắng/ký hiệu là cùng một từ", () => {
+    const rows = [
+      {
+        id: 1,
+        kanji: null,
+        kana: "～さん",
+        romaji: "san",
+        meaning: "anh/chị",
+        meaningEn: null,
+        meaningEnSource: null,
+        jlptLevel: "N5",
+        sortOrder: 0,
+        lesson: { lessonNumber: 1, title: null, textbook: "MINNA" },
+      },
+      {
+        id: 2,
+        kanji: null,
+        kana: "さん",
+        romaji: "san",
+        meaning: "anh/chị",
+        meaningEn: null,
+        meaningEnSource: null,
+        jlptLevel: "N5",
+        sortOrder: 0,
+        lesson: { lessonNumber: 102, title: "JLPT", textbook: null },
+      },
+    ];
+    const unique = groupUniqueVocabulary(rows as never);
+    expect(unique).toHaveLength(1);
+    expect(unique[0].placements.map((p) => p.book)).toEqual(["MINNA", "JLPT"]);
   });
 
   it("findAll returns empty when lesson not found", async () => {
