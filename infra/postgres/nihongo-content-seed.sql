@@ -128792,6 +128792,7 @@ INSERT INTO public."PronunciationRuleExample" (id, "sectionId", japanese, romaji
 INSERT INTO public."PronunciationRuleExample" (id, "sectionId", japanese, romaji, meaning, note, "sortOrder") VALUES (127, 37, '銀行', 'ging-kou', 'ngân hàng', '[ŋ] trước K', 9);
 INSERT INTO public."PronunciationRuleExample" (id, "sectionId", japanese, romaji, meaning, note, "sortOrder") VALUES (128, 37, '本', 'hon', 'sách', '[ɴ] cuối từ', 10);
 INSERT INTO public."PronunciationRuleExample" (id, "sectionId", japanese, romaji, meaning, note, "sortOrder") VALUES (129, 37, '恋愛', 'ren-ai', 'tình yêu', '[ɴ] trước nguyên âm あ', 11);
+INSERT INTO public."PronunciationRuleExample" (id, "sectionId", japanese, romaji, meaning, note, "sortOrder") VALUES (132, 37, 'しんぶん', 'shim-bun', 'báo', '[m] trước B', 12);
 INSERT INTO public."PronunciationRuleExample" (id, "sectionId", japanese, romaji, meaning, note, "sortOrder") VALUES (130, 38, 'はし', 'hashi', 'đũa / cầu', 'Pitch khác nhau', 0);
 INSERT INTO public."PronunciationRuleExample" (id, "sectionId", japanese, romaji, meaning, note, "sortOrder") VALUES (131, 38, 'いま', 'ima', 'bây giờ / phòng', NULL, 1);
 

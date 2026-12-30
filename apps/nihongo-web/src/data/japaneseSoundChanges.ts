@@ -4,7 +4,13 @@
  */
 
 export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
-export type SoundChangeKind = 'rendaku' | 'sokuon' | 'handakuon' | 'onbin' | 'tenon';
+export type SoundChangeKind =
+  | 'rendaku'
+  | 'sokuon'
+  | 'handakuon'
+  | 'onbin'
+  | 'tenon'
+  | 'nasal-assimilation';
 
 export interface SoundChangeEntry {
   id: string;
@@ -62,6 +68,12 @@ export const SOUND_CHANGE_KINDS: SoundChangeKindMeta[] = [
     label: 'Chuyển âm',
     ja: '転音',
     description: 'Nguyên âm thành phần trước đổi khi ghép từ: あめ→あま, うえ→うわ, ふね→ふな…',
+  },
+  {
+    id: 'nasal-assimilation',
+    label: 'Hài hòa âm mũi',
+    ja: '鼻音同化',
+    description: 'ん đổi thành âm mũi [m] trước b/p/m, đồng thời có thể nghe thành [ŋ] trước k/g.',
   },
 ];
 
@@ -154,6 +166,17 @@ export const SOUND_CHANGE_ENTRIES: SoundChangeEntry[] = [
     base: '三 (さん) + 本 (ほん)',
     change: 'ほん → ぼん',
     note: 'Sau ん, 本 đọc ぼん (h → b), không phải ぽん.',
+  },
+  {
+    id: 'n5-shimbun',
+    level: 'N5',
+    kind: 'nasal-assimilation',
+    word: '新聞',
+    reading: 'しんぶん',
+    meaning: 'báo',
+    base: '新 (しん) + 聞 (ぶん)',
+    change: 'んぶん → mbun',
+    note: 'ん trước b/p/m nghe gần như [m]: しんぶん → shim-bun.',
   },
   {
     id: 'n5-ippai',

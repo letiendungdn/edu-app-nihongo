@@ -66,3 +66,28 @@
 .pronunciation-hint--compact .pronunciation-hint__value {
   font-size: 0.72rem;
 }
+
+.pronunciation-hint-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.pronunciation-hint__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  max-width: 58ch;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.pronunciation-hint__reason {
+  display: block;
+}

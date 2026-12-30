@@ -200,17 +200,80 @@ export function kanaToPronunciation(input: string): string {
   return convertKana(input, true);
 }
 
-/**
- * Gợi ý đọc gần đúng cho từ có biến âm (ん → [m], っ ngắt nhịp).
- * Trả về null nếu cách đọc thường đã đủ rõ hoặc chuỗi không phải kana đơn thuần.
- */
-export function pronunciationHint(input: string | null | undefined): string | null {
+function extractReading(input: string | null | undefined): string | null {
   const trimmed = (input ?? '').trim();
   if (!trimmed) return null;
   const forms = trimmed.split('→');
   const reading = forms[forms.length - 1].trim();
   if (!reading || !/^[\u3040-\u309f\u30a0-\u30ffー・\s]+$/.test(reading)) return null;
+  return reading;
+}
+
+/**
+ * Gợi ý đọc gần đúng cho từ có biến âm (ん → [m], っ ngắt nhịp).
+ * Trả về null nếu cách đọc thường đã đủ rõ hoặc chuỗi không phải kana đơn thuần.
+ */
+export function pronunciationHint(input: string | null | undefined): string | null {
+  const reading = extractReading(input);
+  if (!reading) return null;
   const standard = kanaToRomaji(reading);
   const phonetic = kanaToPronunciation(reading);
   return phonetic !== standard ? phonetic : null;
+}
+
+export interface PronunciationReason {
+  kind: 'sokuon' | 'nasal-assimilation';
+  text: string;
+}
+
+/**
+ * Giải thích vì sao cách đọc gợi ý khác romaji chuẩn:
+ * - っ (sokuon) gấp phụ âm sau và ngắt hơi ngắn: ざっし → zas-shi.
+ * - ん trước b/p/m đồng hóa thành [m]: しんぶん → shim-bun.
+ */
+export function pronunciationReasons(
+  input: string | null | undefined,
+): PronunciationReason[] {
+  const reading = extractReading(input);
+  if (!reading) return [];
+
+  const standard = kanaToRomaji(reading);
+  const phonetic = kanaToPronunciation(reading);
+  if (phonetic === standard) return [];
+
+  const s = toHiragana(reading.normalize('NFKC'));
+  const reasons: PronunciationReason[] = [];
+
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (ch === 'っ') {
+      const nextKana = s[i + 1] ?? '';
+      const next = DIGRAPH[s.slice(i + 1, i + 3)] ?? BASE[nextKana] ?? '';
+      if (!next || /^[aeiou]/.test(next)) continue;
+      const doubled = next.startsWith('ch') ? 't' : next[0];
+      const shownNext = DIGRAPH[s.slice(i + 1, i + 3)] ? s.slice(i + 1, i + 3) : nextKana;
+      reasons.push({
+        kind: 'sokuon',
+        text:
+          `っ (sokuon) không đọc là “tsu” mà gấp phụ âm “${doubled}” của 「${shownNext}」 ` +
+          `và ngắt hơi ngắn, nên ${reading} đọc là ${phonetic} (Hepburn: ${standard}). ` +
+          'Trong từ Hán–Nhật, っ thường do âm cuối つ/ち/く/き của chữ trước bị đồng hóa theo phụ âm của chữ sau (促音化).',
+      });
+      continue;
+    }
+    if (ch === 'ん') {
+      const nextKana = s[i + 1] ?? '';
+      const next = DIGRAPH[s.slice(i + 1, i + 3)] ?? BASE[nextKana] ?? '';
+      if (/^[bpm]/.test(next)) {
+        reasons.push({
+          kind: 'nasal-assimilation',
+          text:
+            `ん đứng trước 「${nextKana}」 (phụ âm ${next[0]}) bị đồng hóa thành âm mũi [m], ` +
+            `nên ${reading} nghe như ${phonetic} (Hepburn vẫn viết ${standard}).`,
+        });
+      }
+    }
+  }
+
+  return reasons;
 }

@@ -4311,9 +4311,9 @@
   }
 
   .vocab-card__word {
-    height: 120px;
-    max-height: 120px;
-    align-content: center;
+    height: auto;
+    max-height: none;
+    align-content: start;
     align-items: center;
     justify-content: center;
     align-self: center;

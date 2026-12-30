@@ -1,6 +1,6 @@
 'use client';
 
-import { pronunciationHint } from '../utils/kanaToRomaji';
+import { pronunciationHint, pronunciationReasons } from '../utils/kanaToRomaji';
 import { playAudio } from '../utils/speech';
 import './PronunciationHint.css';
 
@@ -13,6 +13,8 @@ interface PronunciationHintProps {
   compact?: boolean;
   /** Hiện nút 🐢 nghe chậm ngay trong pill (mặc định bật). */
   showPlay?: boolean;
+  /** Hiện giải thích lý do biến âm bên dưới pill. */
+  showReason?: boolean;
   className?: string;
 }
 
@@ -25,12 +27,14 @@ export default function PronunciationHint({
   kana,
   compact = false,
   showPlay = true,
+  showReason = false,
   className = '',
 }: PronunciationHintProps) {
   const hint = pronunciationHint(kana);
   if (!hint) return null;
 
   const reading = (kana ?? '').trim().split('→').pop()?.trim() ?? '';
+  const reasons = showReason ? pronunciationReasons(kana) : [];
 
   const classes = [
     'pronunciation-hint',
@@ -40,7 +44,7 @@ export default function PronunciationHint({
     .filter(Boolean)
     .join(' ');
 
-  return (
+  const pill = (
     <span
       className={classes}
       title="Cách đọc gần đúng: ん trước b/p/m nghe như m; っ ngắt nhịp trước phụ âm sau. Bấm 🐢 để nghe chậm."
@@ -64,6 +68,24 @@ export default function PronunciationHint({
           <span aria-hidden="true">🐢</span>
         </button>
       ) : null}
+    </span>
+  );
+
+  if (!reasons.length) return pill;
+
+  return (
+    <span className="pronunciation-hint-stack">
+      {pill}
+      <span className="pronunciation-hint__reasons" role="note">
+        {reasons.map((reason, index) => (
+          <span
+            key={`${reason.kind}-${index}`}
+            className="pronunciation-hint__reason"
+          >
+            {reason.text}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

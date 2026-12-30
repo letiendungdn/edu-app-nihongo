@@ -751,6 +751,7 @@ export default function VocabView({
                         <PronunciationHint
                           kana={currentVocab.kana}
                           compact
+                          showReason
                           className="vocab-card__pronunciation"
                         />
                       </div>

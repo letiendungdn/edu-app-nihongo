@@ -3,6 +3,7 @@ import {
   kanaToPronunciation,
   kanaToRomaji,
   pronunciationHint,
+  pronunciationReasons,
 } from './kanaToRomaji';
 
 describe('kanaToRomaji', () => {
@@ -40,6 +41,7 @@ describe('pronunciationHint', () => {
   it('trả về gợi ý cho từ có ん trước b/p/m hoặc っ', () => {
     expect(pronunciationHint('さんびゃく')).toBe('sam-byaku');
     expect(pronunciationHint('さんぼん')).toBe('sam-bon');
+    expect(pronunciationHint('しんぶん')).toBe('shim-bun');
     expect(pronunciationHint('がっこう')).toBe('gak-kou');
     expect(pronunciationHint('さんびゃく → さんびゃく')).toBe('sam-byaku');
   });
@@ -50,5 +52,31 @@ describe('pronunciationHint', () => {
     expect(pronunciationHint('あの ひと（あの かた）')).toBeNull();
     expect(pronunciationHint('')).toBeNull();
     expect(pronunciationHint(null)).toBeNull();
+  });
+});
+
+describe('pronunciationReasons', () => {
+  it('giải thích っ (sokuon) cho ざっし', () => {
+    const reasons = pronunciationReasons('ざっし');
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0].kind).toBe('sokuon');
+    expect(reasons[0].text).toContain('zas-shi');
+    expect(reasons[0].text).toContain('zasshi');
+    expect(reasons[0].text).toContain('し');
+  });
+
+  it('giải thích ん trước b/p/m thành [m]', () => {
+    const reasons = pronunciationReasons('しんぶん');
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0].kind).toBe('nasal-assimilation');
+    expect(reasons[0].text).toContain('shim-bun');
+    expect(reasons[0].text).toContain('しんぶん');
+  });
+
+  it('trả về rỗng khi không có biến âm hoặc chuỗi không hợp lệ', () => {
+    expect(pronunciationReasons('てがみ')).toEqual([]);
+    expect(pronunciationReasons('かく → かいて')).toEqual([]);
+    expect(pronunciationReasons('')).toEqual([]);
+    expect(pronunciationReasons(null)).toEqual([]);
   });
 });
