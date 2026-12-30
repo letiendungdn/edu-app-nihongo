@@ -231,12 +231,12 @@ export default function PictureDictionaryView({
 
   const relationFlags = useVocabRelationFlags(items.length > 0);
   const isLoading = scopeMode === 'single' ? loadingSingle : loadingRange;
-  const groupLabel = vocabGroupLabel(groupKey) ?? 'Từ vựng tổng hợp';
+  const groupLabel = vocabGroupLabel(groupKey, lessons) ?? 'Từ vựng tổng hợp';
   const rangeLabel =
     scopeMode === 'range'
       ? `Bài ${Math.min(lessonFrom, lessonTo)}–${Math.max(lessonFrom, lessonTo)}`
       : isGroup
-        ? `Tổng hợp ${groupLabel}`
+        ? groupLabel
         : `Bài ${lesson}`;
 
   useEffect(() => {

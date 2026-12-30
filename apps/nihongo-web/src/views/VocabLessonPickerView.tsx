@@ -6,7 +6,12 @@ import { useLessons } from '../hooks/queries';
 import type { LessonContentFilter } from '../api';
 import type { Lesson } from '../types/api';
 import { groupLessons } from '../utils/lessonGroups';
-import { getVocabGroupDef, groupLessonsForVocabGroup } from '../utils/vocabGroups';
+import {
+  getLessonVocabGroupDef,
+  getVocabGroupDef,
+  groupLessonsForVocabGroup,
+  type VocabGroupDef,
+} from '../utils/vocabGroups';
 import './VocabLessonPickerView.css';
 
 export default function VocabLessonPickerView({
@@ -120,7 +125,44 @@ export default function VocabLessonPickerView({
             );
           }
 
-          const lessonCount = group.items.length;
+          type PickerEntry =
+            | { key: string; kind: 'lesson'; lesson: Lesson }
+            | { key: string; kind: 'group'; def: VocabGroupDef; total: number };
+          const entries: PickerEntry[] = [];
+          const usedLessons = new Set<number>();
+          for (const lesson of group.items) {
+            if (usedLessons.has(lesson.id)) continue;
+            const specificDef =
+              has === 'vocab'
+                ? getLessonVocabGroupDef(
+                    lesson.lessonNumber,
+                    allLessons.length > 0 ? allLessons : group.items,
+                  )
+                : undefined;
+            if (specificDef) {
+              const members = group.items.filter((item) =>
+                specificDef.lessonNumbers?.includes(item.lessonNumber),
+              );
+              members.forEach((item) => usedLessons.add(item.id));
+              const allMembers =
+                allLessons.length > 0
+                  ? groupLessonsForVocabGroup(specificDef.key, allLessons)
+                  : members;
+              entries.push({
+                key: `group:${specificDef.key}`,
+                kind: 'group',
+                def: specificDef,
+                total: allMembers.reduce(
+                  (sum, item) => sum + (countOf(item) ?? 0),
+                  0,
+                ),
+              });
+            } else {
+              usedLessons.add(lesson.id);
+              entries.push({ key: `lesson:${lesson.id}`, kind: 'lesson', lesson });
+            }
+          }
+          const lessonCount = entries.length;
           const itemCount = group.items.reduce((sum, lesson) => sum + (countOf(lesson) ?? 0), 0);
           return (
             <section key={group.key} className="vocab-lesson-picker__group">
@@ -131,11 +173,27 @@ export default function VocabLessonPickerView({
                 </span>
               </h3>
               <div className="vocab-lesson-picker__grid">
-                {group.items.map((lesson) => {
+                {entries.map((entry) => {
+                  if (entry.kind === 'group') {
+                    return (
+                      <Link
+                        key={entry.key}
+                        href={hrefForGroup(entry.def.key)}
+                        className="vocab-lesson-picker__card glass-panel"
+                      >
+                        <span className="vocab-lesson-picker__num">Tổng hợp</span>
+                        <span className="vocab-lesson-picker__name">{entry.def.label}</span>
+                        <span className="vocab-lesson-picker__meta">
+                          {entry.total.toLocaleString('vi-VN')} {countUnit}
+                        </span>
+                      </Link>
+                    );
+                  }
+                  const { lesson } = entry;
                   const count = countOf(lesson);
                   return (
                     <Link
-                      key={lesson.id}
+                      key={entry.key}
                       href={hrefFor(lesson.lessonNumber)}
                       className="vocab-lesson-picker__card glass-panel"
                     >

@@ -293,7 +293,7 @@ export default function VocabView({
   const lessonId = currentLessonMeta?.id ?? null;
   const expectedCount = isGroup ? null : (currentLessonMeta?._count?.vocabularies ?? null);
   const vocabTitle = groupKey
-    ? `Tổng hợp ${vocabGroupLabel(groupKey) ?? 'từ vựng'}`
+    ? `Tổng hợp ${vocabGroupLabel(groupKey, lessons) ?? 'từ vựng'}`
     : lessonHeading('vocab', currentLessonMeta);
 
   const previousViewRef = useRef(`${groupKey ?? ''}:${currentLesson}`);
@@ -605,7 +605,9 @@ export default function VocabView({
           onChange={goToLesson}
           showLabel={false}
           emptyLabel={
-            groupKey ? `Tổng hợp: ${vocabGroupLabel(groupKey) ?? 'từ vựng'}` : undefined
+            groupKey
+              ? `Tổng hợp: ${vocabGroupLabel(groupKey, lessons) ?? 'từ vựng'}`
+              : undefined
           }
         />
         <div className="vocab-toolbar">

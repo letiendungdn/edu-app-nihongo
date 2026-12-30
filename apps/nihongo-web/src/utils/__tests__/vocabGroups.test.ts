@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Lesson } from '../../types/api';
 import {
+  getLessonVocabGroupDef,
   groupLessonsForVocabGroup,
   parseVocabGroupKey,
   vocabGroupLabel,
@@ -11,16 +12,32 @@ const lesson = (
   lessonNumber: number,
   jlptLevel: string | null,
   textbook: string | null = null,
+  title = `Bài ${lessonNumber}`,
 ): Lesson => ({
   id: lessonNumber,
   lessonNumber,
-  title: `Bài ${lessonNumber}`,
+  title,
   jlptLevel,
   textbook,
 });
 
+const splitLessons = [
+  lesson(55011, 'N5', null, 'N5 · Từ vựng bổ sung · Chủ đề A'),
+  lesson(55201, 'N5', null, 'N5 · Từ vựng bổ sung · Chủ đề B'),
+  lesson(53012, 'N3', null, 'N3 · Từ vựng bổ sung · Con người & quan hệ (2/2)'),
+  lesson(53011, 'N3', null, 'N3 · Từ vựng bổ sung · Con người & quan hệ (1/2)'),
+  lesson(53021, 'N3', null, 'N3 · Từ vựng bổ sung · Cơ thể & sức khỏe'),
+  lesson(52051, 'N2', null, 'N2 · Từ vựng bổ sung · Công việc & kinh tế (1/3)'),
+  lesson(52052, 'N2', null, 'N2 · Từ vựng bổ sung · Công việc & kinh tế (2/3)'),
+  lesson(52053, 'N2', null, 'N2 · Từ vựng bổ sung · Công việc & kinh tế (3/3)'),
+  lesson(51031, 'N1', null, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (1/4)'),
+  lesson(51032, 'N1', null, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (2/4)'),
+  lesson(51033, 'N1', null, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (3/4)'),
+  lesson(51034, 'N1', null, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (4/4)'),
+];
+
 describe('vocabGroups', () => {
-  it('gom các bài Sou Matome N5/N4 và bổ sung N5 theo đúng nhóm', () => {
+  it('gom các nhóm cố định Sou Matome N5/N4 và bổ sung N5', () => {
     const lessons = [
       lesson(55011, 'N5'),
       lesson(55201, 'N5'),
@@ -30,7 +47,6 @@ describe('vocabGroups', () => {
       lesson(25201, 'N4', 'SOUMATOME'),
       lesson(24101, 'N4', 'SOUMATOME'),
       lesson(1, 'N5', 'MINNA'),
-      lesson(53011, 'N3'),
     ];
 
     expect(
@@ -42,15 +58,43 @@ describe('vocabGroups', () => {
     expect(
       groupLessonsForVocabGroup('n5-supplementary', lessons).map((l) => l.lessonNumber),
     ).toEqual([55011, 55201]);
+    expect(vocabGroupLabel('n5-supplementary')).toBe(
+      'JLPT N5 · Từ vựng bổ sung theo chủ đề',
+    );
+  });
+
+  it('tự động gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 nhóm', () => {
+    expect(
+      groupLessonsForVocabGroup('split-53011', splitLessons).map((l) => l.lessonNumber),
+    ).toEqual([53011, 53012]);
+    expect(
+      groupLessonsForVocabGroup('split-52051', splitLessons).map((l) => l.lessonNumber),
+    ).toEqual([52051, 52052, 52053]);
+    expect(
+      groupLessonsForVocabGroup('split-51031', splitLessons).map((l) => l.lessonNumber),
+    ).toEqual([51031, 51032, 51033, 51034]);
+
+    expect(getLessonVocabGroupDef(53011, splitLessons)?.key).toBe('split-53011');
+    expect(getLessonVocabGroupDef(53012, splitLessons)?.key).toBe('split-53011');
+    expect(getLessonVocabGroupDef(52053, splitLessons)?.key).toBe('split-52051');
+    expect(getLessonVocabGroupDef(51034, splitLessons)?.key).toBe('split-51031');
+    expect(getLessonVocabGroupDef(53021, splitLessons)).toBeUndefined();
+    expect(getLessonVocabGroupDef(55011, splitLessons)).toBeUndefined();
+
+    expect(vocabGroupLabel('split-53011', splitLessons)).toBe(
+      'N3 · Từ vựng bổ sung · Con người & quan hệ',
+    );
+    expect(vocabGroupLabel('split-52051', splitLessons)).toBe(
+      'N2 · Từ vựng bổ sung · Công việc & kinh tế',
+    );
   });
 
   it('nhận key hợp lệ và tạo href tổng hợp', () => {
     expect(parseVocabGroupKey('SOUMATOME-N5')).toBe('SOUMATOME-N5');
+    expect(parseVocabGroupKey('split-53011')).toBe('split-53011');
+    expect(parseVocabGroupKey('split-0')).toBeUndefined();
     expect(parseVocabGroupKey('invalid')).toBeUndefined();
     expect(parseVocabGroupKey(null)).toBeUndefined();
-    expect(vocabGroupLabel('n5-supplementary')).toBe(
-      'JLPT N5 · Từ vựng bổ sung theo chủ đề',
-    );
     expect(vocabToolHref('/vocab/list', undefined, 'SOUMATOME-N4')).toBe(
       '/vocab/list?group=SOUMATOME-N4',
     );

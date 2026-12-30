@@ -349,7 +349,7 @@ export default function VocabLessonListView({
   const lesson = isGroup
     ? undefined
     : lessons.find((item) => item.lessonNumber === lessonNumber);
-  const groupLabel = vocabGroupLabel(groupKey) ?? 'Từ vựng tổng hợp';
+  const groupLabel = vocabGroupLabel(groupKey, lessons) ?? 'Từ vựng tổng hợp';
   const groupMembers = useMemo(
     () => (isGroup ? groupLessonsForVocabGroup(groupKey, lessons) : []),
     [isGroup, groupKey, lessons],
@@ -434,7 +434,7 @@ export default function VocabLessonListView({
             {isGroup ? null : <TextbookFrameworkNote textbook={lesson?.textbook} />}
             <p className="vocab-lesson-list__meta">
               {isGroup
-                ? `Tổng hợp ${groupMembers.length} bài`
+                ? `Tổng hợp từ ${groupMembers.length} bài`
                 : lesson
                   ? lessonShortLabel(lesson)
                   : `Bài ${lessonNumber}`}

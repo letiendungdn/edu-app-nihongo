@@ -7,10 +7,11 @@ const lesson = (
   jlptLevel: string,
   textbook: string | null,
   vocabularies: number,
+  title = `Bài ${lessonNumber}`,
 ): Lesson => ({
   id: lessonNumber,
   lessonNumber,
-  title: `Bài ${lessonNumber}`,
+  title,
   jlptLevel,
   textbook,
   _count: { vocabularies, grammars: 0, exercises: 0 },
@@ -25,11 +26,33 @@ const soumatomeN4 = [
   lesson(24201, 'N4', 'SOUMATOME', 10),
 ];
 const n5Supplementary = [
-  lesson(55011, 'N5', null, 33),
-  lesson(55091, 'N5', null, 38),
+  lesson(55011, 'N5', null, 33, 'N5 · Từ vựng bổ sung · Chủ đề A'),
+  lesson(55091, 'N5', null, 38, 'N5 · Từ vựng bổ sung · Chủ đề B'),
+];
+const splitSupplementary = [
+  lesson(53011, 'N3', null, 36, 'N3 · Từ vựng bổ sung · Con người & quan hệ (1/2)'),
+  lesson(53012, 'N3', null, 36, 'N3 · Từ vựng bổ sung · Con người & quan hệ (2/2)'),
+  lesson(53021, 'N3', null, 51, 'N3 · Từ vựng bổ sung · Cơ thể & sức khỏe'),
+  lesson(52031, 'N2', null, 34, 'N2 · Từ vựng bổ sung · Cảm xúc & tính cách (1/2)'),
+  lesson(52032, 'N2', null, 34, 'N2 · Từ vựng bổ sung · Cảm xúc & tính cách (2/2)'),
+  lesson(52041, 'N2', null, 50, 'N2 · Từ vựng bổ sung · Suy nghĩ & giao tiếp'),
+  lesson(52051, 'N2', null, 44, 'N2 · Từ vựng bổ sung · Công việc & kinh tế (1/3)'),
+  lesson(52052, 'N2', null, 43, 'N2 · Từ vựng bổ sung · Công việc & kinh tế (2/3)'),
+  lesson(52053, 'N2', null, 44, 'N2 · Từ vựng bổ sung · Công việc & kinh tế (3/3)'),
+  lesson(51031, 'N1', null, 10, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (1/4)'),
+  lesson(51032, 'N1', null, 10, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (2/4)'),
+  lesson(51033, 'N1', null, 10, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (3/4)'),
+  lesson(51034, 'N1', null, 10, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (4/4)'),
+  lesson(51041, 'N1', null, 20, 'N1 · Từ vựng bổ sung · Suy nghĩ & giao tiếp'),
 ];
 const shinkanzen = [lesson(31101, 'N3', 'SHINKANZEN', 12)];
-const allLessons = [...soumatomeN5, ...soumatomeN4, ...n5Supplementary, ...shinkanzen];
+const allLessons = [
+  ...soumatomeN5,
+  ...soumatomeN4,
+  ...n5Supplementary,
+  ...splitSupplementary,
+  ...shinkanzen,
+];
 
 vi.mock('next/link', () => ({
   default: ({
@@ -57,8 +80,11 @@ vi.mock('../hooks/queries', () => ({
 
 import VocabLessonPickerView from './VocabLessonPickerView';
 
+const linkByHref = (href: string) =>
+  screen.getAllByRole('link').find((link) => link.getAttribute('href') === href);
+
 describe('VocabLessonPickerView', () => {
-  it('gom mỗi nhóm được chọn thành 1 bài tổng hợp', () => {
+  it('gom mỗi nhóm cố định thành 1 bài tổng hợp', () => {
     render(<VocabLessonPickerView />);
 
     expect(screen.getByRole('heading', { name: /Sou Matome N5/ })).toBeTruthy();
@@ -66,9 +92,6 @@ describe('VocabLessonPickerView', () => {
     expect(
       screen.getByRole('heading', { name: /JLPT N5 · Từ vựng bổ sung theo chủ đề/ }),
     ).toBeTruthy();
-
-    const linkByHref = (href: string) =>
-      screen.getAllByRole('link').find((link) => link.getAttribute('href') === href);
 
     const soumatomeN5Card = linkByHref('/vocab?group=SOUMATOME-N5');
     expect(soumatomeN5Card?.textContent).toContain('Tổng hợp');
@@ -83,9 +106,36 @@ describe('VocabLessonPickerView', () => {
     expect(n5Card?.textContent).toContain('JLPT N5 · Từ vựng bổ sung theo chủ đề');
     expect(n5Card?.textContent).toContain('71 từ');
 
-    // Ba nhóm gom thành 3 thẻ tổng hợp, không còn thẻ bài lẻ trong các nhóm này.
     expect(screen.queryByText('Bài 25101')).toBeNull();
     expect(screen.queryByText('Bài 55011')).toBeNull();
     expect(linkByHref('/vocab?lesson=31101')).toBeTruthy();
+  });
+
+  it('gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 thẻ tổng hợp', () => {
+    render(<VocabLessonPickerView />);
+
+    const pairCard = linkByHref('/vocab?group=split-53011');
+    expect(pairCard?.textContent).toContain('Tổng hợp');
+    expect(pairCard?.textContent).toContain('N3 · Từ vựng bổ sung · Con người & quan hệ');
+    expect(pairCard?.textContent).toContain('72 từ');
+
+    const tripleCard = linkByHref('/vocab?group=split-52051');
+    expect(tripleCard?.textContent).toContain('N2 · Từ vựng bổ sung · Công việc & kinh tế');
+    expect(tripleCard?.textContent).toContain('131 từ');
+
+    const quadCard = linkByHref('/vocab?group=split-51031');
+    expect(quadCard?.textContent).toContain('N1 · Từ vựng bổ sung · Cảm xúc & tính cách');
+    expect(quadCard?.textContent).toContain('40 từ');
+
+    expect(linkByHref('/vocab?lesson=53011')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=53012')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=52051')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=52052')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=52053')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=51034')).toBeUndefined();
+
+    expect(linkByHref('/vocab?lesson=53021')).toBeTruthy();
+    expect(linkByHref('/vocab?lesson=52041')).toBeTruthy();
+    expect(linkByHref('/vocab?lesson=51041')).toBeTruthy();
   });
 });
