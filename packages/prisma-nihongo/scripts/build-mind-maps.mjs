@@ -48,18 +48,28 @@ const MINNA_GROUPS = {
 };
 // ── Từ vựng
 const VOCAB_GROUPS = [
-  { id: 'people', label: 'Con người & cảm xúc', labelJa: '人と心', topics: ['Con người & quan hệ', 'Cơ thể & sức khỏe', 'Cảm xúc & tính cách'] },
-  { id: 'think', label: 'Suy nghĩ & khái niệm', labelJa: '考え・概念', topics: ['Suy nghĩ & giao tiếp', 'Khái niệm trừu tượng', 'Khái niệm & đời sống'] },
+  { id: 'people', label: 'Con người & cảm xúc', labelJa: '人と心', topics: ['Con người & quan hệ', 'Cơ thể & sức khỏe', 'Cảm xúc & tính cách', 'Con người, cơ thể & nhà cửa', 'Con người & cơ thể'] },
+  { id: 'think', label: 'Suy nghĩ & khái niệm', labelJa: '考え・概念', topics: ['Suy nghĩ & giao tiếp', 'Khái niệm trừu tượng', 'Khái niệm & đời sống', 'Suy nghĩ, công việc & học tập', 'Thời gian, số lượng, công nghệ & khái niệm'] },
   { id: 'society', label: 'Công việc & xã hội', labelJa: '仕事・社会', topics: ['Công việc & kinh tế', 'Xã hội & pháp luật', 'Xã hội, kinh tế & pháp luật'] },
-  { id: 'culture', label: 'Học tập & văn hóa', labelJa: '学び・文化', topics: ['Học tập & khoa học', 'Văn hóa & giải trí', 'Văn chương & ngôn ngữ', 'Công nghệ & truyền thông'] },
-  { id: 'life', label: 'Đời sống hằng ngày', labelJa: '生活', topics: ['Nhà cửa & sinh hoạt', 'Ăn uống', 'Đi lại & nơi chốn', 'Chủ đề khác'] },
+  { id: 'culture', label: 'Học tập & văn hóa', labelJa: '学び・文化', topics: ['Học tập & khoa học', 'Văn hóa & giải trí', 'Văn chương & ngôn ngữ', 'Công nghệ & truyền thông', 'Số lượng, mức độ & công nghệ', 'Ăn uống, từ ngoại lai & văn chương'] },
+  { id: 'life', label: 'Đời sống hằng ngày', labelJa: '生活', topics: ['Nhà cửa & sinh hoạt', 'Ăn uống', 'Đi lại & nơi chốn', 'Chủ đề khác', 'Ăn uống, thiên nhiên & trạng thái', 'Ăn uống, đi lại & thiên nhiên', 'Nhà cửa, ăn uống & sinh hoạt'] },
   { id: 'nature', label: 'Tự nhiên, thời gian & số lượng', labelJa: '自然・時間', topics: ['Thiên nhiên & thời tiết', 'Thời gian', 'Số lượng & mức độ'] },
-  { id: 'action', label: 'Hành động & trạng thái', labelJa: '動き・様子', topics: ['Hành động & thay đổi', 'Trạng thái & tính chất', 'Động từ', 'Tính từ & trạng thái'] },
+  { id: 'action', label: 'Hành động & trạng thái', labelJa: '動き・様子', topics: ['Hành động & thay đổi', 'Trạng thái & tính chất', 'Động từ', 'Tính từ & trạng thái', 'Số lượng, hành động & phó từ'] },
   { id: 'adverb', label: 'Phó từ, thành ngữ & từ ngoại lai', labelJa: '副詞・表現', topics: ['Phó từ & từ nối', 'Thành ngữ bốn chữ', 'Từ ngoại lai'] },
 ];
 const vocabRows = query(`
   SELECT l."jlptLevel" AS level, l."lessonNumber" AS lesson,
-         regexp_replace(regexp_replace(l.title, '^N\\d · Từ vựng bổ sung( 2)? · ', ''), ' \\(\\d+/\\d+\\)$', '') AS topic,
+         CASE l."lessonNumber"
+           WHEN 51301 THEN 'Xã hội, kinh tế & pháp luật'
+           WHEN 51302 THEN 'Khái niệm trừu tượng'
+           WHEN 51303 THEN 'Hành động & thay đổi'
+           WHEN 51304 THEN 'Hành động & thay đổi'
+           WHEN 51305 THEN 'Hành động & thay đổi'
+           WHEN 51306 THEN 'Hành động & thay đổi'
+           WHEN 51307 THEN 'Phó từ & từ nối'
+           WHEN 51308 THEN 'Hành động & thay đổi'
+           ELSE regexp_replace(regexp_replace(l.title, '^N\\d · Từ vựng bổ sung( 2)? · ', ''), ' \\(\\d+/\\d+\\)$', '')
+         END AS topic,
          coalesce(v.kanji, v.kana) AS word, v.meaning
   FROM "Vocabulary" v JOIN "Lesson" l ON l.id = v."lessonId"
   WHERE l.title LIKE '%Từ vựng bổ sung%'
