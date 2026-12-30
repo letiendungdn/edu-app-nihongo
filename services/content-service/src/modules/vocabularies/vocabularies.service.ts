@@ -11,6 +11,7 @@ import {
   romajiKeys,
   toFurigana,
 } from "@app/common";
+import { JlptLevel, Prisma } from "@prisma/client";
 import { CreateVocabularyDto, UpdateVocabularyDto } from "@app/contracts";
 import { LEVEL_POOL_LESSON } from "@app/prisma/level-pool";
 import { bookCode, withAlsoIn } from "../shared/book-overlap";
@@ -121,14 +122,33 @@ function katakanaWrittenKey(row: {
 /** Cùng quy tắc với view "VocabularyUnique": bỏ khoảng trắng và ký hiệu trang trí. */
 const UNIQUE_STRIP_RE = /[\s～〜~（）()]/g;
 
+export function uniqueVocabParts(row: {
+  kanji: string | null;
+  kana: string;
+}): { word: string; reading: string } {
+  const written = row.kanji?.trim() || row.kana || "";
+  return {
+    word: written.replace(UNIQUE_STRIP_RE, ""),
+    reading: (row.kana || "").replace(UNIQUE_STRIP_RE, ""),
+  };
+}
+
 export function uniqueVocabKey(row: {
   kanji: string | null;
   kana: string;
 }): string {
-  const written = row.kanji?.trim() || row.kana || "";
-  const word = written.replace(UNIQUE_STRIP_RE, "");
-  const reading = (row.kana || "").replace(UNIQUE_STRIP_RE, "");
+  const { word, reading } = uniqueVocabParts(row);
   return `${word}\u0000${reading}`;
+}
+
+function withPlacementFields<
+  T extends { examples?: VocabExampleRow[] },
+>(vocab: T, placement: { lessonId: number; sortOrder: number }) {
+  return {
+    ...withExampleFields(vocab),
+    lessonId: placement.lessonId,
+    sortOrder: placement.sortOrder,
+  };
 }
 
 type UniqueVocabRow = {
@@ -338,10 +358,47 @@ export class VocabulariesService {
   ) {}
 
   async create(dto: CreateVocabularyDto) {
-    const maxOrder = await this.prisma.vocabulary.aggregate({
+    const maxOrder = await this.prisma.vocabularyPlacement.aggregate({
       where: { lessonId: dto.lessonId },
       _max: { sortOrder: true },
     });
+    const sortOrder = (maxOrder._max.sortOrder ?? -1) + 1;
+
+    const candidates = await this.prisma.vocabulary.findMany({
+      select: { id: true, kanji: true, kana: true },
+    });
+    const key = uniqueVocabKey({ kanji: dto.kanji ?? null, kana: dto.kana });
+    const existing = candidates.find((row) => uniqueVocabKey(row) === key);
+
+    if (existing) {
+      const placement = await this.prisma.vocabularyPlacement.upsert({
+        where: {
+          lessonId_vocabularyId: {
+            lessonId: dto.lessonId,
+            vocabularyId: existing.id,
+          },
+        },
+        create: {
+          lessonId: dto.lessonId,
+          vocabularyId: existing.id,
+          sortOrder,
+        },
+        update: {},
+      });
+      const vocab = await this.prisma.vocabulary.findUnique({
+        where: { id: existing.id },
+        include: EXAMPLES_INCLUDE,
+      });
+      await this.invalidateLessonCaches(dto.lessonId);
+      return vocab
+        ? withPlacementFields(vocab, placement)
+        : {
+            id: existing.id,
+            lessonId: placement.lessonId,
+            sortOrder: placement.sortOrder,
+          };
+    }
+
     const vocab = await this.prisma.vocabulary.create({
       data: {
         kanji: dto.kanji ?? null,
@@ -354,7 +411,10 @@ export class VocabulariesService {
           ? { meaningEn: dto.meaningEn.trim(), meaningEnSource: "manual" }
           : {}),
         lessonId: dto.lessonId,
-        sortOrder: (maxOrder._max.sortOrder ?? -1) + 1,
+        sortOrder,
+        placements: {
+          create: { lessonId: dto.lessonId, sortOrder },
+        },
         ...(dto.partOfSpeech !== undefined
           ? { partOfSpeech: dto.partOfSpeech }
           : {}),
@@ -383,10 +443,17 @@ export class VocabulariesService {
    * Lấy thêm riêng các từ khớp chính xác để không bị lọt khi truy vấn quá rộng.
    */
   private async search(
-    base: Record<string, unknown>,
+    base: Prisma.VocabularyWhereInput,
     query: string,
     page: number,
     limit: number,
+    placementLesson?: {
+      id: number;
+      lessonNumber: number;
+      title: string | null;
+      jlptLevel: JlptLevel | null;
+      textbook: string | null;
+    },
   ) {
     const fields = ["kanji", "kana", "romaji", "meaning", "meaningEn"] as const;
     // ILIKE không bỏ dấu: "kando" không chứa trong "kandō shimasu". Trie romaji bù phần này.
@@ -413,6 +480,14 @@ export class VocabulariesService {
           textbook: true,
         },
       },
+      ...(placementLesson
+        ? {
+            placements: {
+              where: { lessonId: placementLesson.id },
+              select: { sortOrder: true },
+            },
+          }
+        : {}),
     };
     const [exact, candidates, total] = await this.prisma.$transaction([
       this.prisma.vocabulary.findMany({
@@ -432,7 +507,22 @@ export class VocabulariesService {
     const ranked = rankVocabSearch([...byId.values()], query);
     const data = ranked
       .slice((page - 1) * limit, page * limit)
-      .map(withExampleFields);
+      .map((row) => {
+        const withExamples = withExampleFields(row);
+        if (!placementLesson) return withExamples;
+        const placement = row.placements?.[0];
+        return {
+          ...withExamples,
+          lessonId: placementLesson.id,
+          sortOrder: placement?.sortOrder ?? 0,
+          lesson: {
+            lessonNumber: placementLesson.lessonNumber,
+            title: placementLesson.title,
+            jlptLevel: placementLesson.jlptLevel,
+            textbook: placementLesson.textbook,
+          },
+        };
+      });
     return { data, total, page, limit };
   }
 
@@ -447,58 +537,59 @@ export class VocabulariesService {
     if (script === "katakana") return this.findKatakana();
     if (script === "unique") return this.findUnique();
 
-    if (jlptLevel || query) {
-      const where: Record<string, unknown> = {};
-      let lessonTextbook: string | null = null;
+    if (query?.trim()) {
+      const where: Prisma.VocabularyWhereInput = {};
+      let placementLesson:
+        | {
+            id: number;
+            lessonNumber: number;
+            title: string | null;
+            jlptLevel: JlptLevel | null;
+            textbook: string | null;
+          }
+        | undefined;
       if (lessonNumber) {
         const lesson = await this.prisma.lesson.findUnique({
           where: { lessonNumber },
-          select: { id: true, textbook: true },
+          select: {
+            id: true,
+            lessonNumber: true,
+            title: true,
+            jlptLevel: true,
+            textbook: true,
+          },
         });
         if (!lesson) return { data: [], total: 0, page, limit };
-        where.lessonId = lesson.id;
-        lessonTextbook = lesson.textbook;
+        placementLesson = lesson;
+        where.placements = { some: { lessonId: lesson.id } };
       }
       if (jlptLevel) {
-        where.jlptLevel = jlptLevel;
-        // Kho theo cấp: bỏ bài soạn theo sách (trùng mục JLPT)
-        if (!lessonNumber) where.lesson = LEVEL_POOL_LESSON;
+        where.jlptLevel = jlptLevel as JlptLevel;
+        // Kho theo cấp: bỏ bài soạn theo sách (trùng mục JLPT). Từ đã gộp chỉ
+        // còn một bản ghi nên phải xét mọi vị trí thay vì bài chính.
+        if (!lessonNumber) {
+          where.placements = { some: { lesson: LEVEL_POOL_LESSON } };
+        }
       }
-      if (query) return this.search(where, query, page, limit);
-      const [data, total] = await this.prisma.$transaction([
-        this.prisma.vocabulary.findMany({
-          where,
-          include: EXAMPLES_INCLUDE,
-          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-          skip: (page - 1) * limit,
-          take: limit,
-        }),
-        this.prisma.vocabulary.count({ where }),
-      ]);
-      const dataWithBooks = lessonNumber
-        ? await withAlsoIn(
-            this.prisma,
-            "vocab",
-            data.map(withExampleFields),
-            (row) => row.kana,
-            lessonTextbook,
-          )
-        : data.map(withExampleFields);
-      return { data: dataWithBooks, total, page, limit };
+      return this.search(
+        where,
+        query.trim(),
+        page,
+        limit,
+        placementLesson,
+      );
     }
 
-    let lessonId: number | undefined;
-    let lessonTextbook: string | null = null;
     if (lessonNumber) {
       const lesson = await this.prisma.lesson.findUnique({
         where: { lessonNumber },
         select: { id: true, textbook: true },
       });
       if (!lesson) return { data: [], total: 0, page, limit };
-      lessonId = lesson.id;
-      lessonTextbook = lesson.textbook;
 
-      const cacheKey = `${CacheKeys.vocabByLesson(lessonId)}:places`;
+      const cacheKey = `${CacheKeys.vocabByLesson(lesson.id)}:places${
+        jlptLevel ? `:${jlptLevel}` : ""
+      }`;
       const cached = await this.cacheManager.get<{
         data: unknown[];
         total: number;
@@ -508,39 +599,64 @@ export class VocabulariesService {
       if (cached && cached.page === page && cached.limit === limit) {
         return cached;
       }
+
+      const where: Prisma.VocabularyPlacementWhereInput = {
+        lessonId: lesson.id,
+        ...(jlptLevel
+          ? {
+              vocabulary: {
+                jlptLevel:
+                  jlptLevel as JlptLevel,
+              },
+            }
+          : {}),
+      };
+      const [placements, total] = await this.prisma.$transaction([
+        this.prisma.vocabularyPlacement.findMany({
+          where,
+          include: { vocabulary: { include: EXAMPLES_INCLUDE } },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        this.prisma.vocabularyPlacement.count({ where }),
+      ]);
+
+      const mapped = placements.map((placement) =>
+        withPlacementFields(placement.vocabulary, placement),
+      );
+      const data = await withAlsoIn(
+        this.prisma,
+        "vocab",
+        mapped,
+        (row) => row.kana,
+        lesson.textbook,
+      );
+      const result = { data, total, page, limit };
+      await this.cacheManager.set(
+        cacheKey,
+        result,
+        CacheTTL.medium * 1000,
+      );
+      return result;
     }
 
-    const where = lessonId ? { lessonId } : {};
+    const where: Prisma.VocabularyWhereInput = {};
+    if (jlptLevel) {
+      where.jlptLevel = jlptLevel as JlptLevel;
+      where.placements = { some: { lesson: LEVEL_POOL_LESSON } };
+    }
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.vocabulary.findMany({
         where,
         include: EXAMPLES_INCLUDE,
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        orderBy: [{ id: "asc" }],
         skip: (page - 1) * limit,
         take: limit,
       }),
       this.prisma.vocabulary.count({ where }),
     ]);
-
-    const mapped = rows.map(withExampleFields);
-    const data = lessonId
-      ? await withAlsoIn(
-          this.prisma,
-          "vocab",
-          mapped,
-          (row) => row.kana,
-          lessonTextbook,
-        )
-      : mapped;
-    const result = { data, total, page, limit };
-    if (lessonId) {
-      await this.cacheManager.set(
-        `${CacheKeys.vocabByLesson(lessonId)}:places`,
-        result,
-        CacheTTL.medium * 1000,
-      );
-    }
-    return result;
+    return { data: rows.map(withExampleFields), total, page, limit };
   }
 
   private async findKatakana() {
@@ -591,23 +707,31 @@ export class VocabulariesService {
     }>(cacheKey);
     if (cached) return cached;
 
-    const rows = await this.prisma.vocabulary.findMany({
+    const placements = await this.prisma.vocabularyPlacement.findMany({
       select: {
-        id: true,
-        kanji: true,
-        kana: true,
-        romaji: true,
-        meaning: true,
-        meaningEn: true,
-        meaningEnSource: true,
-        jlptLevel: true,
         sortOrder: true,
         lesson: {
           select: { lessonNumber: true, title: true, textbook: true },
         },
+        vocabulary: {
+          select: {
+            id: true,
+            kanji: true,
+            kana: true,
+            romaji: true,
+            meaning: true,
+            meaningEn: true,
+            meaningEnSource: true,
+            jlptLevel: true,
+          },
+        },
       },
-      orderBy: { id: "asc" },
     });
+    const rows: UniqueVocabRow[] = placements.map((placement) => ({
+      ...placement.vocabulary,
+      sortOrder: placement.sortOrder,
+      lesson: placement.lesson,
+    }));
     const data = groupUniqueVocabulary(rows);
     const result = { data, total: data.length, page: 1, limit: data.length };
     await this.cacheManager.set(cacheKey, result, CacheTTL.medium * 1000);
@@ -623,13 +747,86 @@ export class VocabulariesService {
   }
 
   async update(id: number, dto: UpdateVocabularyDto) {
-    const prev = await this.prisma.vocabulary.findUnique({
-      where: { id },
-      select: { lessonId: true, kanji: true, kana: true, meaningEn: true },
-    });
+    const [prev, placements] = await Promise.all([
+      this.prisma.vocabulary.findUnique({
+        where: { id },
+        select: { lessonId: true, kanji: true, kana: true, meaningEn: true },
+      }),
+      this.prisma.vocabularyPlacement.findMany({
+        where: { vocabularyId: id },
+        select: { lessonId: true },
+      }),
+    ]);
     const { examples, rest } = splitExampleDto(dto);
+    const { lessonId: nextLessonId, sourceLessonId, ...restFields } = rest;
     const examplesWrite = firstExampleWrite(id, examples);
     const derived: Record<string, unknown> = {};
+    const touchedLessons = new Set<number>([
+      ...placements.map((p) => p.lessonId),
+      ...(prev ? [prev.lessonId] : []),
+    ]);
+
+    // Admin sửa từ trong một bài thường gửi lại đúng lessonId đang xem.
+    // sourceLessonId (nếu có) là vị trí đang đứng trước khi đổi bài; nếu không có thì giữ
+    // tương thích cũ: coi bài chính hiện tại là nơi cần chuyển đi.
+    const fromLessonId = sourceLessonId ?? prev?.lessonId;
+    if (
+      nextLessonId != null &&
+      fromLessonId != null &&
+      nextLessonId !== fromLessonId
+    ) {
+      const targetPlacement = await this.prisma.vocabularyPlacement.findUnique({
+        where: {
+          lessonId_vocabularyId: {
+            lessonId: nextLessonId,
+            vocabularyId: id,
+          },
+        },
+      });
+      const sourcePlacement = await this.prisma.vocabularyPlacement.findUnique({
+        where: {
+          lessonId_vocabularyId: {
+            lessonId: fromLessonId,
+            vocabularyId: id,
+          },
+        },
+      });
+      // Khi đổi bài tường minh (có sourceLessonId) mà bài đích đã có từ thì chỉ bỏ
+      // vị trí cũ để "chuyển" sang bài đích, không nhân đôi trong cùng một bài.
+      // Không có sourceLessonId: giữ hành vi cũ (bài đích đã có thì không làm gì).
+      if (!targetPlacement || sourceLessonId != null) {
+        if (
+          sourcePlacement &&
+          (!targetPlacement || sourcePlacement.lessonId !== nextLessonId)
+        ) {
+          await this.prisma.vocabularyPlacement.delete({
+            where: { id: sourcePlacement.id },
+          });
+        }
+        if (!targetPlacement) {
+          const maxOrder = await this.prisma.vocabularyPlacement.aggregate({
+            where: { lessonId: nextLessonId },
+            _max: { sortOrder: true },
+          });
+          const movedSortOrder = (maxOrder._max.sortOrder ?? -1) + 1;
+          await this.prisma.vocabularyPlacement.create({
+            data: {
+              lessonId: nextLessonId,
+              vocabularyId: id,
+              sortOrder: movedSortOrder,
+            },
+          });
+        }
+        touchedLessons.add(fromLessonId);
+        touchedLessons.add(nextLessonId);
+        const canonical = await this.canonicalPlacementOf(id);
+        if (canonical) {
+          derived.lessonId = canonical.lessonId;
+          derived.sortOrder = canonical.sortOrder;
+        }
+      }
+    }
+
     // Đổi chữ hoặc cách đọc thì tính lại furigana
     if (prev && (dto.kanji !== undefined || dto.kana !== undefined)) {
       derived.furigana = furiganaJson(
@@ -649,16 +846,14 @@ export class VocabulariesService {
     const vocab = await this.prisma.vocabulary.update({
       where: { id },
       data: {
-        ...rest,
+        ...restFields,
         ...derived,
         ...(examplesWrite ? { examples: examplesWrite } : {}),
       },
       include: EXAMPLES_INCLUDE,
     });
-    await this.invalidateLessonCaches(vocab.lessonId);
-    if (prev && prev.lessonId !== vocab.lessonId) {
-      await this.invalidateLessonCaches(prev.lessonId);
-    }
+    touchedLessons.add(vocab.lessonId);
+    await this.invalidateLessonCaches([...touchedLessons]);
     return withExampleFields(vocab);
   }
 
@@ -689,18 +884,102 @@ export class VocabulariesService {
     return chars.map((c) => reading.get(c)).join(" ");
   }
 
-  async remove(id: number) {
+  /** Vị trí chính theo đúng thứ tự ưu tiên sách/bài dùng khi gộp từ vựng. */
+  private async canonicalPlacementOf(vocabularyId: number) {
+    const placements = await this.prisma.vocabularyPlacement.findMany({
+      where: { vocabularyId },
+      select: {
+        lessonId: true,
+        sortOrder: true,
+        lesson: { select: { lessonNumber: true, textbook: true } },
+      },
+    });
+    if (!placements.length) return null;
+    placements.sort((a, b) => {
+      const bookDiff =
+        uniqueBookRank(bookCode(a.lesson.textbook)) -
+        uniqueBookRank(bookCode(b.lesson.textbook));
+      if (bookDiff !== 0) return bookDiff;
+      const lessonDiff = a.lesson.lessonNumber - b.lesson.lessonNumber;
+      if (lessonDiff !== 0) return lessonDiff;
+      return a.sortOrder - b.sortOrder || a.lessonId - b.lessonId;
+    });
+    const best = placements[0];
+    return { lessonId: best.lessonId, sortOrder: best.sortOrder };
+  }
+
+  async remove(id: number, lessonId?: number) {
+    if (lessonId != null) {
+      const placement = await this.prisma.vocabularyPlacement.findUnique({
+        where: {
+          lessonId_vocabularyId: { lessonId, vocabularyId: id },
+        },
+      });
+      if (!placement) {
+        throw new NotFoundException("Vocabulary not found in this lesson");
+      }
+      await this.prisma.vocabularyPlacement.delete({
+        where: {
+          lessonId_vocabularyId: { lessonId, vocabularyId: id },
+        },
+      });
+      const remaining = await this.prisma.vocabularyPlacement.count({
+        where: { vocabularyId: id },
+      });
+      let result: Record<string, unknown>;
+      const touched = new Set<number>([lessonId]);
+      if (remaining === 0) {
+        result = await this.prisma.vocabulary.delete({ where: { id } });
+      } else {
+        let vocab = await this.prisma.vocabulary.findUnique({
+          where: { id },
+        });
+        if (vocab) {
+          touched.add(vocab.lessonId);
+          const canonical = await this.canonicalPlacementOf(id);
+          if (
+            canonical &&
+            (vocab.lessonId !== canonical.lessonId ||
+              vocab.sortOrder !== canonical.sortOrder)
+          ) {
+            vocab = await this.prisma.vocabulary.update({
+              where: { id },
+              data: {
+                lessonId: canonical.lessonId,
+                sortOrder: canonical.sortOrder,
+              },
+            });
+            touched.add(canonical.lessonId);
+          }
+        }
+        result = {
+          ...(vocab ?? { id }),
+          lessonId,
+          sortOrder: placement.sortOrder,
+        };
+      }
+      await this.invalidateLessonCaches([...touched]);
+      return result;
+    }
+
+    const placements = await this.prisma.vocabularyPlacement.findMany({
+      where: { vocabularyId: id },
+      select: { lessonId: true },
+    });
     const vocab = await this.prisma.vocabulary.delete({ where: { id } });
-    await this.invalidateLessonCaches(vocab.lessonId);
+    await this.invalidateLessonCaches([
+      vocab.lessonId,
+      ...placements.map((p) => p.lessonId),
+    ]);
     return vocab;
   }
 
   async reorder(lessonId: number, orderedIds: number[]) {
-    const existing = await this.prisma.vocabulary.findMany({
+    const existing = await this.prisma.vocabularyPlacement.findMany({
       where: { lessonId },
-      select: { id: true },
+      select: { vocabularyId: true },
     });
-    const existingIds = new Set(existing.map((item) => item.id));
+    const existingIds = new Set(existing.map((item) => item.vocabularyId));
     if (
       orderedIds.length !== existingIds.size ||
       orderedIds.some((id) => !existingIds.has(id))
@@ -710,22 +989,30 @@ export class VocabulariesService {
       );
     }
 
-    await this.prisma.$transaction(
-      orderedIds.map((id, index) =>
-        this.prisma.vocabulary.update({
-          where: { id },
+    await this.prisma.$transaction([
+      ...orderedIds.map((vocabularyId, index) =>
+        this.prisma.vocabularyPlacement.updateMany({
+          where: { lessonId, vocabularyId },
           data: { sortOrder: index },
         }),
       ),
-    );
+      ...orderedIds.map((vocabularyId, index) =>
+        this.prisma.vocabulary.updateMany({
+          where: { id: vocabularyId, lessonId },
+          data: { sortOrder: index },
+        }),
+      ),
+    ]);
 
     await this.invalidateLessonCaches(lessonId);
-    const rows = await this.prisma.vocabulary.findMany({
+    const placements = await this.prisma.vocabularyPlacement.findMany({
       where: { lessonId },
-      include: EXAMPLES_INCLUDE,
+      include: { vocabulary: { include: EXAMPLES_INCLUDE } },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     });
-    return rows.map(withExampleFields);
+    return placements.map((placement) =>
+      withPlacementFields(placement.vocabulary, placement),
+    );
   }
 
   private async getRomajiIndex(): Promise<RomajiTrie<number>> {
@@ -750,11 +1037,21 @@ export class VocabulariesService {
     return this.romajiIndexBuild;
   }
 
-  private async invalidateLessonCaches(lessonId: number) {
+  private async invalidateLessonCaches(lessonIds: number | number[]) {
     // Từ vựng đổi: chỉ mục romaji dựng lại ở lần tra kế tiếp
     this.romajiIndex = undefined;
     this.romajiGeneration++;
-    await this.cacheManager.del(CacheKeys.vocabByLesson(lessonId));
+    const ids = Array.isArray(lessonIds) ? lessonIds : [lessonIds];
+    const lessonKeys = new Set<string>();
+    for (const id of new Set(ids)) {
+      const base = CacheKeys.vocabByLesson(id);
+      lessonKeys.add(base);
+      lessonKeys.add(`${base}:places`);
+      for (const level of ["N5", "N4", "N3", "N2", "N1"]) {
+        lessonKeys.add(`${base}:places:${level}`);
+      }
+    }
+    await Promise.all([...lessonKeys].map((key) => this.cacheManager.del(key)));
     await this.cacheManager.del(CacheKeys.vocabKatakana());
     await this.cacheManager.del(CacheKeys.vocabUnique());
     await Promise.all(

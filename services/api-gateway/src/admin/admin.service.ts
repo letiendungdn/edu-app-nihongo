@@ -40,17 +40,25 @@ export class AdminService {
       this.prisma.examResult.count(),
     ]);
 
-    const recentLessons = await this.prisma.lesson.findMany({
-      take: 5,
-      orderBy: { lessonNumber: "desc" },
-      select: {
-        id: true,
-        lessonNumber: true,
-        title: true,
-        _count: {
-          select: { vocabularies: true, grammars: true, exercises: true },
+    const recentLessons = (
+      await this.prisma.lesson.findMany({
+        take: 5,
+        orderBy: { lessonNumber: "desc" },
+        select: {
+          id: true,
+          lessonNumber: true,
+          title: true,
+          _count: {
+            select: { vocabularyPlacements: true, grammars: true, exercises: true },
+          },
         },
-      },
+      })
+    ).map((lesson) => {
+      const { vocabularyPlacements, ...counts } = lesson._count;
+      return {
+        ...lesson,
+        _count: { ...counts, vocabularies: vocabularyPlacements },
+      };
     });
 
     return {

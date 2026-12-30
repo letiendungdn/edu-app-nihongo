@@ -316,32 +316,40 @@ export class SrsCardRepository {
   ): Promise<{ added: number }> {
     const lesson = await this.prisma.lesson.findFirst({
       where: { lessonNumber },
-      include: { vocabularies: { select: { id: true } } },
+      include: {
+        vocabularyPlacements: {
+          select: { vocabularyId: true },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        },
+      },
     });
     if (!lesson) return { added: 0 };
 
+    const vocabularyIds = [
+      ...new Set(lesson.vocabularyPlacements.map((p) => p.vocabularyId)),
+    ];
     const existing = await this.prisma.srsCard.findMany({
       where: {
         userId,
         contentType: VOCABULARY_CONTENT_TYPE,
-        contentId: { in: lesson.vocabularies.map((v) => v.id) },
+        contentId: { in: vocabularyIds },
       },
       select: { contentId: true },
     });
     const existingIds = new Set(existing.map((c) => c.contentId));
-    const newVocabs = lesson.vocabularies.filter((v) => !existingIds.has(v.id));
+    const newVocabIds = vocabularyIds.filter((id) => !existingIds.has(id));
 
-    if (newVocabs.length) {
+    if (newVocabIds.length) {
       await this.prisma.srsCard.createMany({
-        data: newVocabs.map((v) => ({
+        data: newVocabIds.map((id) => ({
           userId,
           contentType: VOCABULARY_CONTENT_TYPE,
-          contentId: v.id,
+          contentId: id,
         })),
         skipDuplicates: true,
       });
     }
-    return { added: newVocabs.length };
+    return { added: newVocabIds.length };
   }
 
   async getSrsStats(userId: number): Promise<SrsStats> {

@@ -146,10 +146,98 @@ async function dedupeVocabulary(): Promise<number> {
 
   if (!dryRun) {
     for (const [fromId, toId] of keepMap) {
+      // Giữ mọi vị trí bài học của bản trùng bằng cách chuyển sang bản giữ lại.
+      const placements = await prisma.vocabularyPlacement.findMany({
+        where: { vocabularyId: fromId },
+        select: { lessonId: true, sortOrder: true },
+      });
+      for (const placement of placements) {
+        await prisma.vocabularyPlacement.upsert({
+          where: {
+            lessonId_vocabularyId: { lessonId: placement.lessonId, vocabularyId: toId },
+          },
+          create: {
+            lessonId: placement.lessonId,
+            vocabularyId: toId,
+            sortOrder: placement.sortOrder,
+          },
+          update: {},
+        });
+      }
       await prisma.dictationAttempt.updateMany({
         where: { vocabId: fromId },
         data: { vocabId: toId },
       });
+      await prisma.kanjiVocab.updateMany({
+        where: { vocabularyId: fromId },
+        data: { vocabularyId: toId },
+      });
+      await prisma.mlStudyEvent.updateMany({
+        where: { vocabularyId: fromId },
+        data: { vocabularyId: toId },
+      });
+      const links = await prisma.vocabularyKanjiLink.findMany({
+        where: { vocabularyId: fromId },
+        select: { kanjiEntryId: true, createdAt: true },
+      });
+      for (const link of links) {
+        await prisma.vocabularyKanjiLink.upsert({
+          where: {
+            vocabularyId_kanjiEntryId: {
+              vocabularyId: toId,
+              kanjiEntryId: link.kanjiEntryId,
+            },
+          },
+          create: {
+            vocabularyId: toId,
+            kanjiEntryId: link.kanjiEntryId,
+            createdAt: link.createdAt,
+          },
+          update: {},
+        });
+      }
+      const sourceCards = await prisma.srsCard.findMany({
+        where: { contentType: 'VOCABULARY', contentId: fromId },
+      });
+      for (const card of sourceCards) {
+        const target = await prisma.srsCard.findUnique({
+          where: {
+            userId_contentType_contentId: {
+              userId: card.userId,
+              contentType: card.contentType,
+              contentId: toId,
+            },
+          },
+        });
+        if (!target) {
+          await prisma.srsCard.update({
+            where: { id: card.id },
+            data: { contentId: toId },
+          });
+        } else {
+          const totalCorrect = target.correctCount + card.correctCount;
+          const totalWrong = target.wrongCount + card.wrongCount;
+          await prisma.srsCard.update({
+            where: { id: target.id },
+            data: {
+              correctCount: totalCorrect,
+              wrongCount: totalWrong,
+              repetitions: Math.max(target.repetitions, card.repetitions),
+              mastered: target.mastered || card.mastered,
+              reviewStreak: Math.max(target.reviewStreak, card.reviewStreak),
+              lastReviewedAt:
+                target.lastReviewedAt && card.lastReviewedAt
+                  ? target.lastReviewedAt > card.lastReviewedAt
+                    ? target.lastReviewedAt
+                    : card.lastReviewedAt
+                  : (target.lastReviewedAt ?? card.lastReviewedAt),
+              nextReviewAt:
+                target.nextReviewAt ?? card.nextReviewAt,
+            },
+          });
+          await prisma.srsCard.delete({ where: { id: card.id } });
+        }
+      }
     }
     await prisma.vocabulary.deleteMany({ where: { id: { in: deleteIds } } });
   }

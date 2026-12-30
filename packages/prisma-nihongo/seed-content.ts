@@ -40,6 +40,7 @@ async function clearContentTables(prisma: PrismaClient) {
   await prisma.exerciseOption.deleteMany();
   await prisma.exercise.deleteMany();
   await prisma.grammar.deleteMany();
+  await prisma.vocabularyPlacement.deleteMany();
   await prisma.vocabulary.deleteMany();
   await prisma.kanjiVocab.deleteMany();
   await prisma.kanjiComponent.deleteMany();

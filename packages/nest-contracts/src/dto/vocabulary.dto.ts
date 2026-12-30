@@ -75,7 +75,13 @@ export class CreateVocabularyDto {
   exampleVi?: string | null;
 }
 
-export class UpdateVocabularyDto extends PartialType(CreateVocabularyDto) {}
+export class UpdateVocabularyDto extends PartialType(CreateVocabularyDto) {
+  /** Bài đang xem khi admin đổi bài của một vị trí (VocabularyPlacement). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  sourceLessonId?: number;
+}
 
 export class ReorderVocabularyDto {
   @ApiProperty()

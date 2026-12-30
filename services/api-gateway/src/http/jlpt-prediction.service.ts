@@ -149,7 +149,9 @@ export class JlptPredictionService {
                   regexp_replace(v.kana, '[[:space:]～〜~（）()]', '', 'g') AS reading,
                   v.meaning, v."frequencyRank" AS freq, l."lessonNumber" AS lesson,
                   l."jlptLevel"::text AS lesson_level, coalesce(l.textbook::text, 'JLPT') AS src
-           FROM "Vocabulary" v JOIN "Lesson" l ON l.id = v."lessonId")
+           FROM "Vocabulary" v
+           JOIN "VocabularyPlacement" vp ON vp."vocabularyId" = v.id
+           JOIN "Lesson" l ON l.id = vp."lessonId")
          SELECT r.word, min(r.reading) AS reading, min(r.meaning) AS meaning,
                 coalesce(min(r.lesson) FILTER (WHERE r.lesson_level = $1), min(r.lesson)) AS lesson,
                 min(r.freq) AS freq, count(DISTINCT r.src)::int AS sources

@@ -288,7 +288,7 @@ export default function VocabWordList({
     setBusy(true);
     setError(null);
     try {
-      await deleteVocabulary(id, token);
+      await deleteVocabulary(id, token, lessonId ?? undefined);
       if (index === currentIndex && index > 0) {
         onSelectWord(index - 1);
       } else if (index < currentIndex) {

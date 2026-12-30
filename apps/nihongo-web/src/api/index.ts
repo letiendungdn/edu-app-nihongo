@@ -185,6 +185,8 @@ export type CreateVocabularyInput = {
 
 export type UpdateVocabularyInput = Partial<Omit<CreateVocabularyInput, 'lessonId'>> & {
   lessonId?: number;
+  /** Bài đang xem khi đổi bài của một vị trí từ vựng. */
+  sourceLessonId?: number;
 };
 
 export function createVocabulary(data: CreateVocabularyInput, token: string) {
@@ -203,8 +205,9 @@ export function updateVocabulary(id: number, data: UpdateVocabularyInput, token:
   });
 }
 
-export function deleteVocabulary(id: number, token: string) {
-  return apiRequest<Vocabulary>(`/vocabularies/${id}`, {
+export function deleteVocabulary(id: number, token: string, lessonId?: number) {
+  const query = lessonId != null ? `?lessonId=${lessonId}` : '';
+  return apiRequest<Vocabulary>(`/vocabularies/${id}${query}`, {
     method: 'DELETE',
     token,
   });

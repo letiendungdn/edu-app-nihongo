@@ -316,9 +316,15 @@ export class VocabulariesController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Delete vocabulary (admin)" })
-  remove(@Param("id") id: string) {
+  remove(@Param("id") id: string, @Query("lessonId") lessonId?: string) {
+    const parsedLessonId = lessonId ? Number(lessonId) : undefined;
     return firstValueFrom(
-      this.contentClient.send(CONTENT_PATTERNS.DELETE_VOCABULARY, { id: +id })
+      this.contentClient.send(CONTENT_PATTERNS.DELETE_VOCABULARY, {
+        id: +id,
+        ...(Number.isSafeInteger(parsedLessonId) && parsedLessonId! > 0
+          ? { lessonId: parsedLessonId }
+          : {}),
+      })
     );
   }
 }

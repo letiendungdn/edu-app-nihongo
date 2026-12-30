@@ -49,19 +49,42 @@ export class DictationController {
         )?.id
       : undefined;
 
-    const vocabularies = await this.prisma.vocabulary.findMany({
-      where: lessonId ? { lessonId } : undefined,
-      select: {
-        id: true,
-        kanji: true,
-        kana: true,
-        romaji: true,
-        meaning: true,
-        lessonId: true,
-      },
-      orderBy: { id: "asc" },
-      take: limit ? +limit : 30,
-    });
+    const take = limit ? +limit : 30;
+    const vocabularies = lessonId
+      ? (
+          await this.prisma.vocabularyPlacement.findMany({
+            where: { lessonId },
+            select: {
+              lessonId: true,
+              vocabulary: {
+                select: {
+                  id: true,
+                  kanji: true,
+                  kana: true,
+                  romaji: true,
+                  meaning: true,
+                },
+              },
+            },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            take,
+          })
+        ).map((placement) => ({
+          ...placement.vocabulary,
+          lessonId: placement.lessonId,
+        }))
+      : await this.prisma.vocabulary.findMany({
+          select: {
+            id: true,
+            kanji: true,
+            kana: true,
+            romaji: true,
+            meaning: true,
+            lessonId: true,
+          },
+          orderBy: { id: "asc" },
+          take,
+        });
     return this.contentAccess.filterRecords(
       "vocabulary",
       vocabularies,

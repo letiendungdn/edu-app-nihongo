@@ -11,6 +11,11 @@ describe("ImportService", () => {
       upsert: jest.fn().mockResolvedValue({ id: 1, lessonNumber: 1 }),
     },
     vocabulary: {
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn().mockResolvedValue({ id: 1 }),
+    },
+    vocabularyPlacement: {
+      findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockResolvedValue({}),
     },
     $transaction: jest.fn(),
@@ -50,6 +55,8 @@ describe("ImportService", () => {
           romaji: "taberu",
           meaning: "ăn",
           lessonId: 1,
+          sortOrder: 0,
+          placements: { create: { lessonId: 1, sortOrder: 0 } },
         },
       });
     });
@@ -66,6 +73,8 @@ describe("ImportService", () => {
           romaji: "taberu",
           meaning: "ăn",
           lessonId: 1,
+          sortOrder: 0,
+          placements: { create: { lessonId: 1, sortOrder: 0 } },
         },
       });
     });

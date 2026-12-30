@@ -221,7 +221,7 @@ export default function PictureDictionaryView() {
     if (!selected?.kana) return;
     const timer = setTimeout(() => playAudio(selected.kana), 200);
     return () => clearTimeout(timer);
-  }, [selected?.id, selected?.kana]);
+  }, [selected?.id, selected?.kana, selected?.lessonNumber]);
 
   const handleSpeak = (v: PictureVocab, e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -368,7 +368,7 @@ export default function PictureDictionaryView() {
         <div className="picture-dict-grid">
           {items.map((item) => (
             <button
-              key={item.id}
+              key={`${item.id}:${item.lessonNumber ?? 'single'}`}
               type="button"
               className="picture-card glass-panel"
               onClick={() => setSelected(item)}

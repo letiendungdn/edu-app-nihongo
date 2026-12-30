@@ -40,9 +40,11 @@ export class ListeningService {
       return { goalMinutes: 15, lessonFrom, lessonTo, items: [] };
     }
 
-    const [vocabularies, grammars] = await Promise.all([
-      this.prisma.vocabulary.findMany({
+    const [vocabularyPlacements, grammars] = await Promise.all([
+      this.prisma.vocabularyPlacement.findMany({
         where: { lessonId: { in: lessonIds } },
+        include: { vocabulary: true },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       }),
       this.prisma.grammar.findMany({
         where: { lessonId: { in: lessonIds } },
@@ -52,11 +54,12 @@ export class ListeningService {
 
     const items: ListeningPlaylistItem[] = [];
 
-    for (const vocab of vocabularies) {
+    for (const placement of vocabularyPlacements) {
+      const vocab = placement.vocabulary;
       if (!vocab.kana?.trim()) continue;
-      const lessonNumber = lessonById.get(vocab.lessonId) ?? 0;
+      const lessonNumber = lessonById.get(placement.lessonId) ?? 0;
       items.push({
-        id: `v-${vocab.id}`,
+        id: `v-${vocab.id}-${lessonNumber}`,
         type: "vocab",
         speakText: vocab.kana,
         display: vocab.kanji || vocab.kana,

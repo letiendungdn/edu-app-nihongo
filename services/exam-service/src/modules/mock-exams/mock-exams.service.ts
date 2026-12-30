@@ -789,12 +789,28 @@ export class MockExamsService {
     const pickedKanji = sample(kanjiEntries, cfg.kanjiCount);
     const kanjiQuestions = this.buildKanjiQuestions(pickedKanji, kanjiEntries);
 
-    const vocabularies = lessonIds.length
-      ? await this.prisma.vocabulary.findMany({
+    const vocabularyPlacements = lessonIds.length
+      ? await this.prisma.vocabularyPlacement.findMany({
           where: { lessonId: { in: lessonIds } },
-          include: { lesson: { select: { lessonNumber: true } } },
+          include: {
+            vocabulary: true,
+            lesson: { select: { lessonNumber: true } },
+          },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         })
       : [];
+    const seenVocabularyIds = new Set<number>();
+    const vocabularies = vocabularyPlacements.flatMap((placement) => {
+      if (seenVocabularyIds.has(placement.vocabularyId)) return [];
+      seenVocabularyIds.add(placement.vocabularyId);
+      return [
+        {
+          ...placement.vocabulary,
+          lessonId: placement.lessonId,
+          lesson: placement.lesson,
+        },
+      ];
+    });
 
     const grammars = lessonIds.length
       ? await this.prisma.grammar.findMany({

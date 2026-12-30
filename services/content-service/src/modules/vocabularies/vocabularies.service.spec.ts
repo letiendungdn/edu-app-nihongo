@@ -23,7 +23,9 @@ describe("VocabulariesService", () => {
       update: jest.Mock;
       delete: jest.Mock;
       aggregate: jest.Mock;
+      updateMany: jest.Mock;
     };
+    vocabularyPlacement: Record<string, jest.Mock>;
     $transaction: jest.Mock;
     $queryRaw: jest.Mock;
   };
@@ -38,7 +40,7 @@ describe("VocabulariesService", () => {
       lesson: { findUnique: jest.fn() },
       kanjiEntry: { findMany: jest.fn().mockResolvedValue([]) },
       vocabulary: {
-        findMany: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn(),
         findUnique: jest.fn(),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -46,6 +48,18 @@ describe("VocabulariesService", () => {
         update: jest.fn(),
         delete: jest.fn(),
         aggregate: jest.fn().mockResolvedValue({ _max: { sortOrder: -1 } }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      vocabularyPlacement: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+        aggregate: jest.fn().mockResolvedValue({ _max: { sortOrder: -1 } }),
+        upsert: jest.fn(),
+        create: jest.fn(),
+        delete: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $transaction: jest.fn(),
       $queryRaw: jest.fn().mockResolvedValue([]),
@@ -164,54 +178,62 @@ describe("VocabulariesService", () => {
   });
 
   it("findAll script=unique gom từ trùng giữa các sách và giữ đủ vị trí", async () => {
-    prisma.vocabulary.findMany.mockResolvedValue([
+    prisma.vocabularyPlacement.findMany.mockResolvedValue([
       {
-        id: 10,
-        kanji: null,
-        kana: "カメラ",
-        romaji: "kamera",
-        meaning: "máy ảnh",
-        meaningEn: null,
-        meaningEnSource: null,
-        jlptLevel: "N5",
         sortOrder: 0,
         lesson: { lessonNumber: 2, title: "Bài 2", textbook: "MINNA" },
+        vocabulary: {
+          id: 10,
+          kanji: null,
+          kana: "カメラ",
+          romaji: "kamera",
+          meaning: "máy ảnh",
+          meaningEn: null,
+          meaningEnSource: null,
+          jlptLevel: "N5",
+        },
       },
       {
-        id: 20,
-        kanji: null,
-        kana: "カメラ",
-        romaji: "kamera",
-        meaning: "máy ảnh",
-        meaningEn: "camera",
-        meaningEnSource: "jmdict",
-        jlptLevel: "N4",
         sortOrder: 1,
         lesson: { lessonNumber: 24204, title: "Sou Matome N4", textbook: "SOUMATOME" },
+        vocabulary: {
+          id: 10,
+          kanji: null,
+          kana: "カメラ",
+          romaji: "kamera",
+          meaning: "máy ảnh",
+          meaningEn: "camera",
+          meaningEnSource: "jmdict",
+          jlptLevel: "N4",
+        },
       },
       {
-        id: 30,
-        kanji: null,
-        kana: "カメラ",
-        romaji: "kamera",
-        meaning: "máy ảnh",
-        meaningEn: "camera",
-        meaningEnSource: "jmdict",
-        jlptLevel: "N5",
         sortOrder: 2,
         lesson: { lessonNumber: 44107, title: "TRY! N4", textbook: "TRY" },
+        vocabulary: {
+          id: 10,
+          kanji: null,
+          kana: "カメラ",
+          romaji: "kamera",
+          meaning: "máy ảnh",
+          meaningEn: "camera",
+          meaningEnSource: "jmdict",
+          jlptLevel: "N5",
+        },
       },
       {
-        id: 40,
-        kanji: "本",
-        kana: "ほん",
-        romaji: "hon",
-        meaning: "sách",
-        meaningEn: "book",
-        meaningEnSource: "manual",
-        jlptLevel: "N5",
         sortOrder: 0,
         lesson: { lessonNumber: 2, title: "Bài 2", textbook: "MINNA" },
+        vocabulary: {
+          id: 40,
+          kanji: "本",
+          kana: "ほん",
+          romaji: "hon",
+          meaning: "sách",
+          meaningEn: "book",
+          meaningEnSource: "manual",
+          jlptLevel: "N5",
+        },
       },
     ]);
 
@@ -281,8 +303,25 @@ describe("VocabulariesService", () => {
   });
 
   it("findAll paginates by lesson", async () => {
-    prisma.lesson.findUnique.mockResolvedValue({ id: 10 });
-    prisma.$transaction.mockResolvedValue([[{ id: 1, kana: "あ" }], 1]);
+    prisma.lesson.findUnique.mockResolvedValue({ id: 10, textbook: "MINNA" });
+    prisma.vocabularyPlacement.findMany.mockResolvedValue([
+      {
+        lessonId: 10,
+        sortOrder: 0,
+        vocabulary: { id: 1, kana: "あ" },
+      },
+    ]);
+    prisma.vocabularyPlacement.count.mockResolvedValue(1);
+    prisma.$transaction.mockResolvedValue([
+      [
+        {
+          lessonId: 10,
+          sortOrder: 0,
+          vocabulary: { id: 1, kana: "あ" },
+        },
+      ],
+      1,
+    ]);
 
     const result = await service.findAll(1, 1, 50);
 
@@ -304,7 +343,7 @@ describe("VocabulariesService", () => {
       lessonId: 1,
       partOfSpeech: "noun" as const,
     };
-    prisma.vocabulary.aggregate.mockResolvedValue({ _max: { sortOrder: 2 } });
+    prisma.vocabularyPlacement.aggregate.mockResolvedValue({ _max: { sortOrder: 2 } });
     prisma.vocabulary.create.mockResolvedValue({ id: 1, ...dto, sortOrder: 3 });
     await service.create(dto);
     expect(prisma.vocabulary.create).toHaveBeenCalledWith(
@@ -480,16 +519,128 @@ describe("VocabulariesService", () => {
     });
   });
 
-  it("reorder writes sortOrder for every id", async () => {
-    prisma.vocabulary.findMany
-      .mockResolvedValueOnce([{ id: 1 }, { id: 2 }])
-      .mockResolvedValueOnce([{ id: 2 }, { id: 1 }]);
-    prisma.$transaction.mockResolvedValue([]);
-    prisma.vocabulary.update.mockResolvedValue({});
+  it("reorder writes sortOrder for every id and canonical vocabulary", async () => {
+    prisma.vocabularyPlacement.findMany
+      .mockResolvedValueOnce([{ vocabularyId: 1 }, { vocabularyId: 2 }])
+      .mockResolvedValueOnce([
+        { lessonId: 9, sortOrder: 0, vocabulary: { id: 2 } },
+        { lessonId: 9, sortOrder: 1, vocabulary: { id: 1 } },
+      ]);
+    prisma.$transaction.mockImplementation((ops: Promise<unknown>[]) =>
+      Promise.all(ops),
+    );
 
     await service.reorder(9, [2, 1]);
 
     expect(prisma.$transaction).toHaveBeenCalled();
+    expect(prisma.vocabularyPlacement.updateMany).toHaveBeenCalledTimes(2);
+    expect(prisma.vocabulary.updateMany).toHaveBeenCalledTimes(2);
+    expect(prisma.vocabulary.updateMany).toHaveBeenCalledWith({
+      where: { id: 2, lessonId: 9 },
+      data: { sortOrder: 0 },
+    });
+  });
+
+  it("remove một vị trí chính thì chọn lại bài chính theo thứ tự ưu tiên và xóa cache cả hai bài", async () => {
+    prisma.vocabularyPlacement.findUnique.mockResolvedValue({
+      id: 11,
+      lessonId: 10,
+      vocabularyId: 5,
+      sortOrder: 0,
+    });
+    prisma.vocabularyPlacement.count.mockResolvedValue(1);
+    prisma.vocabulary.findUnique.mockResolvedValue({
+      id: 5,
+      lessonId: 10,
+      sortOrder: 0,
+    });
+    prisma.vocabularyPlacement.findMany.mockResolvedValue([
+      {
+        lessonId: 30,
+        sortOrder: 4,
+        lesson: { lessonNumber: 42, textbook: "MINNA" },
+      },
+      {
+        lessonId: 40,
+        sortOrder: 0,
+        lesson: { lessonNumber: 102, textbook: null },
+      },
+    ]);
+    prisma.vocabulary.update.mockResolvedValue({
+      id: 5,
+      lessonId: 30,
+      sortOrder: 4,
+    });
+
+    await service.remove(5, 10);
+
+    expect(prisma.vocabulary.update).toHaveBeenCalledWith({
+      where: { id: 5 },
+      data: { lessonId: 30, sortOrder: 4 },
+    });
+    expect(mockCache.del).toHaveBeenCalledWith("vocab:lesson:10");
+    expect(mockCache.del).toHaveBeenCalledWith("vocab:lesson:30");
+  });
+
+  it("update với sourceLessonId chuyển đúng vị trí ở bài gốc và giữ bài chính Minna", async () => {
+    prisma.vocabulary.findUnique.mockResolvedValue({
+      id: 5,
+      lessonId: 1,
+      kanji: null,
+      kana: "ほん",
+      meaningEn: null,
+    });
+    prisma.vocabularyPlacement.findMany
+      .mockResolvedValueOnce([{ lessonId: 1 }, { lessonId: 20 }])
+      .mockResolvedValueOnce([
+        {
+          lessonId: 1,
+          sortOrder: 0,
+          lesson: { lessonNumber: 1, textbook: "MINNA" },
+        },
+        {
+          lessonId: 30,
+          sortOrder: 7,
+          lesson: { lessonNumber: 102, textbook: null },
+        },
+      ]);
+    prisma.vocabularyPlacement.findUnique
+      .mockResolvedValueOnce(null) // bài đích chưa có từ
+      .mockResolvedValueOnce({
+        id: 22,
+        lessonId: 20,
+        vocabularyId: 5,
+        sortOrder: 2,
+      }); // vị trí đang sửa
+    prisma.vocabularyPlacement.aggregate.mockResolvedValue({
+      _max: { sortOrder: 6 },
+    });
+    prisma.vocabulary.update.mockResolvedValue({
+      id: 5,
+      lessonId: 1,
+      sortOrder: 0,
+      examples: [],
+    });
+
+    await service.update(5, {
+      lessonId: 30,
+      sourceLessonId: 20,
+      meaning: "sách",
+    });
+
+    expect(prisma.vocabularyPlacement.delete).toHaveBeenCalledWith({
+      where: { id: 22 },
+    });
+    expect(prisma.vocabularyPlacement.create).toHaveBeenCalledWith({
+      data: { lessonId: 30, vocabularyId: 5, sortOrder: 7 },
+    });
+    expect(prisma.vocabulary.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ lessonId: 1, sortOrder: 0 }),
+      }),
+    );
+    expect(mockCache.del).toHaveBeenCalledWith("vocab:lesson:20");
+    expect(mockCache.del).toHaveBeenCalledWith("vocab:lesson:30");
   });
 });
 
@@ -552,6 +703,7 @@ describe("tra từ romaji không dấu (Trie)", () => {
   let prisma: {
     lesson: { findUnique: jest.Mock };
     vocabulary: Record<string, jest.Mock>;
+    vocabularyPlacement: Record<string, jest.Mock>;
     $transaction: jest.Mock;
   };
   let service: VocabulariesService;
@@ -566,6 +718,17 @@ describe("tra từ romaji không dấu (Trie)", () => {
         ),
         count: jest.fn().mockResolvedValue(0),
         delete: jest.fn().mockResolvedValue({ id: 1, lessonId: 30 }),
+      },
+      vocabularyPlacement: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+        aggregate: jest.fn().mockResolvedValue({ _max: { sortOrder: -1 } }),
+        upsert: jest.fn(),
+        create: jest.fn(),
+        delete: jest.fn(),
+        updateMany: jest.fn(),
       },
       $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
     };

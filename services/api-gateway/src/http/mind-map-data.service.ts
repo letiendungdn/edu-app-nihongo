@@ -290,12 +290,19 @@ export class MindMapDataService {
 
   private async version(kind: MindMapKind): Promise<string> {
     const args = { _count: { _all: true }, _max: { updatedAt: true } } as const;
+    if (kind === "VOCAB") {
+      const [agg, placements] = await Promise.all([
+        this.prisma.vocabulary.aggregate(args),
+        this.prisma.vocabularyPlacement.aggregate(args),
+      ]);
+      return `${agg._count._all}:${agg._max.updatedAt?.getTime() ?? 0}:${
+        placements._count._all
+      }:${placements._max.updatedAt?.getTime() ?? 0}`;
+    }
     const agg =
-      kind === "VOCAB"
-        ? await this.prisma.vocabulary.aggregate(args)
-        : kind === "GRAMMAR"
-          ? await this.prisma.grammar.aggregate(args)
-          : await this.prisma.kanjiEntry.aggregate(args);
+      kind === "GRAMMAR"
+        ? await this.prisma.grammar.aggregate(args)
+        : await this.prisma.kanjiEntry.aggregate(args);
     return `${agg._count._all}:${agg._max.updatedAt?.getTime() ?? 0}`;
   }
 
@@ -323,13 +330,14 @@ export class MindMapDataService {
       // SQL thô: nhiều imageUrl là data URL base64 → chỉ lấy cờ "có ảnh", không kéo cả ảnh ra.
       const rows = await this.prisma.$queryRaw<VocabRow[]>`
         SELECT v.id, v.kanji, v.kana, v.meaning, v."partOfSpeech", v."jlptLevel",
-               v."lessonId", l."lessonNumber", l.title,
+               l.id AS "lessonId", l."lessonNumber", l.title,
                (v."imageUrl" IS NOT NULL AND v."imageUrl" <> '') AS "hasImage",
                CASE WHEN v."imageUrl" LIKE 'data:%' THEN NULL ELSE v."imageUrl" END AS "imageUrl"
         FROM "Vocabulary" v
-        JOIN "Lesson" l ON l.id = v."lessonId"
+        JOIN "VocabularyPlacement" vp ON vp."vocabularyId" = v.id
+        JOIN "Lesson" l ON l.id = vp."lessonId"
         WHERE v."jlptLevel" IS NOT NULL AND ${levelPoolSql("l")}
-        ORDER BY l."lessonNumber", v."sortOrder", v.id`;
+        ORDER BY l."lessonNumber", vp."sortOrder", v.id`;
       return rows.map((r) => ({
         level: r.jlptLevel,
         source: {

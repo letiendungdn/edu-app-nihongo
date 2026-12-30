@@ -20,6 +20,11 @@ export interface ContentDescriptor {
   category: ContentCategory;
   jlptLevel?: string | null;
   lessonNumber?: number | null;
+  /** Từ vựng gộp có thể nằm ở nhiều bài; chỉ cần một vị trí được phép xem. */
+  placements?: Array<{
+    lessonNumber?: number | null;
+    jlptLevel?: string | null;
+  }>;
 }
 
 export interface ContentAccessSnapshot {
@@ -45,6 +50,15 @@ export function allowsContent(
   descriptor: ContentDescriptor
 ): boolean {
   if (snapshot.admin) return true;
+
+  if (descriptor.placements?.length) {
+    return descriptor.placements.some((placement) =>
+      allowsContent(snapshot, {
+        category: descriptor.category,
+        ...placement,
+      })
+    );
+  }
 
   const lessonNumber = descriptor.lessonNumber;
   if (
@@ -345,6 +359,11 @@ export class ContentAccessService {
             id: true,
             jlptLevel: true,
             lesson: { select: { lessonNumber: true, jlptLevel: true } },
+            placements: {
+              select: {
+                lesson: { select: { lessonNumber: true, jlptLevel: true } },
+              },
+            },
           },
         });
         return new Map(
@@ -354,6 +373,14 @@ export class ContentAccessService {
               category,
               jlptLevel: row.jlptLevel ?? row.lesson.jlptLevel,
               lessonNumber: row.lesson.lessonNumber,
+              placements: (
+                row.placements.length
+                  ? row.placements.map((p) => p.lesson)
+                  : [row.lesson]
+              ).map((lesson) => ({
+                lessonNumber: lesson.lessonNumber,
+                jlptLevel: row.jlptLevel ?? lesson.jlptLevel,
+              })),
             },
           ])
         );

@@ -46,13 +46,25 @@ describe("LessonsService", () => {
     service = module.get(LessonsService);
   });
 
-  it("findAll returns ordered lessons with counts", async () => {
-    const lessons = [{ id: 1, lessonNumber: 1 }];
+  it("findAll returns ordered lessons with placement counts mapped to vocabularies", async () => {
+    const lessons = [
+      {
+        id: 1,
+        lessonNumber: 1,
+        _count: { vocabularyPlacements: 2, grammars: 1, exercises: 0 },
+      },
+    ];
     prisma.lesson.findMany.mockResolvedValue(lessons);
 
     const result = await service.findAll();
 
-    expect(result).toEqual(lessons);
+    expect(result).toEqual([
+      {
+        id: 1,
+        lessonNumber: 1,
+        _count: { vocabularies: 2, grammars: 1, exercises: 0 },
+      },
+    ]);
     expect(prisma.lesson.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ orderBy: { lessonNumber: "asc" } }),
     );

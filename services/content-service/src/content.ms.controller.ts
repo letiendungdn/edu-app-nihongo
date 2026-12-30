@@ -85,7 +85,7 @@ export class ContentMsController implements OnModuleInit {
       [CONTENT_PATTERNS.UPDATE_VOCABULARY]: (data) =>
         this.updateVocabulary(data as { id: number; dto: UpdateVocabularyDto }),
       [CONTENT_PATTERNS.DELETE_VOCABULARY]: (data) =>
-        this.deleteVocabulary(data as { id: number }),
+        this.deleteVocabulary(data as { id: number; lessonId?: number }),
       [CONTENT_PATTERNS.REORDER_VOCABULARY]: (data) =>
         this.reorderVocabulary(
           data as { lessonId: number; orderedIds: number[] },
@@ -322,8 +322,8 @@ export class ContentMsController implements OnModuleInit {
     return this.vocabulariesService.update(data.id, data.dto);
   }
 
-  deleteVocabulary(data: { id: number }) {
-    return this.vocabulariesService.remove(data.id);
+  deleteVocabulary(data: { id: number; lessonId?: number }) {
+    return this.vocabulariesService.remove(data.id, data.lessonId);
   }
 
   reorderVocabulary(data: { lessonId: number; orderedIds: number[] }) {

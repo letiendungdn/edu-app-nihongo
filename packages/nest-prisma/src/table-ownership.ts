@@ -12,6 +12,7 @@ export type TableOwner = 'api-gateway' | 'content-service' | 'exam-service';
 export const CONTENT_SERVICE_TABLES = [
   'Lesson',
   'Vocabulary',
+  'VocabularyPlacement',
   'Example',
   'Grammar',
   'Exercise',

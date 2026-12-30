@@ -11,7 +11,7 @@ const dryRun = process.argv.includes('--dry-run');
 async function main() {
   const empty = await prisma.lesson.findMany({
     where: {
-      vocabularies: { none: {} },
+      vocabularyPlacements: { none: {} },
       grammars: { none: {} },
       exercises: { none: {} },
     },

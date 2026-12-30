@@ -35,14 +35,60 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-async function clearSeriesLevel(prisma: PrismaClientType, series: TbSeries, level: TbLevelCatalog['level']) {
+const VOCAB_KEY_STRIP = /[\s～〜~（）()]/g;
+function vocabKey(kanji: string | null | undefined, kana: string): string {
+  const written = kanji?.trim() || kana || '';
+  return `${written.replace(VOCAB_KEY_STRIP, '')}\u0000${(kana || '').replace(VOCAB_KEY_STRIP, '')}`;
+}
+
+async function clearSeriesLevel(
+  prisma: PrismaClientType,
+  series: TbSeries,
+  level: TbLevelCatalog['level'],
+  vocabIndex: Map<string, number>,
+) {
   const where = { textbook: series as Textbook, jlptLevel: level };
   const lessons = await prisma.lesson.findMany({ where, select: { id: true } });
   const ids = lessons.map((l) => l.id);
   if (ids.length) {
     await prisma.exercise.deleteMany({ where: { lessonId: { in: ids } } });
     await prisma.grammar.deleteMany({ where: { lessonId: { in: ids } } });
-    await prisma.vocabulary.deleteMany({ where: { lessonId: { in: ids } } });
+    // Chỉ xoá vị trí trong các bài này; từ còn dùng ở bài/sách khác thì giữ lại.
+    const affected = await prisma.vocabularyPlacement.findMany({
+      where: { lessonId: { in: ids } },
+      select: { vocabularyId: true },
+    });
+    await prisma.vocabularyPlacement.deleteMany({ where: { lessonId: { in: ids } } });
+    const vocabIds = [...new Set(affected.map((p) => p.vocabularyId))];
+    if (vocabIds.length) {
+      const orphanedLessons = await prisma.vocabulary.findMany({
+        where: { id: { in: vocabIds }, lessonId: { in: ids } },
+        select: { id: true },
+      });
+      for (const v of orphanedLessons) {
+        const next = await prisma.vocabularyPlacement.findFirst({
+          where: { vocabularyId: v.id },
+          orderBy: [{ id: 'asc' }],
+          select: { lessonId: true },
+        });
+        if (next) {
+          await prisma.vocabulary.update({ where: { id: v.id }, data: { lessonId: next.lessonId } });
+        }
+      }
+      const remaining = await prisma.vocabularyPlacement.findMany({
+        where: { vocabularyId: { in: vocabIds } },
+        select: { vocabularyId: true },
+      });
+      const keep = new Set(remaining.map((p) => p.vocabularyId));
+      const deleteVocabIds = vocabIds.filter((id) => !keep.has(id));
+      if (deleteVocabIds.length) {
+        await prisma.vocabulary.deleteMany({ where: { id: { in: deleteVocabIds } } });
+        const deleted = new Set(deleteVocabIds);
+        for (const [key, id] of vocabIndex) {
+          if (deleted.has(id)) vocabIndex.delete(key);
+        }
+      }
+    }
     await prisma.lesson.deleteMany({ where: { id: { in: ids } } });
   }
   await prisma.kanjiLesson.deleteMany({ where });
@@ -53,6 +99,7 @@ async function seedUnit(
   unit: TbUnit,
   pools: { meanings: string[]; sentences: string[]; kanjiMeanings: string[] },
   sortBase: number,
+  vocabIndex: Map<string, number>,
 ): Promise<{ vocab: number; grammar: number; kanji: number; exercises: number }> {
   const lessonNumber = lessonNumberFor(unit.series, unit.level, unit.section, unit.unit);
   const textbook = unit.series as Textbook;
@@ -73,19 +120,35 @@ async function seedUnit(
       },
     });
 
-    if (unit.vocab.length) {
-      await prisma.vocabulary.createMany({
-        data: unit.vocab.map(([word, kana, meaning, pos], i) => ({
-          kanji: word !== kana ? word : null,
-          kana,
-          romaji: kanaToRomaji(kana),
-          meaning,
-          partOfSpeech: pos,
-          jlptLevel: unit.level,
-          sortOrder: i,
-          lessonId: lesson.id,
-        })),
-      });
+    for (let i = 0; i < unit.vocab.length; i++) {
+      const [word, kana, meaning, pos] = unit.vocab[i];
+      const kanji = word !== kana ? word : null;
+      const key = vocabKey(kanji, kana);
+      const existingId = vocabIndex.get(key);
+      if (existingId != null) {
+        await prisma.vocabularyPlacement.upsert({
+          where: {
+            lessonId_vocabularyId: { lessonId: lesson.id, vocabularyId: existingId },
+          },
+          create: { lessonId: lesson.id, vocabularyId: existingId, sortOrder: i },
+          update: { sortOrder: i },
+        });
+      } else {
+        const created = await prisma.vocabulary.create({
+          data: {
+            kanji,
+            kana,
+            romaji: kanaToRomaji(kana),
+            meaning,
+            partOfSpeech: pos,
+            jlptLevel: unit.level,
+            sortOrder: i,
+            lessonId: lesson.id,
+            placements: { create: { lessonId: lesson.id, sortOrder: i } },
+          },
+        });
+        vocabIndex.set(key, created.id);
+      }
     }
 
     for (let i = 0; i < unit.grammar.length; i++) {
@@ -175,6 +238,15 @@ export async function seedTextbooks(prisma: PrismaClientType) {
   });
   if (minna.count || kll.count) console.log(`Textbooks: gắn MINNA ${minna.count} bài, KLL ${kll.count} bài kanji.`);
 
+  const existingVocab = await prisma.vocabulary.findMany({
+    select: { id: true, kanji: true, kana: true },
+  });
+  const vocabIndex = new Map<string, number>();
+  for (const v of existingVocab) {
+    const key = vocabKey(v.kanji, v.kana);
+    if (!vocabIndex.has(key)) vocabIndex.set(key, v.id);
+  }
+
   for (const cat of TEXTBOOK_CATALOGS) {
     const pools = {
       meanings: cat.topics.flatMap((t) => t.words.map((w) => w[2])),
@@ -189,12 +261,12 @@ export async function seedTextbooks(prisma: PrismaClientType) {
         console.log(`${SERIES_NAME[series]} ${cat.level}: đã có ${existing} bài — bỏ qua (FORCE_TEXTBOOK_SEED=1 để nạp lại).`);
         continue;
       }
-      if (existing || existingKanji) await clearSeriesLevel(prisma, series, cat.level);
+      if (existing || existingKanji) await clearSeriesLevel(prisma, series, cat.level, vocabIndex);
 
       const units = buildUnits(series, cat);
       const sums = { vocab: 0, grammar: 0, kanji: 0, exercises: 0 };
       for (const unit of units) {
-        const r = await seedUnit(prisma, unit, pools, 0);
+        const r = await seedUnit(prisma, unit, pools, 0, vocabIndex);
         sums.vocab += r.vocab;
         sums.grammar += r.grammar;
         sums.kanji += r.kanji;

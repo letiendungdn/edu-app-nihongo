@@ -31,7 +31,9 @@ export class ProgressService {
       const vocabulary = await this.prisma.vocabulary.findFirst({
         where: {
           kana: item.kana,
-          lesson: { lessonNumber: item.lessonNumber },
+          placements: {
+            some: { lesson: { lessonNumber: item.lessonNumber } },
+          },
         },
         select: { id: true },
         orderBy: { id: "asc" },

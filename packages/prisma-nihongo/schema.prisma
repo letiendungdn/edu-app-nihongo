@@ -115,6 +115,7 @@ model Lesson {
   thumbnailUrl String?
   sortOrder    Int          @default(0)
   vocabularies Vocabulary[]
+  vocabularyPlacements VocabularyPlacement[]
   grammars     Grammar[]
   exercises    Exercise[]
   createdAt    DateTime     @default(now())
@@ -150,8 +151,10 @@ model Vocabulary {
   imageUrl        String?
   frequencyRank   Int?
   sortOrder       Int                   @default(0)
+  /// Bài chính (nơi từ xuất hiện đầu tiên theo thứ tự sách); các bài khác nằm ở placements.
   lessonId        Int
   lesson          Lesson                @relation(fields: [lessonId], references: [id])
+  placements      VocabularyPlacement[]
   dictations      DictationAttempt[]
   kanjiVocabs     KanjiVocab[]
   kanjiLinks      VocabularyKanjiLink[]
@@ -161,6 +164,23 @@ model Vocabulary {
 
   @@index([lessonId, sortOrder])
   @@index([jlptLevel])
+}
+
+/// Một từ duy nhất có thể xuất hiện trong nhiều bài / nhiều sách (Minna, JLPT, Sou Matome…).
+/// Mỗi bản ghi là một vị trí trong một bài, giữ thứ tự riêng của bài đó.
+model VocabularyPlacement {
+  id           Int        @id @default(autoincrement())
+  lessonId     Int
+  vocabularyId Int
+  sortOrder    Int        @default(0)
+  lesson       Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  vocabulary   Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([lessonId, vocabularyId])
+  @@index([lessonId, sortOrder])
+  @@index([vocabularyId])
 }
 
 /// Từ đồng nghĩa (類義語): một nhóm có từ gợi ý (prompt) và đáp án (answer)

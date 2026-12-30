@@ -4,7 +4,7 @@
 
 TABLES="
 TextbookSeries TextbookBook
-Lesson Vocabulary VocabularyExample Grammar Example Exercise ExerciseOption
+Lesson Vocabulary VocabularyPlacement VocabularyExample Grammar Example Exercise ExerciseOption
 KanjiLesson KanjiEntry KanjiVocab KanjiComponent
 KanaSection KanaCell KanaRomaji
 CounterCategory CounterItem

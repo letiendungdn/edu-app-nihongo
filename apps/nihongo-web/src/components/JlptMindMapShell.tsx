@@ -152,7 +152,7 @@ export default function JlptMindMapShell({
     if (!editableKind || item.id == null || !token) return;
     if (!window.confirm(`Xóa "${item.pattern}"? Không hoàn tác được.`)) return;
     try {
-      if (editableKind === 'VOCAB') await deleteVocabulary(item.id, token);
+      if (editableKind === 'VOCAB') await deleteVocabulary(item.id, token, item.lessonId);
       else await deleteKanjiEntry(item.id, token);
       await refreshData();
     } catch (e) {

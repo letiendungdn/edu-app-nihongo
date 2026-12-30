@@ -70,6 +70,7 @@ function WordClassPopup({
         romaji: draft.romaji.trim(),
         meaning: draft.meaning.trim(),
         lessonId: item.lessonId,
+        sourceLessonId: item.lessonId,
         partOfSpeech: item.wordClass,
       }, token);
       onSaved();
@@ -193,6 +194,11 @@ function sortClassifiedWords(a: ClassifiedWord, b: ClassifiedWord): number {
   return a.id - b.id;
 }
 
+/** Một từ đã gộp có thể nằm ở nhiều bài → khóa duy nhất theo cả id lẫn bài. */
+function wordKey(item: Pick<ClassifiedWord, 'id' | 'lessonId'>): string {
+  return `${item.id}:${item.lessonId}`;
+}
+
 function lessonVocabOrder(
   all: ClassifiedWord[],
   lessonId: number,
@@ -216,13 +222,13 @@ export default function WordClassView() {
   const [activeId, setActiveId] = useState<WordClassTabId>('noun');
   const [searchQuery, setSearchQuery] = useState('');
   const [editMode, setEditMode] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft('noun', 0));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [orderedItems, setOrderedItems] = useState<ClassifiedWord[]>([]);
-  const [draggingId, setDraggingId] = useState<number | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [popupItem, setPopupItem] = useState<ClassifiedWord | null>(null);
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
 
@@ -232,7 +238,7 @@ export default function WordClassView() {
     canEdit &&
     !searchActive &&
     !adding &&
-    editingId == null &&
+    editingKey == null &&
     !busy;
   const lessonOptions = useMemo(
     () => lessons.filter((lesson) => lesson.lessonNumber >= 1 && lesson.lessonNumber <= 50),
@@ -289,7 +295,7 @@ export default function WordClassView() {
     setEditMode((on) => {
       if (on) {
         setAdding(false);
-        setEditingId(null);
+        setEditingKey(null);
         setError(null);
       }
       return !on;
@@ -297,7 +303,7 @@ export default function WordClassView() {
   }
 
   function startAdd() {
-    setEditingId(null);
+    setEditingKey(null);
     setAdding((on) => {
       if (on) return false;
       setDraft(emptyDraft(activeId, defaultLessonId));
@@ -308,7 +314,7 @@ export default function WordClassView() {
 
   function startEdit(item: ClassifiedWord) {
     setAdding(false);
-    setEditingId(item.id);
+    setEditingKey(wordKey(item));
     setDraft({
       kanji: item.kanji ?? '',
       kana: item.kana,
@@ -337,7 +343,13 @@ export default function WordClassView() {
   }
 
   async function saveEdit() {
-    if (!token || editingId == null) return;
+    if (!token || editingKey == null) return;
+    const [idPart, sourceLessonPart] = editingKey.split(':');
+    const editingId = Number(idPart);
+    const editingLessonId = Number(sourceLessonPart);
+    if (!Number.isSafeInteger(editingId) || !Number.isSafeInteger(editingLessonId)) {
+      return;
+    }
     const next = validateDraft();
     if (!next) return;
     setBusy(true);
@@ -351,11 +363,12 @@ export default function WordClassView() {
           romaji: next.romaji,
           meaning: next.meaning,
           lessonId: next.lessonId,
+          sourceLessonId: editingLessonId,
           partOfSpeech: next.partOfSpeech,
         },
         token,
       );
-      setEditingId(null);
+      setEditingKey(null);
       if (next.partOfSpeech !== activeId) setActiveId(next.partOfSpeech);
       await invalidateVocab();
     } catch (e) {
@@ -393,14 +406,14 @@ export default function WordClassView() {
     }
   }
 
-  async function handleDelete(id: number) {
+  async function handleDelete(id: number, lessonId: number) {
     if (!token) return;
     if (!window.confirm('Xóa từ này? Từ cũng mất ở trang Từ vựng / flashcard.')) return;
     setBusy(true);
     setError(null);
     try {
-      await deleteVocabulary(id, token);
-      if (editingId === id) setEditingId(null);
+      await deleteVocabulary(id, token, lessonId);
+      if (editingKey === `${id}:${lessonId}`) setEditingKey(null);
       await invalidateVocab();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không xóa được');
@@ -421,34 +434,34 @@ export default function WordClassView() {
       setOrderedItems(items);
     } finally {
       setBusy(false);
-      setDraggingId(null);
+      setDraggingKey(null);
     }
   }
 
-  function handleDrop(targetId: number) {
-    if (!canReorder || draggingId == null || draggingId === targetId) {
-      setDraggingId(null);
+  function handleDrop(targetKey: string) {
+    if (!canReorder || draggingKey == null || draggingKey === targetKey) {
+      setDraggingKey(null);
       return;
     }
 
-    const dragged = orderedItems.find((item) => item.id === draggingId);
-    const target = orderedItems.find((item) => item.id === targetId);
+    const dragged = orderedItems.find((item) => wordKey(item) === draggingKey);
+    const target = orderedItems.find((item) => wordKey(item) === targetKey);
     if (!dragged || !target) {
-      setDraggingId(null);
+      setDraggingKey(null);
       return;
     }
 
     if (dragged.lessonId !== target.lessonId) {
       setError('Chỉ sắp xếp được từ trong cùng một bài Minna (cùng số bài).');
-      setDraggingId(null);
+      setDraggingKey(null);
       return;
     }
 
     const lessonItems = lessonVocabOrder(classified, dragged.lessonId);
-    const from = lessonItems.findIndex((item) => item.id === draggingId);
-    const to = lessonItems.findIndex((item) => item.id === targetId);
+    const from = lessonItems.findIndex((item) => wordKey(item) === draggingKey);
+    const to = lessonItems.findIndex((item) => wordKey(item) === targetKey);
     if (from < 0 || to < 0) {
-      setDraggingId(null);
+      setDraggingKey(null);
       return;
     }
 
@@ -457,8 +470,8 @@ export default function WordClassView() {
     nextLesson.splice(to, 0, moved);
 
     const nextTabItems = [...orderedItems];
-    const tabFrom = nextTabItems.findIndex((item) => item.id === draggingId);
-    const tabTo = nextTabItems.findIndex((item) => item.id === targetId);
+    const tabFrom = nextTabItems.findIndex((item) => wordKey(item) === draggingKey);
+    const tabTo = nextTabItems.findIndex((item) => wordKey(item) === targetKey);
     if (tabFrom >= 0 && tabTo >= 0) {
       const [movedTab] = nextTabItems.splice(tabFrom, 1);
       nextTabItems.splice(tabTo, 0, movedTab);
@@ -583,7 +596,7 @@ export default function WordClassView() {
                 stopPlayAll();
                 setActiveId(tab.id);
                 setAdding(false);
-                setEditingId(null);
+                setEditingKey(null);
               }}
             >
               {tab.label}
@@ -667,12 +680,15 @@ export default function WordClassView() {
         ) : (
           <div className="word-class-grid">
             {displayItems.map((item) => {
-              if (canEdit && editingId === item.id) {
+              if (canEdit && editingKey === wordKey(item)) {
                 return (
-                  <div key={item.id} className="word-class-card word-class-card--editing">
+                  <div
+                    key={`${wordKey(item)}-edit`}
+                    className="word-class-card word-class-card--editing"
+                  >
                     {renderForm(
                       () => void saveEdit(),
-                      () => setEditingId(null),
+                      () => setEditingKey(null),
                       'Lưu',
                     )}
                   </div>
@@ -682,17 +698,17 @@ export default function WordClassView() {
               if (canEdit) {
                 return (
                   <div
-                    key={item.id}
+                    key={wordKey(item)}
                     className={`word-class-card word-class-card--admin${
-                      draggingId === item.id ? ' word-class-card--dragging' : ''
+                      draggingKey === wordKey(item) ? ' word-class-card--dragging' : ''
                     }`}
                     draggable={canReorder}
-                    onDragStart={() => canReorder && setDraggingId(item.id)}
-                    onDragEnd={() => setDraggingId(null)}
+                    onDragStart={() => canReorder && setDraggingKey(wordKey(item))}
+                    onDragEnd={() => setDraggingKey(null)}
                     onDragOver={(e) => {
                       if (canReorder) e.preventDefault();
                     }}
-                    onDrop={() => handleDrop(item.id)}
+                    onDrop={() => handleDrop(wordKey(item))}
                   >
                     {canReorder && (
                       <span className="word-class-drag" title="Kéo thả để sắp xếp" aria-hidden>
@@ -714,7 +730,7 @@ export default function WordClassView() {
                         type="button"
                         className="word-class-admin-delete"
                         disabled={busy}
-                        onClick={() => void handleDelete(item.id)}
+                        onClick={() => void handleDelete(item.id, item.lessonId)}
                       >
                         Xóa
                       </button>
@@ -725,7 +741,7 @@ export default function WordClassView() {
 
               return (
                 <button
-                  key={`${item.wordClass}-${item.id}`}
+                  key={`${item.wordClass}-${wordKey(item)}`}
                   type="button"
                   className={`word-class-card word-class-card--${item.wordClass}`}
                   onClick={() => setPopupItem(item)}

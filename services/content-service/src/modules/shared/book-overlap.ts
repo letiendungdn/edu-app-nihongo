@@ -17,12 +17,17 @@ const BOOK_ORDER = [
 const STRIP = "[\\s・･\u3000]";
 
 const SOURCE = {
-  vocab: { table: '"Vocabulary"', column: "v.kana", lesson: '"Lesson"' },
-  grammar: { table: '"Grammar"', column: "v.pattern", lesson: '"Lesson"' },
+  vocab: {
+    from: '"Vocabulary" v JOIN "VocabularyPlacement" vp ON vp."vocabularyId" = v.id JOIN "Lesson" l ON l.id = vp."lessonId"',
+    column: "v.kana",
+  },
+  grammar: {
+    from: '"Grammar" v JOIN "Lesson" l ON l.id = v."lessonId"',
+    column: "v.pattern",
+  },
   kanji: {
-    table: '"KanjiEntry"',
+    from: '"KanjiEntry" v JOIN "KanjiLesson" l ON l.id = v."lessonId"',
     column: "v.character",
-    lesson: '"KanjiLesson"',
   },
 } as const;
 
@@ -84,8 +89,7 @@ export async function alsoInTextbooks(
              COALESCE(l.textbook::text, ${JLPT_POOL}) AS book,
              l."lessonNumber" AS "lessonNumber",
              l.title AS title
-      FROM ${Prisma.raw(source.table)} v
-      JOIN ${Prisma.raw(source.lesson)} l ON l.id = v."lessonId"
+      FROM ${Prisma.raw(source.from)}
       WHERE lower(regexp_replace(${Prisma.raw(source.column)}, ${STRIP}, '', 'g'))
         IN (${Prisma.join(unique)})
     `,

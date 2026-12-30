@@ -34,7 +34,7 @@ export class LessonsService {
         options?.has === "grammar"
           ? { grammars: { some: {} } }
           : options?.has === "vocab"
-            ? { vocabularies: { some: {} } }
+            ? { vocabularyPlacements: { some: {} } }
             : undefined;
 
       const lessons = await this.prisma.lesson.findMany({
@@ -42,32 +42,34 @@ export class LessonsService {
         orderBy: { lessonNumber: "asc" },
         include: {
           _count: {
-            select: { vocabularies: true, grammars: true, exercises: true },
+            select: { vocabularyPlacements: true, grammars: true, exercises: true },
           },
         },
       });
+      const shaped = lessons.map((lesson) => this.withVocabCount(lesson));
 
-      await this.cacheManager.set(cacheKey, lessons, CacheTTL.medium * 1000);
-      return lessons;
+      await this.cacheManager.set(cacheKey, shaped, CacheTTL.medium * 1000);
+      return shaped;
     }
 
     const where: Record<string, unknown> = {};
     if (options.has === "grammar") where.grammars = { some: {} };
-    if (options.has === "vocab") where.vocabularies = { some: {} };
+    if (options.has === "vocab") where.vocabularyPlacements = { some: {} };
     if (options.jlptLevel) where.jlptLevel = options.jlptLevel;
     if (options.query) {
       where.title = { contains: options.query, mode: "insensitive" };
     }
 
-    return this.prisma.lesson.findMany({
+    const lessons = await this.prisma.lesson.findMany({
       where,
       orderBy: { lessonNumber: "asc" },
       include: {
         _count: {
-          select: { vocabularies: true, grammars: true, exercises: true },
+          select: { vocabularyPlacements: true, grammars: true, exercises: true },
         },
       },
     });
+    return lessons.map((lesson) => this.withVocabCount(lesson));
   }
 
   /** Không có bài → 404 (bản cũ trả `null` với 200, client phải tự đoán "không tồn tại"). */
@@ -96,6 +98,22 @@ export class LessonsService {
     });
     await this.invalidateLessonLists();
     return lesson;
+  }
+
+  private withVocabCount<
+    T extends {
+      _count: {
+        vocabularyPlacements: number;
+        grammars: number;
+        exercises: number;
+      };
+    },
+  >(lesson: T) {
+    const { vocabularyPlacements, ...counts } = lesson._count;
+    return {
+      ...lesson,
+      _count: { ...counts, vocabularies: vocabularyPlacements },
+    };
   }
 
   private async invalidateLessonLists() {
