@@ -72,6 +72,11 @@ const jlptN2 = [
   lesson(402, 'N2', null, 30, 'N2 · Bài 2 — Căn cứ, lập trường, quan hệ'),
   lesson(403, 'N2', null, 30, 'N2 · Bài 3 — Nhấn mạnh, phủ định, hạn định'),
 ];
+const jlptN1 = [
+  lesson(501, 'N1', null, 28, 'N1 · Bài 1 — Nhấn mạnh & sắc thái văn viết'),
+  lesson(502, 'N1', null, 30, 'N1 · Bài 2 — Quan hệ logic & nhượng bộ'),
+  lesson(503, 'N1', null, 30, 'N1 · Bài 3 — Cảm xúc, đánh giá, thành ngữ ngữ pháp'),
+];
 const tryLesson = [lesson(44107, 'N4', 'TRY', 12)];
 const allLessons = [
   ...soumatomeN5,
@@ -83,6 +88,7 @@ const allLessons = [
   ...shinkanzenN3,
   ...shinkanzenN2,
   ...jlptN2,
+  ...jlptN1,
   ...tryLesson,
 ];
 
@@ -156,6 +162,14 @@ describe('VocabLessonPickerView', () => {
     expect(jlptN2Card?.textContent).toContain('JLPT N2');
     expect(jlptN2Card?.textContent).toContain('90 từ');
     for (const lessonNumber of [401, 402, 403]) {
+      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
+    }
+
+    const jlptN1Card = linkByHref('/vocab?group=JLPT-N1');
+    expect(jlptN1Card?.textContent).toContain('Tổng hợp');
+    expect(jlptN1Card?.textContent).toContain('JLPT N1');
+    expect(jlptN1Card?.textContent).toContain('88 từ');
+    for (const lessonNumber of [501, 502, 503]) {
       expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
     }
 

@@ -18,7 +18,8 @@ export type FixedVocabGroupKey =
   | 'n5-supplementary'
   | 'SHINKANZEN-N3'
   | 'SHINKANZEN-N2'
-  | 'JLPT-N2';
+  | 'JLPT-N2'
+  | 'JLPT-N1';
 
 export type VocabGroupKey =
   | FixedVocabGroupKey
@@ -75,6 +76,11 @@ const VOCAB_GROUPS: VocabGroupDef[] = [
     key: 'JLPT-N2',
     label: 'JLPT N2',
     matches: (lesson) => lesson.lessonNumber >= 401 && lesson.lessonNumber <= 410,
+  },
+  {
+    key: 'JLPT-N1',
+    label: 'JLPT N1',
+    matches: (lesson) => lesson.lessonNumber >= 501 && lesson.lessonNumber <= 509,
   },
 ];
 

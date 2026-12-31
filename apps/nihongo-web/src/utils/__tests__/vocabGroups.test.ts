@@ -60,6 +60,10 @@ describe('vocabGroups', () => {
       lesson(405, 'N2', null, 'N2 · Bài 5 — Bổ sung, hệ quả, cảm thán'),
       lesson(410, 'N2', null, 'N2 · Bài 10 — Phân loại, đặc trưng'),
       lesson(411, 'N2'),
+      lesson(501, 'N1', null, 'N1 · Bài 1 — Nhấn mạnh & sắc thái văn viết'),
+      lesson(505, 'N1', null, 'N1 · Bài 5 — Kinh tế, bồi thường'),
+      lesson(509, 'N1', null, 'N1 · Bài 9 — Vật chất, tính chất trừu tượng'),
+      lesson(510, 'N1'),
     ];
 
     expect(
@@ -94,6 +98,10 @@ describe('vocabGroups', () => {
       groupLessonsForVocabGroup('JLPT-N2', lessons).map((l) => l.lessonNumber),
     ).toEqual([401, 405, 410]);
     expect(vocabGroupLabel('JLPT-N2')).toBe('JLPT N2');
+    expect(
+      groupLessonsForVocabGroup('JLPT-N1', lessons).map((l) => l.lessonNumber),
+    ).toEqual([501, 505, 509]);
+    expect(vocabGroupLabel('JLPT-N1')).toBe('JLPT N1');
   });
 
   it('tự động gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 nhóm', () => {
@@ -143,6 +151,7 @@ describe('vocabGroups', () => {
   it('nhận key hợp lệ và tạo href tổng hợp', () => {
     expect(parseVocabGroupKey('SOUMATOME-N5')).toBe('SOUMATOME-N5');
     expect(parseVocabGroupKey('JLPT-N2')).toBe('JLPT-N2');
+    expect(parseVocabGroupKey('JLPT-N1')).toBe('JLPT-N1');
     expect(parseVocabGroupKey('split-53011')).toBe('split-53011');
     expect(parseVocabGroupKey('grammar-supplement-312')).toBe('grammar-supplement-312');
     expect(parseVocabGroupKey('split-0')).toBeUndefined();
