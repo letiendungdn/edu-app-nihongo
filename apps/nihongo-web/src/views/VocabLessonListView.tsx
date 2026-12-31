@@ -318,6 +318,7 @@ export default function VocabLessonListView({
     parseVocabGroupKey(initialGroupKey) ?? null,
   );
   const [filter, setFilter] = useState('');
+  const [lessonFilterId, setLessonFilterId] = useState<number | null>(null);
   const [visibleCount, setVisibleCount] = useState(LAZY_PAGE_SIZE);
   const [stroke, setStroke] = useState<StrokeFocus | null>(null);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
@@ -365,13 +366,18 @@ export default function VocabLessonListView({
   const titleParts = isGroup
     ? { lead: 'Tổng hợp', rest: groupLabel }
     : splitLessonHeading(lessonHeading('vocab', lesson));
+  const lessonFilter = lessonFilterId != null ? groupLessonsById.get(lessonFilterId) : undefined;
   const query = filter.trim().toLowerCase();
   const rows = useMemo(
     () =>
       words
         .map((vocab, index) => ({ vocab, index }))
-        .filter(({ vocab }) => !query || matches(vocab, query)),
-    [words, query],
+        .filter(
+          ({ vocab }) =>
+            (lessonFilterId == null || vocab.lessonId === lessonFilterId) &&
+            (!query || matches(vocab, query)),
+        ),
+    [words, query, lessonFilterId],
   );
 
   const strokeRow = stroke ? rows.findIndex((row) => row.vocab.id === stroke.vocabId) : -1;
@@ -380,8 +386,12 @@ export default function VocabLessonListView({
   const visibleRows = rows.slice(0, visibleCount);
 
   useEffect(() => {
+    setLessonFilterId(null);
+  }, [lessonNumber, groupKey]);
+
+  useEffect(() => {
     setVisibleCount(LAZY_PAGE_SIZE);
-  }, [lessonNumber, groupKey, query, words]);
+  }, [lessonNumber, groupKey, query, lessonFilterId, words]);
 
   useEffect(() => {
     if (hasMoreRows && strokeRow >= visibleCount) {
@@ -423,6 +433,7 @@ export default function VocabLessonListView({
     setGroupKey(null);
     setLessonNumber(next);
     setFilter('');
+    setLessonFilterId(null);
     router.replace(`/vocab/list?lesson=${next}`, { scroll: false });
   };
 
@@ -528,6 +539,19 @@ export default function VocabLessonListView({
             id="vocab-list-lesson"
             emptyLabel={groupKey ? `Tổng hợp: ${groupLabel}` : undefined}
           />
+          {lessonFilter ? (
+            <span className="vocab-lesson-list__lesson-filter">
+              Lọc bài: <strong>{lessonShortLabel(lessonFilter)}</strong>
+              <button
+                type="button"
+                onClick={() => setLessonFilterId(null)}
+                aria-label="Bỏ lọc theo bài"
+                title="Bỏ lọc theo bài"
+              >
+                ×
+              </button>
+            </span>
+          ) : null}
           <div className="vocab-lesson-list__search-wrap">
             <input
               type="search"
@@ -597,12 +621,26 @@ export default function VocabLessonListView({
                     <td className="vocab-lesson-list__lesson">
                       {(() => {
                         const source = groupLessonsById.get(vocab.lessonId);
-                        return source ? (
-                          <span title={source.title ?? undefined}>
+                        if (!source) return '—';
+                        const active = lessonFilterId === source.id;
+                        return (
+                          <button
+                            type="button"
+                            className={`vocab-lesson-list__lesson-btn${active ? ' is-active' : ''}`}
+                            aria-pressed={active}
+                            title={
+                              active
+                                ? 'Bỏ lọc theo bài này'
+                                : `Lọc chỉ hiện từ của ${lessonShortLabel(source)}`
+                            }
+                            onClick={() =>
+                              setLessonFilterId((current) =>
+                                current === source.id ? null : source.id,
+                              )
+                            }
+                          >
                             {lessonShortLabel(source)}
-                          </span>
-                        ) : (
-                          '—'
+                          </button>
                         );
                       })()}
                     </td>

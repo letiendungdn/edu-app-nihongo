@@ -166,6 +166,55 @@
   color: var(--text-secondary);
 }
 
+.vocab-lesson-list__lesson-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-color, var(--accent-color));
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.vocab-lesson-list__lesson-btn:hover {
+  text-decoration-style: solid;
+}
+
+.vocab-lesson-list__lesson-btn.is-active {
+  font-weight: 700;
+}
+
+.vocab-lesson-list__lesson-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.7rem;
+  border: 1px solid var(--primary-color, var(--accent-color));
+  border-radius: 999px;
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.vocab-lesson-list__lesson-filter button {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vocab-lesson-list__lesson-filter button:hover {
+  background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+
 .vocab-lesson-list__lesson-picker {
   position: relative;
 }
