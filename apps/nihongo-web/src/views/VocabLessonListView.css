@@ -159,6 +159,13 @@
   color: var(--text-secondary);
 }
 
+.vocab-lesson-list__lesson {
+  min-width: 7.5rem;
+  max-width: 16rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
 .vocab-lesson-list__lesson-picker {
   position: relative;
 }
@@ -944,7 +951,7 @@
 }
 
 .vocab-stroke-modal {
-  width: min(560px, calc(100vw - 2rem));
+  width: min(980px, calc(100vw - 2rem));
   border-radius: 1.25rem;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);

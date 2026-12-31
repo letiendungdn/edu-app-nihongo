@@ -358,6 +358,10 @@ export default function VocabLessonListView({
     () => (isGroup ? groupLessonsForVocabGroup(groupKey, lessons) : []),
     [isGroup, groupKey, lessons],
   );
+  const groupLessonsById = useMemo(
+    () => new Map(groupMembers.map((item) => [item.id, item])),
+    [groupMembers],
+  );
   const titleParts = isGroup
     ? { lead: 'Tổng hợp', rest: groupLabel }
     : splitLessonHeading(lessonHeading('vocab', lesson));
@@ -570,6 +574,7 @@ export default function VocabLessonListView({
             <thead>
               <tr>
                 <th scope="col">#</th>
+                {isGroup ? <th scope="col">Bài</th> : null}
                 <th scope="col">Kanji</th>
                 <th scope="col">Kana</th>
                 <th scope="col">Romaji</th>
@@ -588,6 +593,20 @@ export default function VocabLessonListView({
                   }
                 >
                   <td className="vocab-lesson-list__num">{index + 1}</td>
+                  {isGroup ? (
+                    <td className="vocab-lesson-list__lesson">
+                      {(() => {
+                        const source = groupLessonsById.get(vocab.lessonId);
+                        return source ? (
+                          <span title={source.title ?? undefined}>
+                            {lessonShortLabel(source)}
+                          </span>
+                        ) : (
+                          '—'
+                        );
+                      })()}
+                    </td>
+                  ) : null}
                   <td>
                     <div className="vocab-lesson-list__word-cell">
                       <WritingWord
