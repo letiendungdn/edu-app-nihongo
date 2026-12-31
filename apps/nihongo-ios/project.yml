@@ -29,7 +29,8 @@ packages:
   # Apple Pay qua Stripe: chỉ lấy StripeApplePay (STPApplePayContext), không kéo cả PaymentSheet
   Stripe:
     url: https://github.com/stripe/stripe-ios-spm
-    from: 26.15.0
+    # Ghim đúng bản trong Package.resolved để CI/local không tự nhảy lên bản mới gây lỗi build.
+    exactVersion: 26.15.0
 
 targets:
   NihongoEDU:
