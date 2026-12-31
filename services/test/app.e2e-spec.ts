@@ -63,6 +63,9 @@ describe("API Gateway E2E", () => {
       },
     });
     fixtureVocabularyId = vocabulary.id;
+    await prisma.vocabularyPlacement.create({
+      data: { lessonId: poolLesson.id, vocabularyId: vocabulary.id },
+    });
 
     const user = await prisma.user.create({
       data: { email: `e2e-basic-${Date.now()}@nihongo.test` },
