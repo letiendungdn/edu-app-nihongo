@@ -1,5 +1,5 @@
 import type { Lesson } from '../types/api';
-import { isSupplementaryTopicLesson } from './lessonGroups';
+import { groupLessons, isSupplementaryTopicLesson } from './lessonGroups';
 
 /**
  * Các nhóm bài được gom thành một mục "tổng hợp" trên trang chọn bài từ vựng.
@@ -26,7 +26,8 @@ export type VocabGroupKey =
   | `split-${number}`
   | `grammar-supplement-${number}`
   | `pair-${number}`
-  | `week-${number}`;
+  | `week-${number}`
+  | `section-${string}`;
 
 export type VocabGroupDef = {
   key: VocabGroupKey;
@@ -87,6 +88,7 @@ const VOCAB_GROUPS: VocabGroupDef[] = [
 ];
 
 const DYNAMIC_KEY_RE = /^(?:split|grammar-supplement|pair|week)-([1-9]\d*)$/;
+const SECTION_KEY_RE = /^section-[A-Za-z0-9-]+$/;
 const SPLIT_TITLE_RE = /^(.*?)\s*[（(]\s*\d+\s*\/\s*\d+\s*[）)]\s*$/;
 const GRAMMAR_SUPPLEMENT_TITLE_RE = /^(.*?)\s*\(bài\s+\d+\)\s*$/i;
 const PAIR_TITLE_RE = /^(.*?)\s*[（(]\s*\d+\s*[）)]\s*$/;
@@ -173,8 +175,25 @@ function buildDynamicGroups(lessons: Lesson[]): Map<string, VocabGroupDef> {
 export function parseVocabGroupKey(raw: string | null | undefined): VocabGroupKey | undefined {
   if (!raw) return undefined;
   if (VOCAB_GROUPS.some((group) => group.key === raw)) return raw as VocabGroupKey;
-  if (DYNAMIC_KEY_RE.test(raw)) return raw as VocabGroupKey;
+  if (DYNAMIC_KEY_RE.test(raw) || SECTION_KEY_RE.test(raw)) {
+    return raw as VocabGroupKey;
+  }
   return undefined;
+}
+
+function buildSectionGroup(
+  key: string,
+  lessons: Lesson[],
+): VocabGroupDef | undefined {
+  const sectionKey = key.slice('section-'.length);
+  const section = groupLessons(lessons).find((group) => group.key === sectionKey);
+  if (!section) return undefined;
+  const lessonNumbers = new Set(section.items.map((lesson) => lesson.lessonNumber));
+  return {
+    key: key as VocabGroupKey,
+    label: section.label,
+    matches: (lesson) => lessonNumbers.has(lesson.lessonNumber),
+  };
 }
 
 export function getVocabGroupDef(key: string | null | undefined): VocabGroupDef | undefined {
@@ -188,7 +207,9 @@ export function resolveVocabGroupDef(
   const fixed = getVocabGroupDef(key);
   if (fixed) return fixed;
   const parsed = parseVocabGroupKey(key);
-  if (!parsed || !DYNAMIC_KEY_RE.test(parsed)) return undefined;
+  if (!parsed) return undefined;
+  if (SECTION_KEY_RE.test(parsed)) return buildSectionGroup(parsed, lessons);
+  if (!DYNAMIC_KEY_RE.test(parsed)) return undefined;
   return buildDynamicGroups(lessons).get(parsed);
 }
 

@@ -175,6 +175,12 @@ export default function VocabLessonPickerView({
                 <span className="vocab-lesson-picker__group-stats">
                   {lessonCount} bài · {itemCount.toLocaleString('vi-VN')} {countUnit}
                 </span>
+                <Link
+                  href={hrefForGroup(`section-${group.key}`)}
+                  className="vocab-lesson-picker__view-all"
+                >
+                  Xem tất cả
+                </Link>
               </h3>
               <div className="vocab-lesson-picker__grid">
                 {entries.map((entry) => {

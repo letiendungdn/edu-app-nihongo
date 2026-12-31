@@ -261,6 +261,9 @@ describe('VocabLessonPickerView', () => {
       expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
     }
 
+    const soumatomeN1All = linkByHref('/vocab?group=section-SOUMATOME-N1');
+    expect(soumatomeN1All?.textContent).toContain('Xem tất cả');
+
     expect(linkByHref('/vocab?lesson=25101')).toBeUndefined();
     expect(linkByHref('/vocab?lesson=23101')).toBeUndefined();
     expect(linkByHref('/vocab?lesson=31101')).toBeUndefined();

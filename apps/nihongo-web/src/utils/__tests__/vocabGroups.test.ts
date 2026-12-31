@@ -237,6 +237,40 @@ describe('vocabGroups', () => {
     );
   });
 
+  it('gom tất cả bài trong một nhóm theo section-<khóa nhóm>', () => {
+    const lessons = [
+      lesson(1, 'N5', 'MINNA'),
+      lesson(2, 'N5', 'MINNA'),
+      lesson(
+        21101,
+        'N1',
+        'SOUMATOME',
+        'Sou Matome N1 · Tuần 1 · Ngày 1 — 〜や否や／〜や · 〜が早いか',
+      ),
+      lesson(
+        21102,
+        'N1',
+        'SOUMATOME',
+        'Sou Matome N1 · Tuần 1 · Ngày 2 — 〜そばから · 〜を皮切りに',
+      ),
+    ];
+
+    expect(
+      groupLessonsForVocabGroup('section-MINNA-TEST', lessons),
+    ).toEqual([]);
+    expect(
+      groupLessonsForVocabGroup('section-minna', lessons).map((l) => l.lessonNumber),
+    ).toEqual([1, 2]);
+    expect(
+      groupLessonsForVocabGroup('section-SOUMATOME-N1', lessons).map(
+        (l) => l.lessonNumber,
+      ),
+    ).toEqual([21101, 21102]);
+    expect(vocabGroupLabel('section-SOUMATOME-N1', lessons)).toBe('Sou Matome N1');
+    expect(parseVocabGroupKey('section-SOUMATOME-N1')).toBe('section-SOUMATOME-N1');
+    expect(parseVocabGroupKey('section-')).toBeUndefined();
+  });
+
   it('nhận key hợp lệ và tạo href tổng hợp', () => {
     expect(parseVocabGroupKey('SOUMATOME-N5')).toBe('SOUMATOME-N5');
     expect(parseVocabGroupKey('JLPT-N2')).toBe('JLPT-N2');

@@ -58,6 +58,24 @@
   color: var(--text-secondary);
 }
 
+.vocab-lesson-picker__view-all {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--primary-color, var(--accent-color));
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.vocab-lesson-picker__view-all:hover {
+  text-decoration: underline;
+}
+
 .vocab-lesson-picker__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
