@@ -94,12 +94,36 @@ const shinkanzenN4 = [
   ),
 ];
 const shinkanzenN3 = [
-  lesson(31101, 'N3', 'SHINKANZEN', 10),
-  lesson(31102, 'N3', 'SHINKANZEN', 10),
+  lesson(
+    33201,
+    'N3',
+    'SHINKANZEN',
+    40,
+    'Shinkanzen N3 · 語彙 · Phần 1 — Con người & tính cách（人と性格） (1)',
+  ),
+  lesson(
+    33202,
+    'N3',
+    'SHINKANZEN',
+    20,
+    'Shinkanzen N3 · 語彙 · Phần 2 — Con người & tính cách（人と性格） (2)',
+  ),
 ];
 const shinkanzenN2 = [
-  lesson(32101, 'N2', 'SHINKANZEN', 10),
-  lesson(32102, 'N2', 'SHINKANZEN', 10),
+  lesson(
+    32201,
+    'N2',
+    'SHINKANZEN',
+    40,
+    'Shinkanzen N2 · 語彙 · Phần 1 — Kinh tế & tài chính（経済と金融） (1)',
+  ),
+  lesson(
+    32202,
+    'N2',
+    'SHINKANZEN',
+    20,
+    'Shinkanzen N2 · 語彙 · Phần 2 — Kinh tế & tài chính（経済と金融） (2)',
+  ),
 ];
 const n5Supplementary = [
   lesson(55011, 'N5', null, 33, 'N5 · Từ vựng bổ sung · Chủ đề A'),
@@ -202,9 +226,12 @@ describe('VocabLessonPickerView', () => {
     expect(soumatomeN4Card?.textContent).toContain('Sou Matome N4');
     expect(soumatomeN4Card?.textContent).toContain('20 từ');
 
-    const n5Card = linkByHref('/vocab?group=n5-supplementary');
-    expect(n5Card?.textContent).toContain('JLPT N5 · Từ vựng bổ sung theo chủ đề');
-    expect(n5Card?.textContent).toContain('71 từ');
+    expect(linkByHref('/vocab?group=n5-supplementary')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=55011')).toBeTruthy();
+    expect(linkByHref('/vocab?lesson=55091')).toBeTruthy();
+    expect(linkByHref('/vocab?group=section-n5-supplementary')?.textContent).toContain(
+      'Xem tất cả',
+    );
 
     const soumatomeN3Card = linkByHref('/vocab?group=SOUMATOME-N3');
     expect(soumatomeN3Card?.textContent).toContain('Sou Matome N3');
@@ -228,27 +255,36 @@ describe('VocabLessonPickerView', () => {
       expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
     }
 
-    const shinkanzenN3Card = linkByHref('/vocab?group=SHINKANZEN-N3');
-    expect(shinkanzenN3Card?.textContent).toContain('Shinkanzen N3');
+    expect(linkByHref('/vocab?group=SHINKANZEN-N3')).toBeUndefined();
+    const shinkanzenN3Pair = linkByHref('/vocab?group=pair-33201');
+    expect(shinkanzenN3Pair?.textContent).toContain('Tổng hợp');
+    expect(shinkanzenN3Pair?.textContent).toContain(
+      'Shinkanzen N3 · 語彙 · Con người & tính cách（人と性格）',
+    );
+    expect(shinkanzenN3Pair?.textContent).toContain('60 từ');
+    expect(linkByHref('/vocab?lesson=33201')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=33202')).toBeUndefined();
 
-    const shinkanzenN2Card = linkByHref('/vocab?group=SHINKANZEN-N2');
-    expect(shinkanzenN2Card?.textContent).toContain('Shinkanzen N2');
+    expect(linkByHref('/vocab?group=SHINKANZEN-N2')).toBeUndefined();
+    const shinkanzenN2Pair = linkByHref('/vocab?group=pair-32201');
+    expect(shinkanzenN2Pair?.textContent).toContain(
+      'Shinkanzen N2 · 語彙 · Kinh tế & tài chính（経済と金融）',
+    );
+    expect(shinkanzenN2Pair?.textContent).toContain('60 từ');
+    expect(linkByHref('/vocab?lesson=32201')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=32202')).toBeUndefined();
 
-    const jlptN2Card = linkByHref('/vocab?group=JLPT-N2');
-    expect(jlptN2Card?.textContent).toContain('Tổng hợp');
-    expect(jlptN2Card?.textContent).toContain('JLPT N2');
-    expect(jlptN2Card?.textContent).toContain('90 từ');
+    expect(linkByHref('/vocab?group=JLPT-N2')).toBeUndefined();
     for (const lessonNumber of [401, 402, 403]) {
-      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
+      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeTruthy();
     }
+    expect(linkByHref('/vocab?group=section-n2')?.textContent).toContain('Xem tất cả');
 
-    const jlptN1Card = linkByHref('/vocab?group=JLPT-N1');
-    expect(jlptN1Card?.textContent).toContain('Tổng hợp');
-    expect(jlptN1Card?.textContent).toContain('JLPT N1');
-    expect(jlptN1Card?.textContent).toContain('88 từ');
+    expect(linkByHref('/vocab?group=JLPT-N1')).toBeUndefined();
     for (const lessonNumber of [501, 502, 503]) {
-      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
+      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeTruthy();
     }
+    expect(linkByHref('/vocab?group=section-n1')?.textContent).toContain('Xem tất cả');
 
     const soumatomeN1Week1 = linkByHref('/vocab?group=week-21101');
     expect(soumatomeN1Week1?.textContent).toContain('Tổng hợp');
@@ -266,8 +302,6 @@ describe('VocabLessonPickerView', () => {
 
     expect(linkByHref('/vocab?lesson=25101')).toBeUndefined();
     expect(linkByHref('/vocab?lesson=23101')).toBeUndefined();
-    expect(linkByHref('/vocab?lesson=31101')).toBeUndefined();
-    expect(linkByHref('/vocab?lesson=55011')).toBeUndefined();
     expect(linkByHref('/vocab?lesson=44107')).toBeTruthy();
   });
 

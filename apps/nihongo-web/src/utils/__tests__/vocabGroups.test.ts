@@ -43,7 +43,7 @@ const splitLessons = [
 ];
 
 describe('vocabGroups', () => {
-  it('gom các nhóm cố định Sou Matome N5/N4 và bổ sung N5', () => {
+  it('gom các nhóm cố định Sou Matome N5/N4/N3/N2', () => {
     const lessons = [
       lesson(55011, 'N5'),
       lesson(55201, 'N5'),
@@ -53,17 +53,9 @@ describe('vocabGroups', () => {
       lesson(25101, 'N5', 'SOUMATOME'),
       lesson(25201, 'N4', 'SOUMATOME'),
       lesson(24101, 'N4', 'SOUMATOME'),
-      lesson(31101, 'N3', 'SHINKANZEN'),
-      lesson(32101, 'N2', 'SHINKANZEN'),
       lesson(1, 'N5', 'MINNA'),
       lesson(401, 'N2', null, 'N2 · Bài 1 — Thời điểm, đồng thời, ngay khi'),
-      lesson(405, 'N2', null, 'N2 · Bài 5 — Bổ sung, hệ quả, cảm thán'),
-      lesson(410, 'N2', null, 'N2 · Bài 10 — Phân loại, đặc trưng'),
-      lesson(411, 'N2'),
       lesson(501, 'N1', null, 'N1 · Bài 1 — Nhấn mạnh & sắc thái văn viết'),
-      lesson(505, 'N1', null, 'N1 · Bài 5 — Kinh tế, bồi thường'),
-      lesson(509, 'N1', null, 'N1 · Bài 9 — Vật chất, tính chất trừu tượng'),
-      lesson(510, 'N1'),
     ];
 
     expect(
@@ -78,30 +70,11 @@ describe('vocabGroups', () => {
     expect(
       groupLessonsForVocabGroup('SOUMATOME-N2', lessons).map((l) => l.lessonNumber),
     ).toEqual([22101]);
-    expect(
-      groupLessonsForVocabGroup('SHINKANZEN-N3', lessons).map((l) => l.lessonNumber),
-    ).toEqual([31101]);
-    expect(
-      groupLessonsForVocabGroup('SHINKANZEN-N2', lessons).map((l) => l.lessonNumber),
-    ).toEqual([32101]);
-    expect(
-      groupLessonsForVocabGroup('n5-supplementary', lessons).map((l) => l.lessonNumber),
-    ).toEqual([55011, 55201]);
-    expect(vocabGroupLabel('n5-supplementary')).toBe(
-      'JLPT N5 · Từ vựng bổ sung theo chủ đề',
-    );
     expect(vocabGroupLabel('SOUMATOME-N3')).toBe('Sou Matome N3');
     expect(vocabGroupLabel('SOUMATOME-N2')).toBe('Sou Matome N2');
-    expect(vocabGroupLabel('SHINKANZEN-N3')).toBe('Shinkanzen N3');
-    expect(vocabGroupLabel('SHINKANZEN-N2')).toBe('Shinkanzen N2');
-    expect(
-      groupLessonsForVocabGroup('JLPT-N2', lessons).map((l) => l.lessonNumber),
-    ).toEqual([401, 405, 410]);
-    expect(vocabGroupLabel('JLPT-N2')).toBe('JLPT N2');
-    expect(
-      groupLessonsForVocabGroup('JLPT-N1', lessons).map((l) => l.lessonNumber),
-    ).toEqual([501, 505, 509]);
-    expect(vocabGroupLabel('JLPT-N1')).toBe('JLPT N1');
+    expect(getLessonVocabGroupDef(401, lessons)).toBeUndefined();
+    expect(getLessonVocabGroupDef(501, lessons)).toBeUndefined();
+    expect(getLessonVocabGroupDef(55011, lessons)).toBeUndefined();
   });
 
   it('tự động gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 nhóm', () => {
@@ -148,8 +121,8 @@ describe('vocabGroups', () => {
     );
   });
 
-  it('gom từng cặp Shinkanzen N4 語彙 (1)/(2) cùng chủ đề thành 1 nhóm', () => {
-    const shinkanzenN4 = [
+  it('gom từng cặp Shinkanzen 語彙 (1)/(2) cùng chủ đề thành 1 nhóm', () => {
+    const shinkanzen = [
       lesson(
         34202,
         'N4',
@@ -175,6 +148,30 @@ describe('vocabGroups', () => {
         'Shinkanzen N4 · 語彙 · Phần 3 — Công việc & xã hội（仕事と社会） (1)',
       ),
       lesson(
+        33202,
+        'N3',
+        'SHINKANZEN',
+        'Shinkanzen N3 · 語彙 · Phần 2 — Con người & tính cách（人と性格） (2)',
+      ),
+      lesson(
+        33201,
+        'N3',
+        'SHINKANZEN',
+        'Shinkanzen N3 · 語彙 · Phần 1 — Con người & tính cách（人と性格） (1)',
+      ),
+      lesson(
+        32202,
+        'N2',
+        'SHINKANZEN',
+        'Shinkanzen N2 · 語彙 · Phần 2 — Kinh tế & tài chính（経済と金融） (2)',
+      ),
+      lesson(
+        32201,
+        'N2',
+        'SHINKANZEN',
+        'Shinkanzen N2 · 語彙 · Phần 1 — Kinh tế & tài chính（経済と金融） (1)',
+      ),
+      lesson(
         34108,
         'N4',
         'SHINKANZEN',
@@ -183,16 +180,30 @@ describe('vocabGroups', () => {
     ];
 
     expect(
-      groupLessonsForVocabGroup('pair-34201', shinkanzenN4).map((l) => l.lessonNumber),
+      groupLessonsForVocabGroup('pair-34201', shinkanzen).map((l) => l.lessonNumber),
     ).toEqual([34201, 34202]);
     expect(
-      groupLessonsForVocabGroup('pair-34203', shinkanzenN4).map((l) => l.lessonNumber),
+      groupLessonsForVocabGroup('pair-34203', shinkanzen).map((l) => l.lessonNumber),
     ).toEqual([34203, 34204]);
-    expect(getLessonVocabGroupDef(34201, shinkanzenN4)?.key).toBe('pair-34201');
-    expect(getLessonVocabGroupDef(34203, shinkanzenN4)?.key).toBe('pair-34203');
-    expect(getLessonVocabGroupDef(34108, shinkanzenN4)).toBeUndefined();
-    expect(vocabGroupLabel('pair-34201', shinkanzenN4)).toBe(
+    expect(
+      groupLessonsForVocabGroup('pair-33201', shinkanzen).map((l) => l.lessonNumber),
+    ).toEqual([33201, 33202]);
+    expect(
+      groupLessonsForVocabGroup('pair-32201', shinkanzen).map((l) => l.lessonNumber),
+    ).toEqual([32201, 32202]);
+    expect(getLessonVocabGroupDef(34201, shinkanzen)?.key).toBe('pair-34201');
+    expect(getLessonVocabGroupDef(34203, shinkanzen)?.key).toBe('pair-34203');
+    expect(getLessonVocabGroupDef(33201, shinkanzen)?.key).toBe('pair-33201');
+    expect(getLessonVocabGroupDef(32202, shinkanzen)?.key).toBe('pair-32201');
+    expect(getLessonVocabGroupDef(34108, shinkanzen)).toBeUndefined();
+    expect(vocabGroupLabel('pair-34201', shinkanzen)).toBe(
       'Shinkanzen N4 · 語彙 · Sức khỏe & cơ thể（体と健康）',
+    );
+    expect(vocabGroupLabel('pair-33201', shinkanzen)).toBe(
+      'Shinkanzen N3 · 語彙 · Con người & tính cách（人と性格）',
+    );
+    expect(vocabGroupLabel('pair-32201', shinkanzen)).toBe(
+      'Shinkanzen N2 · 語彙 · Kinh tế & tài chính（経済と金融）',
     );
   });
 
@@ -273,8 +284,11 @@ describe('vocabGroups', () => {
 
   it('nhận key hợp lệ và tạo href tổng hợp', () => {
     expect(parseVocabGroupKey('SOUMATOME-N5')).toBe('SOUMATOME-N5');
-    expect(parseVocabGroupKey('JLPT-N2')).toBe('JLPT-N2');
-    expect(parseVocabGroupKey('JLPT-N1')).toBe('JLPT-N1');
+    expect(parseVocabGroupKey('JLPT-N2')).toBeUndefined();
+    expect(parseVocabGroupKey('JLPT-N1')).toBeUndefined();
+    expect(parseVocabGroupKey('n5-supplementary')).toBeUndefined();
+    expect(parseVocabGroupKey('SHINKANZEN-N3')).toBeUndefined();
+    expect(parseVocabGroupKey('SHINKANZEN-N2')).toBeUndefined();
     expect(parseVocabGroupKey('split-53011')).toBe('split-53011');
     expect(parseVocabGroupKey('grammar-supplement-312')).toBe('grammar-supplement-312');
     expect(parseVocabGroupKey('pair-34201')).toBe('pair-34201');

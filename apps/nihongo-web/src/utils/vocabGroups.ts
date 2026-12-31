@@ -14,12 +14,7 @@ export type FixedVocabGroupKey =
   | 'SOUMATOME-N5'
   | 'SOUMATOME-N4'
   | 'SOUMATOME-N3'
-  | 'SOUMATOME-N2'
-  | 'n5-supplementary'
-  | 'SHINKANZEN-N3'
-  | 'SHINKANZEN-N2'
-  | 'JLPT-N2'
-  | 'JLPT-N1';
+  | 'SOUMATOME-N2';
 
 export type VocabGroupKey =
   | FixedVocabGroupKey
@@ -58,33 +53,6 @@ const VOCAB_GROUPS: VocabGroupDef[] = [
     label: 'Sou Matome N2',
     matches: (lesson) => lesson.textbook === 'SOUMATOME' && lesson.jlptLevel === 'N2',
   },
-  {
-    key: 'n5-supplementary',
-    label: 'JLPT N5 · Từ vựng bổ sung theo chủ đề',
-    matches: (lesson) =>
-      isSupplementaryTopicLesson(lesson.lessonNumber) &&
-      (lesson.jlptLevel === 'N5' || !lesson.jlptLevel),
-  },
-  {
-    key: 'SHINKANZEN-N3',
-    label: 'Shinkanzen N3',
-    matches: (lesson) => lesson.textbook === 'SHINKANZEN' && lesson.jlptLevel === 'N3',
-  },
-  {
-    key: 'SHINKANZEN-N2',
-    label: 'Shinkanzen N2',
-    matches: (lesson) => lesson.textbook === 'SHINKANZEN' && lesson.jlptLevel === 'N2',
-  },
-  {
-    key: 'JLPT-N2',
-    label: 'JLPT N2',
-    matches: (lesson) => lesson.lessonNumber >= 401 && lesson.lessonNumber <= 410,
-  },
-  {
-    key: 'JLPT-N1',
-    label: 'JLPT N1',
-    matches: (lesson) => lesson.lessonNumber >= 501 && lesson.lessonNumber <= 509,
-  },
 ];
 
 const DYNAMIC_KEY_RE = /^(?:split|grammar-supplement|pair|week)-([1-9]\d*)$/;
@@ -115,11 +83,7 @@ function dynamicGroupSeed(lesson: Lesson): DynamicGroupSeed | null {
     return { prefix: 'grammar-supplement', base: supplementBase };
   }
 
-  if (
-    lesson.textbook === 'SHINKANZEN' &&
-    lesson.jlptLevel === 'N4' &&
-    /語彙/.test(title)
-  ) {
+  if (lesson.textbook === 'SHINKANZEN' && /語彙/.test(title)) {
     const pairMatch = title.match(PAIR_TITLE_RE);
     const pairBase = pairMatch?.[1]?.trim();
     if (pairBase) {
