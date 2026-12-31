@@ -3,6 +3,8 @@ export type HomophoneGroup = {
   items: Array<{
     kanji: string | null;
     meaning: string;
+    meaningEn?: string | null;
+    hanViet?: string | null;
     id: number;
     jlptLevel?: string | null;
   }>;
@@ -24,6 +26,8 @@ export function buildHomophoneGroups(
     kana: string;
     kanji?: string | null;
     meaning: string;
+    meaningEn?: string | null;
+    hanViet?: string | null;
     jlptLevel?: string | null;
   }>,
 ): HomophoneGroup[] {
@@ -47,6 +51,8 @@ export function buildHomophoneGroups(
     const nextItem = {
       kanji,
       meaning: row.meaning,
+      meaningEn: row.meaningEn ?? null,
+      hanViet: row.hanViet ?? null,
       id: row.id,
       jlptLevel: row.jlptLevel ?? null,
     };
@@ -57,7 +63,14 @@ export function buildHomophoneGroups(
       (row.meaning?.trim() &&
         (!existing.meaning?.trim() || row.meaning.trim().length < existing.meaning.trim().length))
     ) {
-      byWriting.set(writing, nextItem);
+      byWriting.set(writing, {
+        ...nextItem,
+        meaningEn: nextItem.meaningEn || existing?.meaningEn || null,
+        hanViet: nextItem.hanViet || existing?.hanViet || null,
+      });
+    } else if (existing) {
+      if (!existing.meaningEn && nextItem.meaningEn) existing.meaningEn = nextItem.meaningEn;
+      if (!existing.hanViet && nextItem.hanViet) existing.hanViet = nextItem.hanViet;
     }
   }
 

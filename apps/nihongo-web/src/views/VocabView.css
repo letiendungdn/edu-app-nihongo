@@ -4589,8 +4589,19 @@
   margin: 0.5rem 0 0;
 }
 .vocab-relation-modal__reading { margin: 0.25rem 0; color: var(--text-secondary); font-size: 1.15rem; }
-.vocab-relation-modal__meaning { margin: 0.75rem 0 1.25rem; }
-.vocab-relation-modal__lesson { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem; }
+.vocab-relation-modal__hanviet { margin: 0.25rem 0 0; color: var(--text-secondary); font-size: 0.9rem; letter-spacing: 0.04em; }
+.vocab-relation-modal__meaning { margin: 0.75rem 0 0; }
+.vocab-relation-modal__meaning--en { margin-top: 0.35rem; color: var(--text-secondary); font-size: 0.92rem; }
+.vocab-relation-modal__meaning-label {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.vocab-relation-modal__lesson { color: var(--text-secondary); font-size: 0.9rem; margin: 1rem 0; }
 .vocab-relation-modal__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .vocab-view--study {
   max-width: 1400px;

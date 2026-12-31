@@ -10,6 +10,8 @@ export type VocabRelationEntry = {
 export type VocabHomophoneEntry = {
   kanji: string;
   meaning: string;
+  meaningEn?: string | null;
+  hanViet?: string | null;
   jlptLevel?: string | null;
 };
 
@@ -98,6 +100,8 @@ export function findVocabRelations(
       homophones.push({
         kanji: item.kanji ?? '',
         meaning: item.meaning,
+        meaningEn: item.meaningEn,
+        hanViet: item.hanViet,
         jlptLevel: item.jlptLevel,
       });
     }

@@ -183,6 +183,8 @@ export default function VocabView({
     word: string;
     reading: string;
     meaning: string;
+    meaningEn?: string | null;
+    hanViet?: string | null;
     kanji: string;
     lesson: number;
     kind: 'homophone' | 'synonym';
@@ -918,6 +920,8 @@ export default function VocabView({
                             word: item.kanji || match?.kanji || currentVocab.kanji || '',
                             reading: match?.kana || currentVocab.kana,
                             meaning: item.meaning,
+                            meaningEn: item.meaningEn || match?.meaningEn,
+                            hanViet: item.hanViet || match?.hanViet,
                             kanji: item.kanji || match?.kanji || '',
                             lesson: currentLesson,
                             kind: 'homophone',
@@ -947,7 +951,14 @@ export default function VocabView({
                     {currentSynonyms.map((item) => (
                       <button key={item.word} type="button" className="vocab-relations__chip vocab-relations__chip--button" onClick={() => {
                         const match = lessonVocab.find((v) => v.kanji === item.word || v.kana === item.reading || v.kanji === item.reading);
-                        setRelationPopup({ ...item, kanji: match?.kanji || (/^[一-龯]/.test(item.word) ? item.word : ''), lesson: currentLesson, kind: 'synonym' });
+                        setRelationPopup({
+                          ...item,
+                          meaningEn: match?.meaningEn,
+                          hanViet: match?.hanViet,
+                          kanji: match?.kanji || (/^[一-龯]/.test(item.word) ? item.word : ''),
+                          lesson: currentLesson,
+                          kind: 'synonym',
+                        });
                       }}>
                         <span className="japanese-text vocab-relations__word">{item.word}</span>
                         <span className="vocab-relations__reading">{item.reading}</span>
@@ -997,7 +1008,19 @@ export default function VocabView({
                   />
                 </div>
                 <p className="vocab-relation-modal__reading japanese-text">{relationPopup.reading}{relationPopup.kanji && relationPopup.word !== relationPopup.kanji ? ` · ${relationPopup.word}` : ''}</p>
-                <p className="vocab-relation-modal__meaning">{relationPopup.meaning}</p>
+                {relationPopup.hanViet ? (
+                  <p className="vocab-relation-modal__hanviet">Hán Việt: {relationPopup.hanViet}</p>
+                ) : null}
+                <p className="vocab-relation-modal__meaning">
+                  <span className="vocab-relation-modal__meaning-label">Nghĩa tiếng Việt</span>
+                  {relationPopup.meaning}
+                </p>
+                {relationPopup.meaningEn ? (
+                  <p className="vocab-relation-modal__meaning vocab-relation-modal__meaning--en">
+                    <span className="vocab-relation-modal__meaning-label">Nghĩa tiếng Anh</span>
+                    {relationPopup.meaningEn}
+                  </p>
+                ) : null}
                 <p className="vocab-relation-modal__lesson">Thuộc: Bài {relationPopup.lesson}</p>
                 <div className="vocab-relation-modal__actions">
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(relationPopup.reading || relationPopup.word)}>
