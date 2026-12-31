@@ -43,9 +43,12 @@ describe('vocabGroups', () => {
       lesson(55201, 'N5'),
       lesson(54011, 'N4'),
       lesson(23101, 'N3', 'SOUMATOME'),
+      lesson(22101, 'N2', 'SOUMATOME'),
       lesson(25101, 'N5', 'SOUMATOME'),
       lesson(25201, 'N4', 'SOUMATOME'),
       lesson(24101, 'N4', 'SOUMATOME'),
+      lesson(31101, 'N3', 'SHINKANZEN'),
+      lesson(32101, 'N2', 'SHINKANZEN'),
       lesson(1, 'N5', 'MINNA'),
     ];
 
@@ -56,11 +59,27 @@ describe('vocabGroups', () => {
       groupLessonsForVocabGroup('SOUMATOME-N4', lessons).map((l) => l.lessonNumber),
     ).toEqual([24101, 25201]);
     expect(
+      groupLessonsForVocabGroup('SOUMATOME-N3', lessons).map((l) => l.lessonNumber),
+    ).toEqual([23101]);
+    expect(
+      groupLessonsForVocabGroup('SOUMATOME-N2', lessons).map((l) => l.lessonNumber),
+    ).toEqual([22101]);
+    expect(
+      groupLessonsForVocabGroup('SHINKANZEN-N3', lessons).map((l) => l.lessonNumber),
+    ).toEqual([31101]);
+    expect(
+      groupLessonsForVocabGroup('SHINKANZEN-N2', lessons).map((l) => l.lessonNumber),
+    ).toEqual([32101]);
+    expect(
       groupLessonsForVocabGroup('n5-supplementary', lessons).map((l) => l.lessonNumber),
     ).toEqual([55011, 55201]);
     expect(vocabGroupLabel('n5-supplementary')).toBe(
       'JLPT N5 · Từ vựng bổ sung theo chủ đề',
     );
+    expect(vocabGroupLabel('SOUMATOME-N3')).toBe('Sou Matome N3');
+    expect(vocabGroupLabel('SOUMATOME-N2')).toBe('Sou Matome N2');
+    expect(vocabGroupLabel('SHINKANZEN-N3')).toBe('Shinkanzen N3');
+    expect(vocabGroupLabel('SHINKANZEN-N2')).toBe('Shinkanzen N2');
   });
 
   it('tự động gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 nhóm', () => {

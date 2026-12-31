@@ -25,6 +25,22 @@ const soumatomeN4 = [
   lesson(24101, 'N4', 'SOUMATOME', 10),
   lesson(24201, 'N4', 'SOUMATOME', 10),
 ];
+const soumatomeN3 = [
+  lesson(23101, 'N3', 'SOUMATOME', 10),
+  lesson(23102, 'N3', 'SOUMATOME', 10),
+];
+const soumatomeN2 = [
+  lesson(22101, 'N2', 'SOUMATOME', 10),
+  lesson(22102, 'N2', 'SOUMATOME', 10),
+];
+const shinkanzenN3 = [
+  lesson(31101, 'N3', 'SHINKANZEN', 10),
+  lesson(31102, 'N3', 'SHINKANZEN', 10),
+];
+const shinkanzenN2 = [
+  lesson(32101, 'N2', 'SHINKANZEN', 10),
+  lesson(32102, 'N2', 'SHINKANZEN', 10),
+];
 const n5Supplementary = [
   lesson(55011, 'N5', null, 33, 'N5 · Từ vựng bổ sung · Chủ đề A'),
   lesson(55091, 'N5', null, 38, 'N5 · Từ vựng bổ sung · Chủ đề B'),
@@ -45,13 +61,17 @@ const splitSupplementary = [
   lesson(51034, 'N1', null, 10, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (4/4)'),
   lesson(51041, 'N1', null, 20, 'N1 · Từ vựng bổ sung · Suy nghĩ & giao tiếp'),
 ];
-const shinkanzen = [lesson(31101, 'N3', 'SHINKANZEN', 12)];
+const tryLesson = [lesson(44107, 'N4', 'TRY', 12)];
 const allLessons = [
   ...soumatomeN5,
   ...soumatomeN4,
+  ...soumatomeN3,
+  ...soumatomeN2,
   ...n5Supplementary,
   ...splitSupplementary,
-  ...shinkanzen,
+  ...shinkanzenN3,
+  ...shinkanzenN2,
+  ...tryLesson,
 ];
 
 vi.mock('next/link', () => ({
@@ -106,9 +126,24 @@ describe('VocabLessonPickerView', () => {
     expect(n5Card?.textContent).toContain('JLPT N5 · Từ vựng bổ sung theo chủ đề');
     expect(n5Card?.textContent).toContain('71 từ');
 
-    expect(screen.queryByText('Bài 25101')).toBeNull();
-    expect(screen.queryByText('Bài 55011')).toBeNull();
-    expect(linkByHref('/vocab?lesson=31101')).toBeTruthy();
+    const soumatomeN3Card = linkByHref('/vocab?group=SOUMATOME-N3');
+    expect(soumatomeN3Card?.textContent).toContain('Sou Matome N3');
+    expect(soumatomeN3Card?.textContent).toContain('20 từ');
+
+    const soumatomeN2Card = linkByHref('/vocab?group=SOUMATOME-N2');
+    expect(soumatomeN2Card?.textContent).toContain('Sou Matome N2');
+
+    const shinkanzenN3Card = linkByHref('/vocab?group=SHINKANZEN-N3');
+    expect(shinkanzenN3Card?.textContent).toContain('Shinkanzen N3');
+
+    const shinkanzenN2Card = linkByHref('/vocab?group=SHINKANZEN-N2');
+    expect(shinkanzenN2Card?.textContent).toContain('Shinkanzen N2');
+
+    expect(linkByHref('/vocab?lesson=25101')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=23101')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=31101')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=55011')).toBeUndefined();
+    expect(linkByHref('/vocab?lesson=44107')).toBeTruthy();
   });
 
   it('gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 thẻ tổng hợp', () => {

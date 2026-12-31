@@ -13,7 +13,11 @@ import { isSupplementaryTopicLesson } from './lessonGroups';
 export type FixedVocabGroupKey =
   | 'SOUMATOME-N5'
   | 'SOUMATOME-N4'
-  | 'n5-supplementary';
+  | 'SOUMATOME-N3'
+  | 'SOUMATOME-N2'
+  | 'n5-supplementary'
+  | 'SHINKANZEN-N3'
+  | 'SHINKANZEN-N2';
 
 export type VocabGroupKey = FixedVocabGroupKey | `split-${number}`;
 
@@ -37,11 +41,31 @@ const VOCAB_GROUPS: VocabGroupDef[] = [
     matches: (lesson) => lesson.textbook === 'SOUMATOME' && lesson.jlptLevel === 'N4',
   },
   {
+    key: 'SOUMATOME-N3',
+    label: 'Sou Matome N3',
+    matches: (lesson) => lesson.textbook === 'SOUMATOME' && lesson.jlptLevel === 'N3',
+  },
+  {
+    key: 'SOUMATOME-N2',
+    label: 'Sou Matome N2',
+    matches: (lesson) => lesson.textbook === 'SOUMATOME' && lesson.jlptLevel === 'N2',
+  },
+  {
     key: 'n5-supplementary',
     label: 'JLPT N5 · Từ vựng bổ sung theo chủ đề',
     matches: (lesson) =>
       isSupplementaryTopicLesson(lesson.lessonNumber) &&
       (lesson.jlptLevel === 'N5' || !lesson.jlptLevel),
+  },
+  {
+    key: 'SHINKANZEN-N3',
+    label: 'Shinkanzen N3',
+    matches: (lesson) => lesson.textbook === 'SHINKANZEN' && lesson.jlptLevel === 'N3',
+  },
+  {
+    key: 'SHINKANZEN-N2',
+    label: 'Shinkanzen N2',
+    matches: (lesson) => lesson.textbook === 'SHINKANZEN' && lesson.jlptLevel === 'N2',
   },
 ];
 
