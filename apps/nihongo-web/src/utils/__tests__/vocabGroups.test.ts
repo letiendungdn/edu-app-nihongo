@@ -148,14 +148,107 @@ describe('vocabGroups', () => {
     );
   });
 
+  it('gom từng cặp Shinkanzen N4 語彙 (1)/(2) cùng chủ đề thành 1 nhóm', () => {
+    const shinkanzenN4 = [
+      lesson(
+        34202,
+        'N4',
+        'SHINKANZEN',
+        'Shinkanzen N4 · 語彙 · Phần 2 — Sức khỏe & cơ thể（体と健康） (2)',
+      ),
+      lesson(
+        34201,
+        'N4',
+        'SHINKANZEN',
+        'Shinkanzen N4 · 語彙 · Phần 1 — Sức khỏe & cơ thể（体と健康） (1)',
+      ),
+      lesson(
+        34204,
+        'N4',
+        'SHINKANZEN',
+        'Shinkanzen N4 · 語彙 · Phần 4 — Công việc & xã hội（仕事と社会） (2)',
+      ),
+      lesson(
+        34203,
+        'N4',
+        'SHINKANZEN',
+        'Shinkanzen N4 · 語彙 · Phần 3 — Công việc & xã hội（仕事と社会） (1)',
+      ),
+      lesson(
+        34108,
+        'N4',
+        'SHINKANZEN',
+        'Shinkanzen N4 · 文法 · Phần 8 — Trạng thái, mức độ & mục đích (1)',
+      ),
+    ];
+
+    expect(
+      groupLessonsForVocabGroup('pair-34201', shinkanzenN4).map((l) => l.lessonNumber),
+    ).toEqual([34201, 34202]);
+    expect(
+      groupLessonsForVocabGroup('pair-34203', shinkanzenN4).map((l) => l.lessonNumber),
+    ).toEqual([34203, 34204]);
+    expect(getLessonVocabGroupDef(34201, shinkanzenN4)?.key).toBe('pair-34201');
+    expect(getLessonVocabGroupDef(34203, shinkanzenN4)?.key).toBe('pair-34203');
+    expect(getLessonVocabGroupDef(34108, shinkanzenN4)).toBeUndefined();
+    expect(vocabGroupLabel('pair-34201', shinkanzenN4)).toBe(
+      'Shinkanzen N4 · 語彙 · Sức khỏe & cơ thể（体と健康）',
+    );
+  });
+
+  it('gom Sou Matome N1 theo từng tuần thành 1 nhóm', () => {
+    const soumatomeN1 = [
+      lesson(
+        21102,
+        'N1',
+        'SOUMATOME',
+        'Sou Matome N1 · Tuần 1 · Ngày 2 — 〜そばから · 〜を皮切りに',
+      ),
+      lesson(
+        21101,
+        'N1',
+        'SOUMATOME',
+        'Sou Matome N1 · Tuần 1 · Ngày 1 — 〜や否や／〜や · 〜が早いか',
+      ),
+      lesson(
+        21201,
+        'N1',
+        'SOUMATOME',
+        'Sou Matome N1 · Tuần 2 · Ngày 1 — 〜をもって · 〜に即して',
+      ),
+      lesson(
+        21202,
+        'N1',
+        'SOUMATOME',
+        'Sou Matome N1 · Tuần 2 · Ngày 2 — 〜にかかわる · 〜を除いて（は）',
+      ),
+    ];
+
+    expect(
+      groupLessonsForVocabGroup('week-21101', soumatomeN1).map((l) => l.lessonNumber),
+    ).toEqual([21101, 21102]);
+    expect(
+      groupLessonsForVocabGroup('week-21201', soumatomeN1).map((l) => l.lessonNumber),
+    ).toEqual([21201, 21202]);
+    expect(getLessonVocabGroupDef(21101, soumatomeN1)?.key).toBe('week-21101');
+    expect(getLessonVocabGroupDef(21202, soumatomeN1)?.key).toBe('week-21201');
+    expect(vocabGroupLabel('week-21101', soumatomeN1)).toBe(
+      'Sou Matome N1 · Tuần 1',
+    );
+  });
+
   it('nhận key hợp lệ và tạo href tổng hợp', () => {
     expect(parseVocabGroupKey('SOUMATOME-N5')).toBe('SOUMATOME-N5');
     expect(parseVocabGroupKey('JLPT-N2')).toBe('JLPT-N2');
     expect(parseVocabGroupKey('JLPT-N1')).toBe('JLPT-N1');
     expect(parseVocabGroupKey('split-53011')).toBe('split-53011');
     expect(parseVocabGroupKey('grammar-supplement-312')).toBe('grammar-supplement-312');
+    expect(parseVocabGroupKey('pair-34201')).toBe('pair-34201');
+    expect(parseVocabGroupKey('week-21101')).toBe('week-21101');
     expect(parseVocabGroupKey('split-0')).toBeUndefined();
     expect(parseVocabGroupKey('grammar-supplement-0')).toBeUndefined();
+    expect(parseVocabGroupKey('pair-0')).toBeUndefined();
+    expect(parseVocabGroupKey('week-0')).toBeUndefined();
     expect(parseVocabGroupKey('invalid')).toBeUndefined();
     expect(parseVocabGroupKey(null)).toBeUndefined();
     expect(vocabToolHref('/vocab/list', undefined, 'SOUMATOME-N4')).toBe(

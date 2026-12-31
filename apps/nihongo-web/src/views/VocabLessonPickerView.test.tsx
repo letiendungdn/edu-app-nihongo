@@ -29,9 +29,69 @@ const soumatomeN3 = [
   lesson(23101, 'N3', 'SOUMATOME', 10),
   lesson(23102, 'N3', 'SOUMATOME', 10),
 ];
+const soumatomeN1 = [
+  lesson(
+    21101,
+    'N1',
+    'SOUMATOME',
+    10,
+    'Sou Matome N1 · Tuần 1 · Ngày 1 — 〜や否や／〜や · 〜が早いか',
+  ),
+  lesson(
+    21102,
+    'N1',
+    'SOUMATOME',
+    10,
+    'Sou Matome N1 · Tuần 1 · Ngày 2 — 〜そばから · 〜を皮切りに',
+  ),
+  lesson(
+    21201,
+    'N1',
+    'SOUMATOME',
+    10,
+    'Sou Matome N1 · Tuần 2 · Ngày 1 — 〜をもって · 〜に即して',
+  ),
+  lesson(
+    21202,
+    'N1',
+    'SOUMATOME',
+    10,
+    'Sou Matome N1 · Tuần 2 · Ngày 2 — 〜にかかわる · 〜を除いて（は）',
+  ),
+];
 const soumatomeN2 = [
   lesson(22101, 'N2', 'SOUMATOME', 10),
   lesson(22102, 'N2', 'SOUMATOME', 10),
+];
+const shinkanzenN4 = [
+  lesson(
+    34201,
+    'N4',
+    'SHINKANZEN',
+    40,
+    'Shinkanzen N4 · 語彙 · Phần 1 — Sức khỏe & cơ thể（体と健康） (1)',
+  ),
+  lesson(
+    34202,
+    'N4',
+    'SHINKANZEN',
+    20,
+    'Shinkanzen N4 · 語彙 · Phần 2 — Sức khỏe & cơ thể（体と健康） (2)',
+  ),
+  lesson(
+    34203,
+    'N4',
+    'SHINKANZEN',
+    40,
+    'Shinkanzen N4 · 語彙 · Phần 3 — Công việc & xã hội（仕事と社会） (1)',
+  ),
+  lesson(
+    34204,
+    'N4',
+    'SHINKANZEN',
+    20,
+    'Shinkanzen N4 · 語彙 · Phần 4 — Công việc & xã hội（仕事と社会） (2)',
+  ),
 ];
 const shinkanzenN3 = [
   lesson(31101, 'N3', 'SHINKANZEN', 10),
@@ -83,8 +143,10 @@ const allLessons = [
   ...soumatomeN4,
   ...soumatomeN3,
   ...soumatomeN2,
+  ...soumatomeN1,
   ...n5Supplementary,
   ...splitSupplementary,
+  ...shinkanzenN4,
   ...shinkanzenN3,
   ...shinkanzenN2,
   ...jlptN2,
@@ -151,6 +213,21 @@ describe('VocabLessonPickerView', () => {
     const soumatomeN2Card = linkByHref('/vocab?group=SOUMATOME-N2');
     expect(soumatomeN2Card?.textContent).toContain('Sou Matome N2');
 
+    const shinkanzenN4Pair1 = linkByHref('/vocab?group=pair-34201');
+    expect(shinkanzenN4Pair1?.textContent).toContain('Tổng hợp');
+    expect(shinkanzenN4Pair1?.textContent).toContain(
+      'Shinkanzen N4 · 語彙 · Sức khỏe & cơ thể（体と健康）',
+    );
+    expect(shinkanzenN4Pair1?.textContent).toContain('60 từ');
+    const shinkanzenN4Pair2 = linkByHref('/vocab?group=pair-34203');
+    expect(shinkanzenN4Pair2?.textContent).toContain(
+      'Shinkanzen N4 · 語彙 · Công việc & xã hội（仕事と社会）',
+    );
+    expect(shinkanzenN4Pair2?.textContent).toContain('60 từ');
+    for (const lessonNumber of [34201, 34202, 34203, 34204]) {
+      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
+    }
+
     const shinkanzenN3Card = linkByHref('/vocab?group=SHINKANZEN-N3');
     expect(shinkanzenN3Card?.textContent).toContain('Shinkanzen N3');
 
@@ -170,6 +247,17 @@ describe('VocabLessonPickerView', () => {
     expect(jlptN1Card?.textContent).toContain('JLPT N1');
     expect(jlptN1Card?.textContent).toContain('88 từ');
     for (const lessonNumber of [501, 502, 503]) {
+      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
+    }
+
+    const soumatomeN1Week1 = linkByHref('/vocab?group=week-21101');
+    expect(soumatomeN1Week1?.textContent).toContain('Tổng hợp');
+    expect(soumatomeN1Week1?.textContent).toContain('Sou Matome N1 · Tuần 1');
+    expect(soumatomeN1Week1?.textContent).toContain('20 từ');
+    const soumatomeN1Week2 = linkByHref('/vocab?group=week-21201');
+    expect(soumatomeN1Week2?.textContent).toContain('Sou Matome N1 · Tuần 2');
+    expect(soumatomeN1Week2?.textContent).toContain('20 từ');
+    for (const lessonNumber of [21101, 21102, 21201, 21202]) {
       expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
     }
 

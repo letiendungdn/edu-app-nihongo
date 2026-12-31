@@ -24,7 +24,9 @@ export type FixedVocabGroupKey =
 export type VocabGroupKey =
   | FixedVocabGroupKey
   | `split-${number}`
-  | `grammar-supplement-${number}`;
+  | `grammar-supplement-${number}`
+  | `pair-${number}`
+  | `week-${number}`;
 
 export type VocabGroupDef = {
   key: VocabGroupKey;
@@ -84,12 +86,14 @@ const VOCAB_GROUPS: VocabGroupDef[] = [
   },
 ];
 
-const DYNAMIC_KEY_RE = /^(?:split|grammar-supplement)-([1-9]\d*)$/;
+const DYNAMIC_KEY_RE = /^(?:split|grammar-supplement|pair|week)-([1-9]\d*)$/;
 const SPLIT_TITLE_RE = /^(.*?)\s*[（(]\s*\d+\s*\/\s*\d+\s*[）)]\s*$/;
 const GRAMMAR_SUPPLEMENT_TITLE_RE = /^(.*?)\s*\(bài\s+\d+\)\s*$/i;
+const PAIR_TITLE_RE = /^(.*?)\s*[（(]\s*\d+\s*[）)]\s*$/;
+const WEEK_TITLE_RE = /^(.*?)\s*·\s*(Tuần\s+\d+)\s*·\s*Ngày\s+\d+/iu;
 
 type DynamicGroupSeed = {
-  prefix: 'split' | 'grammar-supplement';
+  prefix: 'split' | 'grammar-supplement' | 'pair' | 'week';
   base: string;
 };
 
@@ -107,6 +111,31 @@ function dynamicGroupSeed(lesson: Lesson): DynamicGroupSeed | null {
   const supplementBase = supplementMatch?.[1]?.trim();
   if (supplementBase && /ngữ pháp bổ sung/i.test(supplementBase)) {
     return { prefix: 'grammar-supplement', base: supplementBase };
+  }
+
+  if (
+    lesson.textbook === 'SHINKANZEN' &&
+    lesson.jlptLevel === 'N4' &&
+    /語彙/.test(title)
+  ) {
+    const pairMatch = title.match(PAIR_TITLE_RE);
+    const pairBase = pairMatch?.[1]?.trim();
+    if (pairBase) {
+      return {
+        prefix: 'pair',
+        base: pairBase.replace(/(\s*·\s*)Phần\s+\d+\s*—\s*/u, '$1'),
+      };
+    }
+  }
+
+  if (lesson.textbook === 'SOUMATOME' && lesson.jlptLevel === 'N1') {
+    const weekMatch = title.match(WEEK_TITLE_RE);
+    if (weekMatch) {
+      return {
+        prefix: 'week',
+        base: `${weekMatch[1].trim()} · ${weekMatch[2].trim()}`,
+      };
+    }
   }
 
   return null;
