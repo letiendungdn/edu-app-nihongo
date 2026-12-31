@@ -179,7 +179,15 @@ export default function VocabView({
   const [microphoneInputs, setMicrophoneInputs] = useState<MediaDeviceInfo[]>([]);
   const [microphoneError, setMicrophoneError] = useState('');
   const [wordListVisible, setWordListVisible] = useState(true);
-  const [relationPopup, setRelationPopup] = useState<{ word: string; reading: string; meaning: string; kanji: string; lesson: number } | null>(null);
+  const [relationPopup, setRelationPopup] = useState<{
+    word: string;
+    reading: string;
+    meaning: string;
+    kanji: string;
+    lesson: number;
+    kind: 'homophone' | 'synonym';
+    level?: string | null;
+  } | null>(null);
   const relationPopupStrokeText = relationPopup
     ? getStrokeText(relationPopup.kanji || relationPopup.word)
     : '';
@@ -897,16 +905,32 @@ export default function VocabView({
                   </span>
                   <div className="vocab-relations__chips">
                     {currentHomophones.map((item) => (
-                      <span
+                      <button
                         key={`${item.kanji}-${item.meaning}`}
-                        className="vocab-relations__chip"
+                        type="button"
+                        className="vocab-relations__chip vocab-relations__chip--button"
+                        title={`Xem cách viết ${item.kanji || currentVocab.kana}`}
+                        onClick={() => {
+                          const match = lessonVocab.find(
+                            (v) => (v.kanji ?? '').trim() === item.kanji.trim(),
+                          );
+                          setRelationPopup({
+                            word: item.kanji || match?.kanji || currentVocab.kanji || '',
+                            reading: match?.kana || currentVocab.kana,
+                            meaning: item.meaning,
+                            kanji: item.kanji || match?.kanji || '',
+                            lesson: currentLesson,
+                            kind: 'homophone',
+                            level: item.jlptLevel,
+                          });
+                        }}
                       >
                         <span className="japanese-text vocab-relations__word">{item.kanji}</span>
                         {item.jlptLevel ? (
                           <span className="vocab-relations__level">{item.jlptLevel}</span>
                         ) : null}
                         <span className="vocab-relations__meaning">{item.meaning}</span>
-                      </span>
+                      </button>
                     ))}
                   </div>
                   <Link href="/homophones" className="vocab-relations__link">
@@ -923,7 +947,7 @@ export default function VocabView({
                     {currentSynonyms.map((item) => (
                       <button key={item.word} type="button" className="vocab-relations__chip vocab-relations__chip--button" onClick={() => {
                         const match = lessonVocab.find((v) => v.kanji === item.word || v.kana === item.reading || v.kanji === item.reading);
-                        setRelationPopup({ ...item, kanji: match?.kanji || (/^[一-龯]/.test(item.word) ? item.word : ''), lesson: currentLesson });
+                        setRelationPopup({ ...item, kanji: match?.kanji || (/^[一-龯]/.test(item.word) ? item.word : ''), lesson: currentLesson, kind: 'synonym' });
                       }}>
                         <span className="japanese-text vocab-relations__word">{item.word}</span>
                         <span className="vocab-relations__reading">{item.reading}</span>
@@ -943,10 +967,23 @@ export default function VocabView({
           </div>
           <VocabMnemonics vocab={currentVocab} />
           {relationPopup ? (
-            <div className="vocab-relation-modal" role="dialog" aria-modal="true" aria-label="Chi tiết từ đồng nghĩa" onClick={() => setRelationPopup(null)}>
+            <div
+              className="vocab-relation-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={
+                relationPopup.kind === 'homophone'
+                  ? 'Chi tiết từ đồng âm'
+                  : 'Chi tiết từ đồng nghĩa'
+              }
+              onClick={() => setRelationPopup(null)}
+            >
               <div className="vocab-relation-modal__card" onClick={(event) => event.stopPropagation()}>
                 <button type="button" className="vocab-relation-modal__close" onClick={() => setRelationPopup(null)} aria-label="Đóng">×</button>
-                <p className="drill-meta">Từ đồng nghĩa</p>
+                <p className="drill-meta">
+                  {relationPopup.kind === 'homophone' ? 'Từ đồng âm' : 'Từ đồng nghĩa'}
+                  {relationPopup.level ? ` · ${relationPopup.level}` : ''}
+                </p>
                 <div
                   className="vocab-relation-modal__word"
                   role="img"

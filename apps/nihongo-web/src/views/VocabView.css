@@ -4541,7 +4541,8 @@
   border-color: var(--color-warning-border);
 }
 .vocab-relations__chip--button {
-  border: 0;
+  border: 1px solid var(--border-color);
+  color: inherit;
   cursor: pointer;
   font: inherit;
   text-align: left;
