@@ -362,8 +362,6 @@ jobs:
   ios:
     runs-on: macos-15
     timeout-minutes: 35
-    env:
-      DERIVED_DATA: ${{ runner.temp }}/ios-derived-data
     defaults:
       run:
         working-directory: apps/nihongo-ios
@@ -380,7 +378,7 @@ jobs:
       # Unit/UI test không cần phòng live; máy local vẫn `xcodegen generate` đủ LiveKit.
       - name: Generate Xcode project (no LiveKit)
         run: |
-          rm -rf "$DERIVED_DATA"
+          rm -rf "$RUNNER_TEMP/ios-derived-data"
           python3 ci/strip-livekit-for-ci.py
           xcodegen generate --spec project.ci.yml
       # Tên/runtime simulator đổi theo image của runner: chọn iPhone trên runtime iOS mới nhất,
@@ -409,22 +407,22 @@ jobs:
       - name: Build for testing
         run: >
           xcodebuild build-for-testing -project NihongoEDU.xcodeproj -scheme NihongoEDU
-          -destination "id=$SIM_UDID" -derivedDataPath "$DERIVED_DATA"
+          -destination "id=$SIM_UDID" -derivedDataPath "$RUNNER_TEMP/ios-derived-data"
       - name: Unit test
         run: >
           xcodebuild test-without-building -project NihongoEDU.xcodeproj -scheme NihongoEDU
-          -destination "id=$SIM_UDID" -derivedDataPath "$DERIVED_DATA"
+          -destination "id=$SIM_UDID" -derivedDataPath "$RUNNER_TEMP/ios-derived-data"
           -parallel-testing-enabled NO -only-testing:NihongoEDUTests
       # UI test luồng offline (deep link, kana); bỏ test đo khởi động vì runner CI quá nhiễu.
       # Retry tối đa 3 lần cho lỗi flaky của simulator (bàn phím, animation, mạng chập chờn).
       - name: UI test
         run: >
           xcodebuild test-without-building -project NihongoEDU.xcodeproj -scheme NihongoEDU
-          -destination "id=$SIM_UDID" -derivedDataPath "$DERIVED_DATA"
+          -destination "id=$SIM_UDID" -derivedDataPath "$RUNNER_TEMP/ios-derived-data"
           -parallel-testing-enabled NO -only-testing:NihongoEDUUITests
           -skip-testing:NihongoEDUUITests/NihongoEDUUITests/testLaunchPerformance
           -retry-tests-on-failure -test-iterations 3
       - name: Release build
         run: >
           xcodebuild build -project NihongoEDU.xcodeproj -scheme NihongoEDU -configuration Release
-          -destination "generic/platform=iOS Simulator" -derivedDataPath "$DERIVED_DATA"
+          -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/ios-derived-data"
