@@ -19,7 +19,10 @@ export type FixedVocabGroupKey =
   | 'SHINKANZEN-N3'
   | 'SHINKANZEN-N2';
 
-export type VocabGroupKey = FixedVocabGroupKey | `split-${number}`;
+export type VocabGroupKey =
+  | FixedVocabGroupKey
+  | `split-${number}`
+  | `grammar-supplement-${number}`;
 
 export type VocabGroupDef = {
   key: VocabGroupKey;
@@ -69,38 +72,56 @@ const VOCAB_GROUPS: VocabGroupDef[] = [
   },
 ];
 
-const SPLIT_KEY_RE = /^split-([1-9]\d*)$/;
+const DYNAMIC_KEY_RE = /^(?:split|grammar-supplement)-([1-9]\d*)$/;
 const SPLIT_TITLE_RE = /^(.*?)\s*[（(]\s*\d+\s*\/\s*\d+\s*[）)]\s*$/;
+const GRAMMAR_SUPPLEMENT_TITLE_RE = /^(.*?)\s*\(bài\s+\d+\)\s*$/i;
 
-function splitBaseTitle(title: string | null | undefined): string | null {
+type DynamicGroupSeed = {
+  prefix: 'split' | 'grammar-supplement';
+  base: string;
+};
+
+function dynamicGroupSeed(lesson: Lesson): DynamicGroupSeed | null {
+  const title = lesson.title?.trim();
   if (!title) return null;
-  const match = title.trim().match(SPLIT_TITLE_RE);
-  const base = match?.[1]?.trim();
-  return base ? base : null;
+
+  if (isSupplementaryTopicLesson(lesson.lessonNumber)) {
+    const match = title.match(SPLIT_TITLE_RE);
+    const base = match?.[1]?.trim();
+    if (base) return { prefix: 'split', base };
+  }
+
+  const supplementMatch = title.match(GRAMMAR_SUPPLEMENT_TITLE_RE);
+  const supplementBase = supplementMatch?.[1]?.trim();
+  if (supplementBase && /ngữ pháp bổ sung/i.test(supplementBase)) {
+    return { prefix: 'grammar-supplement', base: supplementBase };
+  }
+
+  return null;
 }
 
-function buildSplitGroups(lessons: Lesson[]): Map<string, VocabGroupDef> {
-  const byBase = new Map<string, Lesson[]>();
+function buildDynamicGroups(lessons: Lesson[]): Map<string, VocabGroupDef> {
+  const buckets = new Map<string, { seed: DynamicGroupSeed; members: Lesson[] }>();
   for (const lesson of lessons) {
-    if (!isSupplementaryTopicLesson(lesson.lessonNumber)) continue;
-    const base = splitBaseTitle(lesson.title);
-    if (!base) continue;
-    const members = byBase.get(base);
-    if (members) members.push(lesson);
-    else byBase.set(base, [lesson]);
+    const seed = dynamicGroupSeed(lesson);
+    if (!seed) continue;
+    const bucketKey = `${seed.prefix}:${seed.base}`;
+    const bucket = buckets.get(bucketKey);
+    if (bucket) bucket.members.push(lesson);
+    else buckets.set(bucketKey, { seed, members: [lesson] });
   }
 
   const groups = new Map<string, VocabGroupDef>();
-  for (const [base, members] of byBase) {
+  for (const { seed, members } of buckets.values()) {
     if (members.length < 2) continue;
     const lessonNumbers = members
       .map((lesson) => lesson.lessonNumber)
       .sort((a, b) => a - b);
     const first = lessonNumbers[0];
-    const key = `split-${first}` as VocabGroupKey;
+    const key = `${seed.prefix}-${first}` as VocabGroupKey;
     groups.set(key, {
       key,
-      label: base,
+      label: seed.base,
       lessonNumbers,
       matches: (lesson) => lessonNumbers.includes(lesson.lessonNumber),
     });
@@ -111,7 +132,7 @@ function buildSplitGroups(lessons: Lesson[]): Map<string, VocabGroupDef> {
 export function parseVocabGroupKey(raw: string | null | undefined): VocabGroupKey | undefined {
   if (!raw) return undefined;
   if (VOCAB_GROUPS.some((group) => group.key === raw)) return raw as VocabGroupKey;
-  if (SPLIT_KEY_RE.test(raw)) return raw as VocabGroupKey;
+  if (DYNAMIC_KEY_RE.test(raw)) return raw as VocabGroupKey;
   return undefined;
 }
 
@@ -126,8 +147,8 @@ export function resolveVocabGroupDef(
   const fixed = getVocabGroupDef(key);
   if (fixed) return fixed;
   const parsed = parseVocabGroupKey(key);
-  if (!parsed || !SPLIT_KEY_RE.test(parsed)) return undefined;
-  return buildSplitGroups(lessons).get(parsed);
+  if (!parsed || !DYNAMIC_KEY_RE.test(parsed)) return undefined;
+  return buildDynamicGroups(lessons).get(parsed);
 }
 
 /**
@@ -138,7 +159,7 @@ export function getLessonVocabGroupDef(
   lessonNumber: number,
   lessons: Lesson[],
 ): VocabGroupDef | undefined {
-  for (const group of buildSplitGroups(lessons).values()) {
+  for (const group of buildDynamicGroups(lessons).values()) {
     if (group.lessonNumbers?.includes(lessonNumber)) return group;
   }
   return undefined;

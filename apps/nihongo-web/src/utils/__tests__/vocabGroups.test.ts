@@ -34,6 +34,12 @@ const splitLessons = [
   lesson(51032, 'N1', null, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (2/4)'),
   lesson(51033, 'N1', null, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (3/4)'),
   lesson(51034, 'N1', null, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (4/4)'),
+  lesson(315, 'N3', null, 'N3 · Ngữ pháp bổ sung (bài 4)'),
+  lesson(312, 'N3', null, 'N3 · Ngữ pháp bổ sung (bài 1)'),
+  lesson(313, 'N3', null, 'N3 · Ngữ pháp bổ sung (bài 2)'),
+  lesson(314, 'N3', null, 'N3 · Ngữ pháp bổ sung (bài 3)'),
+  lesson(316, 'N3', null, 'N3 · Ngữ pháp bổ sung (bài 5)'),
+  lesson(301, 'N3', null, 'N3 · Bài 1 — Nguyên nhân, điều kiện, mục đích'),
 ];
 
 describe('vocabGroups', () => {
@@ -108,10 +114,30 @@ describe('vocabGroups', () => {
     );
   });
 
+  it('gom các bài Ngữ pháp bổ sung (bài 1..n) cùng cấp thành 1 nhóm', () => {
+    expect(
+      groupLessonsForVocabGroup('grammar-supplement-312', splitLessons).map(
+        (l) => l.lessonNumber,
+      ),
+    ).toEqual([312, 313, 314, 315, 316]);
+    expect(getLessonVocabGroupDef(312, splitLessons)?.key).toBe(
+      'grammar-supplement-312',
+    );
+    expect(getLessonVocabGroupDef(316, splitLessons)?.key).toBe(
+      'grammar-supplement-312',
+    );
+    expect(getLessonVocabGroupDef(301, splitLessons)).toBeUndefined();
+    expect(vocabGroupLabel('grammar-supplement-312', splitLessons)).toBe(
+      'N3 · Ngữ pháp bổ sung',
+    );
+  });
+
   it('nhận key hợp lệ và tạo href tổng hợp', () => {
     expect(parseVocabGroupKey('SOUMATOME-N5')).toBe('SOUMATOME-N5');
     expect(parseVocabGroupKey('split-53011')).toBe('split-53011');
+    expect(parseVocabGroupKey('grammar-supplement-312')).toBe('grammar-supplement-312');
     expect(parseVocabGroupKey('split-0')).toBeUndefined();
+    expect(parseVocabGroupKey('grammar-supplement-0')).toBeUndefined();
     expect(parseVocabGroupKey('invalid')).toBeUndefined();
     expect(parseVocabGroupKey(null)).toBeUndefined();
     expect(vocabToolHref('/vocab/list', undefined, 'SOUMATOME-N4')).toBe(

@@ -60,6 +60,12 @@ const splitSupplementary = [
   lesson(51033, 'N1', null, 10, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (3/4)'),
   lesson(51034, 'N1', null, 10, 'N1 · Từ vựng bổ sung · Cảm xúc & tính cách (4/4)'),
   lesson(51041, 'N1', null, 20, 'N1 · Từ vựng bổ sung · Suy nghĩ & giao tiếp'),
+  lesson(301, 'N3', null, 40, 'N3 · Bài 1 — Nguyên nhân, điều kiện, mục đích'),
+  lesson(312, 'N3', null, 17, 'N3 · Ngữ pháp bổ sung (bài 1)'),
+  lesson(313, 'N3', null, 16, 'N3 · Ngữ pháp bổ sung (bài 2)'),
+  lesson(314, 'N3', null, 17, 'N3 · Ngữ pháp bổ sung (bài 3)'),
+  lesson(315, 'N3', null, 17, 'N3 · Ngữ pháp bổ sung (bài 4)'),
+  lesson(316, 'N3', null, 17, 'N3 · Ngữ pháp bổ sung (bài 5)'),
 ];
 const tryLesson = [lesson(44107, 'N4', 'TRY', 12)];
 const allLessons = [
@@ -144,6 +150,20 @@ describe('VocabLessonPickerView', () => {
     expect(linkByHref('/vocab?lesson=31101')).toBeUndefined();
     expect(linkByHref('/vocab?lesson=55011')).toBeUndefined();
     expect(linkByHref('/vocab?lesson=44107')).toBeTruthy();
+  });
+
+  it('gom các bài Ngữ pháp bổ sung (bài 1..5) thành 1 thẻ tổng hợp', () => {
+    render(<VocabLessonPickerView />);
+
+    const groupCard = linkByHref('/vocab?group=grammar-supplement-312');
+    expect(groupCard?.textContent).toContain('Tổng hợp');
+    expect(groupCard?.textContent).toContain('N3 · Ngữ pháp bổ sung');
+    expect(groupCard?.textContent).toContain('84 từ');
+
+    for (const lessonNumber of [312, 313, 314, 315, 316]) {
+      expect(linkByHref(`/vocab?lesson=${lessonNumber}`)).toBeUndefined();
+    }
+    expect(linkByHref('/vocab?lesson=301')).toBeTruthy();
   });
 
   it('gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 thẻ tổng hợp', () => {
