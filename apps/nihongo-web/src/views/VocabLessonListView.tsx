@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -295,6 +295,8 @@ function StrokeModal({
   );
 }
 
+const LAZY_PAGE_SIZE = 100;
+
 function matches(vocab: Vocabulary, query: string): boolean {
   return [vocab.kanji, vocab.kana, vocab.romaji, vocab.meaning, vocab.meaningEn]
     .filter(Boolean)
@@ -316,8 +318,10 @@ export default function VocabLessonListView({
     parseVocabGroupKey(initialGroupKey) ?? null,
   );
   const [filter, setFilter] = useState('');
+  const [visibleCount, setVisibleCount] = useState(LAZY_PAGE_SIZE);
   const [stroke, setStroke] = useState<StrokeFocus | null>(null);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const { isPlayingAll, startPlayAll, stopPlayAll } = usePlayAll();
   const { data: lessons = [], isLoading: lessonsLoading } = useLessons();
   const isGroup = groupKey != null;
@@ -368,6 +372,42 @@ export default function VocabLessonListView({
 
   const strokeRow = stroke ? rows.findIndex((row) => row.vocab.id === stroke.vocabId) : -1;
   const strokeVocab = strokeRow >= 0 ? rows[strokeRow].vocab : null;
+  const hasMoreRows = visibleCount < rows.length;
+  const visibleRows = rows.slice(0, visibleCount);
+
+  useEffect(() => {
+    setVisibleCount(LAZY_PAGE_SIZE);
+  }, [lessonNumber, groupKey, query, words]);
+
+  useEffect(() => {
+    if (hasMoreRows && strokeRow >= visibleCount) {
+      setVisibleCount(Math.min(rows.length, strokeRow + 1));
+    }
+  }, [hasMoreRows, strokeRow, visibleCount, rows.length]);
+
+  useEffect(() => {
+    if (speakingId == null) return;
+    const index = rows.findIndex((row) => row.vocab.id === speakingId);
+    if (index >= visibleCount) {
+      setVisibleCount(Math.min(rows.length, index + 1));
+    }
+  }, [speakingId, rows, visibleCount]);
+
+  useEffect(() => {
+    if (!hasMoreRows) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((count) => Math.min(rows.length, count + LAZY_PAGE_SIZE));
+        }
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreRows, rows.length, visibleCount]);
 
   const stepStroke = (direction: -1 | 1) => {
     if (!stroke || rows.length === 0 || strokeRow < 0) return;
@@ -539,7 +579,7 @@ export default function VocabLessonListView({
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ vocab, index }) => (
+              {visibleRows.map(({ vocab, index }) => (
                 <tr
                   key={vocab.id}
                   data-vocab-id={vocab.id}
@@ -603,6 +643,23 @@ export default function VocabLessonListView({
             </tbody>
           </table>
           {rows.some(({ vocab }) => vocab.meaningEnSource === 'jmdict') ? <JmdictAttribution /> : null}
+          {hasMoreRows ? (
+            <div ref={sentinelRef} className="vocab-lesson-list__more">
+              <span>
+                Đang hiển thị {visibleRows.length.toLocaleString('vi-VN')} /{' '}
+                {rows.length.toLocaleString('vi-VN')} từ
+              </span>
+              <button
+                type="button"
+                className="vocab-lesson-list__more-btn"
+                onClick={() =>
+                  setVisibleCount((count) => Math.min(rows.length, count + LAZY_PAGE_SIZE))
+                }
+              >
+                Tải thêm {Math.min(LAZY_PAGE_SIZE, rows.length - visibleCount)} từ
+              </button>
+            </div>
+          ) : null}
         </div>
       )}
       {stroke && strokeVocab && (
