@@ -223,22 +223,27 @@ export interface KanjiLayout {
 
 /** Kiểu bố cục của chữ, suy từ vị trí các thành phần cấp 1. */
 export function kanjiLayout(root: KanjiNode): KanjiLayout | null {
-  const positions = new Set((root.c ?? []).map((c) => c.p).filter(Boolean));
-  const children = meaningfulChildren(root);
+  const direct = root.c ?? [];
+  const positions = new Set(direct.map((c) => c.p).filter(Boolean));
+  // Đếm nhóm cấp 1, không đếm thành phần con bị flatten: 勧 = (𠂉+一+隹) + 力
+  // vẫn là bố cục trái–phải, không phải trái–giữa–phải.
+  const parts = direct.length;
   if (positions.has('kamae')) return { symbol: '⿴', label: 'Bao quanh (構 かまえ)' };
   if (positions.has('tare')) return { symbol: '⿸', label: 'Che trên – trái (垂 たれ)' };
   if (positions.has('nyo')) return { symbol: '⿺', label: 'Bao dưới – trái (繞 にょう)' };
   if (positions.has('left') || positions.has('right')) {
-    return children.length >= 3
+    return parts >= 3
       ? { symbol: '⿲', label: 'Trái – giữa – phải' }
       : { symbol: '⿰', label: 'Trái – phải (偏・旁)' };
   }
   if (positions.has('top') || positions.has('bottom')) {
-    return children.length >= 3
+    return parts >= 3
       ? { symbol: '⿳', label: 'Trên – giữa – dưới' }
       : { symbol: '⿱', label: 'Trên – dưới (冠・脚)' };
   }
-  if (children.length === 0) return { symbol: '◻', label: 'Chữ đơn (không tách được)' };
+  if (meaningfulChildren(root).length === 0) {
+    return { symbol: '◻', label: 'Chữ đơn (không tách được)' };
+  }
   return null;
 }
 

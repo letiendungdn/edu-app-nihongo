@@ -29,6 +29,16 @@ describe('kanji-structure', () => {
     expect(kanjiLayout(root)?.symbol).toBe('⿰');
   });
 
+  it('勧/観 là trái–phải (không tách thành phần con thành cột giữa), 黄/霊 vẫn trên–giữa–dưới', () => {
+    expect(kanjiLayout(parseKanjiVgTree(svg('052e7'))!)).toEqual({
+      symbol: '⿰',
+      label: 'Trái – phải (偏・旁)',
+    }); // 勧
+    expect(kanjiLayout(parseKanjiVgTree(svg('089b3'))!)?.symbol).toBe('⿰'); // 観
+    expect(kanjiLayout(parseKanjiVgTree(svg('09ec4'))!)?.symbol).toBe('⿳'); // 黄
+    expect(kanjiLayout(parseKanjiVgTree(svg('0970a'))!)?.symbol).toBe('⿳'); // 霊
+  });
+
   it('nhận diện bố cục bao quanh / che trên – trái / bao dưới – trái', () => {
     expect(kanjiLayout(parseKanjiVgTree(svg('0805e'))!)?.symbol).toBe('⿴'); // 聞
     expect(kanjiLayout(parseKanjiVgTree(svg('075c5'))!)?.symbol).toBe('⿸'); // 病
