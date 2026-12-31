@@ -17,7 +17,8 @@ export type FixedVocabGroupKey =
   | 'SOUMATOME-N2'
   | 'n5-supplementary'
   | 'SHINKANZEN-N3'
-  | 'SHINKANZEN-N2';
+  | 'SHINKANZEN-N2'
+  | 'JLPT-N2';
 
 export type VocabGroupKey =
   | FixedVocabGroupKey
@@ -69,6 +70,11 @@ const VOCAB_GROUPS: VocabGroupDef[] = [
     key: 'SHINKANZEN-N2',
     label: 'Shinkanzen N2',
     matches: (lesson) => lesson.textbook === 'SHINKANZEN' && lesson.jlptLevel === 'N2',
+  },
+  {
+    key: 'JLPT-N2',
+    label: 'JLPT N2',
+    matches: (lesson) => lesson.lessonNumber >= 401 && lesson.lessonNumber <= 410,
   },
 ];
 
@@ -163,6 +169,13 @@ export function getLessonVocabGroupDef(
     if (group.lessonNumbers?.includes(lessonNumber)) return group;
   }
   return undefined;
+}
+
+/** Nhóm cố định (Sou Matome, Shinkanzen, JLPT N2…) chứa bài này, nếu có. */
+export function getFixedVocabGroupDefForLesson(
+  lesson: Lesson,
+): VocabGroupDef | undefined {
+  return VOCAB_GROUPS.find((group) => group.matches(lesson));
 }
 
 export function groupLessonsForVocabGroup(

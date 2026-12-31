@@ -7,6 +7,7 @@ import type { LessonContentFilter } from '../api';
 import type { Lesson } from '../types/api';
 import { groupLessons } from '../utils/lessonGroups';
 import {
+  getFixedVocabGroupDefForLesson,
   getLessonVocabGroupDef,
   getVocabGroupDef,
   groupLessonsForVocabGroup,
@@ -134,14 +135,17 @@ export default function VocabLessonPickerView({
             if (usedLessons.has(lesson.id)) continue;
             const specificDef =
               has === 'vocab'
-                ? getLessonVocabGroupDef(
+                ? (getFixedVocabGroupDefForLesson(lesson) ??
+                  getLessonVocabGroupDef(
                     lesson.lessonNumber,
                     allLessons.length > 0 ? allLessons : group.items,
-                  )
+                  ))
                 : undefined;
             if (specificDef) {
               const members = group.items.filter((item) =>
-                specificDef.lessonNumbers?.includes(item.lessonNumber),
+                specificDef.lessonNumbers
+                  ? specificDef.lessonNumbers.includes(item.lessonNumber)
+                  : specificDef.matches(item),
               );
               members.forEach((item) => usedLessons.add(item.id));
               const allMembers =

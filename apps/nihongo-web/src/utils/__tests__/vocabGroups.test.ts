@@ -56,6 +56,10 @@ describe('vocabGroups', () => {
       lesson(31101, 'N3', 'SHINKANZEN'),
       lesson(32101, 'N2', 'SHINKANZEN'),
       lesson(1, 'N5', 'MINNA'),
+      lesson(401, 'N2', null, 'N2 · Bài 1 — Thời điểm, đồng thời, ngay khi'),
+      lesson(405, 'N2', null, 'N2 · Bài 5 — Bổ sung, hệ quả, cảm thán'),
+      lesson(410, 'N2', null, 'N2 · Bài 10 — Phân loại, đặc trưng'),
+      lesson(411, 'N2'),
     ];
 
     expect(
@@ -86,6 +90,10 @@ describe('vocabGroups', () => {
     expect(vocabGroupLabel('SOUMATOME-N2')).toBe('Sou Matome N2');
     expect(vocabGroupLabel('SHINKANZEN-N3')).toBe('Shinkanzen N3');
     expect(vocabGroupLabel('SHINKANZEN-N2')).toBe('Shinkanzen N2');
+    expect(
+      groupLessonsForVocabGroup('JLPT-N2', lessons).map((l) => l.lessonNumber),
+    ).toEqual([401, 405, 410]);
+    expect(vocabGroupLabel('JLPT-N2')).toBe('JLPT N2');
   });
 
   it('tự động gom mọi phần (1/n), (2/n)… cùng chủ đề thành 1 nhóm', () => {
@@ -134,6 +142,7 @@ describe('vocabGroups', () => {
 
   it('nhận key hợp lệ và tạo href tổng hợp', () => {
     expect(parseVocabGroupKey('SOUMATOME-N5')).toBe('SOUMATOME-N5');
+    expect(parseVocabGroupKey('JLPT-N2')).toBe('JLPT-N2');
     expect(parseVocabGroupKey('split-53011')).toBe('split-53011');
     expect(parseVocabGroupKey('grammar-supplement-312')).toBe('grammar-supplement-312');
     expect(parseVocabGroupKey('split-0')).toBeUndefined();
