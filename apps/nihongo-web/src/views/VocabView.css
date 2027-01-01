@@ -3867,6 +3867,27 @@
   overflow-wrap: anywhere;
 }
 
+/* Tách cách đọc chính và phần trong ngoặc vuông (vd. [カセット]テープ) cho dễ đọc. */
+.vocab-view--study .vocab-card__reading .flashcard-jp-text--optional-mix {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.12em;
+}
+
+.vocab-view--study .vocab-card__reading .flashcard-jp-optional {
+  font-size: 0.68em;
+  font-weight: 600;
+  color: var(--text-secondary);
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.vocab-view--study .vocab-card__reading .flashcard-jp-bracket {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 .vocab-view--study .vocab-card__meta {
   align-items: flex-start;
   gap: 0.35rem;
@@ -4313,15 +4334,15 @@
   }
 
   .vocab-view--study .vocab-card__strokes--hero .stroke-order-char-host {
-    flex: 0 0 104px;
-    width: 104px !important;
-    height: 104px !important;
+    flex: 0 0 var(--vocab-stroke-size, 104px);
+    width: var(--vocab-stroke-size, 104px) !important;
+    height: var(--vocab-stroke-size, 104px) !important;
     margin: 0 !important;
   }
 
   .vocab-view--study .vocab-card__strokes--hero .stroke-order-char {
-    width: 104px !important;
-    height: 104px !important;
+    width: var(--vocab-stroke-size, 104px) !important;
+    height: var(--vocab-stroke-size, 104px) !important;
   }
 
   .vocab-card__word {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef, useId, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useId, useCallback, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { speakJapaneseThenMeaning, meaningForSpeech, playAudio } from '../utils/speech';
@@ -396,7 +396,28 @@ export default function VocabView({
     currentVocab != null &&
     parseReadingVariants(currentVocab.kana, currentVocab.romaji).length > 1;
 
-  const strokeSize = strokePlaceholder ? 96 : 104;
+  const strokeSize = strokePlaceholder
+    ? 96
+    : strokeChars.length <= 1
+      ? 104
+      : strokeChars.length === 2
+        ? 96
+        : strokeChars.length === 3
+          ? 84
+          : strokeChars.length <= 5
+            ? 72
+            : strokeChars.length <= 8
+              ? 60
+              : strokeChars.length <= 10
+                ? 50
+                : strokeChars.length <= 13
+                  ? 42
+                  : 34;
+  // Từ dài chia đều 2 hàng (vd. 7 chữ → 4 + 3) thay vì để hàng cuối lẻ 1 chữ.
+  const strokeColumns =
+    strokeChars.length <= 4
+      ? Math.max(strokeChars.length, 1)
+      : Math.ceil(strokeChars.length / 2);
 
   useEffect(() => {
     if (!currentVocab || vocabLoggedRef.current) return;
@@ -802,6 +823,10 @@ export default function VocabView({
                   <div className="vocab-card__hero">
                     <div
                       className="vocab-card__strokes vocab-card__strokes--hero"
+                      style={{
+                        '--vocab-stroke-size': `${strokeSize}px`,
+                        maxWidth: `${strokeColumns * strokeSize}px`,
+                      } as CSSProperties}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <VocabStrokeSequence
@@ -820,7 +845,7 @@ export default function VocabView({
                           className={`vocab-card__reading japanese-text${currentVocab.kana.length > 20 ? ' vocab-card__reading--long' : ''}`}
                           aria-label={`Cách đọc: ${currentVocab.kana}`}
                         >
-                          {currentVocab.kana}
+                          <FlashcardJapaneseText text={currentVocab.kana} />
                         </p>
                         <PronunciationHint
                           kana={currentVocab.kana}

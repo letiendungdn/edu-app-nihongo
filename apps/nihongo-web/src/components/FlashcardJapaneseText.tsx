@@ -23,9 +23,9 @@ export default function FlashcardJapaneseText({ text, className = '' }: Flashcar
       {segments.map((segment, index) =>
         segment.optional ? (
           <span key={index} className="flashcard-jp-optional">
-            <span className="flashcard-jp-bracket">{segment.openBracket ?? '['}</span>
+            <span className="flashcard-jp-bracket">[</span>
             {segment.text}
-            <span className="flashcard-jp-bracket">{segment.closeBracket ?? ']'}</span>
+            <span className="flashcard-jp-bracket">]</span>
           </span>
         ) : (
           <span key={index} className="flashcard-jp-core">
