@@ -418,6 +418,11 @@ export default function VocabView({
     strokeChars.length <= 4
       ? Math.max(strokeChars.length, 1)
       : Math.ceil(strokeChars.length / 2);
+  // Ký hiệu thay tên (vd. ～ trong ～さん) chiếm thêm chỗ nên phải cộng vào bề ngang;
+  // nếu không cả cụm sẽ vượt maxWidth và rơi xuống hàng.
+  const strokeSequenceMaxWidth = strokePlaceholder
+    ? `calc(${strokeColumns * strokeSize}px + 3rem)`
+    : `${strokeColumns * strokeSize}px`;
 
   useEffect(() => {
     if (!currentVocab || vocabLoggedRef.current) return;
@@ -825,7 +830,7 @@ export default function VocabView({
                       className="vocab-card__strokes vocab-card__strokes--hero"
                       style={{
                         '--vocab-stroke-size': `${strokeSize}px`,
-                        maxWidth: `${strokeColumns * strokeSize}px`,
+                        maxWidth: strokeSequenceMaxWidth,
                       } as CSSProperties}
                       onClick={(e) => e.stopPropagation()}
                     >
