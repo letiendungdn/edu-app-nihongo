@@ -65,6 +65,8 @@ export interface Vocabulary {
   romaji: string;
   meaning: string;
   lessonId: number;
+  /** Bài nguồn khi tải nhóm tổng hợp (fetchVocabulariesForLessons). */
+  lessonNumber?: number;
   sortOrder?: number;
   partOfSpeech?: string | null;
   jlptLevel?: 'N5' | 'N4' | 'N3' | 'N2' | 'N1' | null;

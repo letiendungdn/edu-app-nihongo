@@ -828,6 +828,11 @@ export default function VocabView({
                           showReason
                           className="vocab-card__pronunciation"
                         />
+                        {isGroup && currentVocab.lessonNumber != null ? (
+                          <p className="vocab-card__lesson-tag">
+                            Thuộc Bài {currentVocab.lessonNumber}
+                          </p>
+                        ) : null}
                       </div>
                       <div className="flashcard-front-meta vocab-card__meta">
                         <p className="vocab-card__headline">
@@ -923,7 +928,7 @@ export default function VocabView({
                             meaningEn: item.meaningEn || match?.meaningEn,
                             hanViet: item.hanViet || match?.hanViet,
                             kanji: item.kanji || match?.kanji || '',
-                            lesson: currentLesson,
+                            lesson: match?.lessonNumber ?? currentLesson,
                             kind: 'homophone',
                             level: item.jlptLevel,
                           });
@@ -956,7 +961,7 @@ export default function VocabView({
                           meaningEn: match?.meaningEn,
                           hanViet: match?.hanViet,
                           kanji: match?.kanji || (/^[一-龯]/.test(item.word) ? item.word : ''),
-                          lesson: currentLesson,
+                          lesson: match?.lessonNumber ?? currentLesson,
                           kind: 'synonym',
                         });
                       }}>

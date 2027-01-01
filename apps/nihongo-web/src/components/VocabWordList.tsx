@@ -521,8 +521,16 @@ export default function VocabWordList({
           }}
         >
           <span className="vocab-word-list-num">{index + 1}</span>
-          <span className="vocab-word-list-jp japanese-text">
-            {vocab.kanji || vocab.kana}
+          <span className="vocab-word-list-jp">
+            {vocab.lessonNumber != null ? (
+              <span
+                className="vocab-word-list-lesson"
+                title={`Thuộc Bài ${vocab.lessonNumber}`}
+              >
+                Bài {vocab.lessonNumber}
+              </span>
+            ) : null}
+            <span className="japanese-text">{vocab.kanji || vocab.kana}</span>
             {homophoneKeys && hasVocabHomophone(vocab, homophoneKeys) ? (
               <span
                 className="vocab-word-list-rel vocab-word-list-rel--homophone"

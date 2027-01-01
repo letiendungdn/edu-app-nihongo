@@ -56,6 +56,24 @@ describe('VocabWordList (admin) — nghĩa tiếng Anh', () => {
     expect(onHide).toHaveBeenCalledOnce();
   });
 
+  it('đánh dấu bài nguồn khi từ có lessonNumber (nhóm tổng hợp)', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <VocabWordList
+          lessonNumber={1}
+          lessonId={null}
+          vocabularies={[{ ...word, lessonNumber: 7 }]}
+          currentIndex={0}
+          expectedCount={null}
+          onSelectWord={() => {}}
+          startInEditMode
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTitle('Thuộc Bài 7')).toHaveTextContent('Bài 7');
+  });
+
   it('sửa ô nghĩa tiếng Anh thì gửi meaningEn khi lưu', async () => {
     renderList();
     fireEvent.click(screen.getByTitle('Sửa'));

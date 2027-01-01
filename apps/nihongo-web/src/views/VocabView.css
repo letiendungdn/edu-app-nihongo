@@ -536,6 +536,21 @@
   white-space: nowrap;
 }
 
+.vocab-word-list-lesson {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0.02rem 0.34rem;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  color: var(--primary-color);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .vocab-word-list-meaning {
   grid-column: 2;
   font-size: 0.75rem;
@@ -3188,6 +3203,21 @@
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.06em;
+}
+
+.vocab-card__lesson-tag {
+  display: inline-flex;
+  align-items: center;
+  margin: 0.35rem 0 0;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 32%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  color: var(--primary-color);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .vocab-view--study .vocab-card__tags .vocab-extra {
