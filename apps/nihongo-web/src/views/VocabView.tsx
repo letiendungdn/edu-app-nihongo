@@ -859,8 +859,12 @@ export default function VocabView({
                           className="vocab-card__pronunciation"
                         />
                         {isGroup && currentVocab.lessonNumber != null ? (
-                          <p className="vocab-card__lesson-tag">
-                            Thuộc Bài {currentVocab.lessonNumber}
+                          <p
+                            className="vocab-card__lesson-tag"
+                            title={`Thuộc Bài ${currentVocab.lessonNumber}`}
+                          >
+                            <span className="vocab-card__lesson-tag-kicker">Thuộc</span>
+                            <span>Bài {currentVocab.lessonNumber}</span>
                           </p>
                         ) : null}
                       </div>
