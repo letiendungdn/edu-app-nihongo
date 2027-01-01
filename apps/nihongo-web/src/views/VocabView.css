@@ -3149,6 +3149,14 @@
   width: 100%;
 }
 
+.vocab-card__strokes-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
 .vocab-card__strokes-hint {
   font-size: 0.75rem;
   color: var(--text-secondary);
@@ -3824,8 +3832,8 @@
 }
 
 .vocab-view--study .vocab-card__strokes--hero {
-  width: auto;
-  align-items: center;
+  width: 100%;
+  align-items: flex-start;
 }
 
 .vocab-view--study .vocab-card__strokes--hero .stroke-order-wrapper {

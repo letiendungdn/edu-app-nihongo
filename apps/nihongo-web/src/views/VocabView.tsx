@@ -205,7 +205,9 @@ export default function VocabView({
     setSearchQuery(debouncedSearchInput);
   }, [debouncedSearchInput]);
   const [pendingVocabId, setPendingVocabId] = useState<number | null>(initialVocabId ?? null);
+  const [strokeAvailableWidth, setStrokeAvailableWidth] = useState(0);
   const vocabLoggedRef = useRef(false);
+  const strokesRef = useRef<HTMLDivElement>(null);
   const { copied: flashcardCopied, copy: copyFlashcard } = useCopyText();
   const { isAdmin } = useAuth();
   const { data: lessons = [], isLoading: lessonsLoading } = useLessons();
@@ -396,7 +398,7 @@ export default function VocabView({
     currentVocab != null &&
     parseReadingVariants(currentVocab.kana, currentVocab.romaji).length > 1;
 
-  const strokeSize = strokePlaceholder
+  const baseStrokeSize = strokePlaceholder
     ? 96
     : strokeChars.length <= 1
       ? 104
@@ -413,16 +415,59 @@ export default function VocabView({
                 : strokeChars.length <= 13
                   ? 42
                   : 34;
-  // Từ dài chia đều 2 hàng (vd. 7 chữ → 4 + 3) thay vì để hàng cuối lẻ 1 chữ.
-  const strokeColumns =
-    strokeChars.length <= 4
-      ? Math.max(strokeChars.length, 1)
-      : Math.ceil(strokeChars.length / 2);
-  // Ký hiệu thay tên (vd. ～ trong ～さん) chiếm thêm chỗ nên phải cộng vào bề ngang;
-  // nếu không cả cụm sẽ vượt maxWidth và rơi xuống hàng.
-  const strokeSequenceMaxWidth = strokePlaceholder
-    ? `calc(${strokeColumns * strokeSize}px + 3rem)`
-    : `${strokeColumns * strokeSize}px`;
+  const STROKE_PLACEHOLDER_WIDTH = 38.4;
+  const STROKE_ITEM_GAP = 1.6;
+  const strokeItemCount = strokeChars.length + (strokePlaceholder ? 1 : 0);
+  const strokeGapTotal =
+    strokePlaceholder && strokeItemCount > 1 ? (strokeItemCount - 1) * STROKE_ITEM_GAP : 0;
+  const strokePlaceholderWidth = strokePlaceholder ? STROKE_PLACEHOLDER_WIDTH : 0;
+  const baseOneRowWidth =
+    strokeChars.length * baseStrokeSize + strokePlaceholderWidth + strokeGapTotal;
+
+  let strokeSize = baseStrokeSize;
+  let strokeColumns = Math.max(strokeItemCount, 1);
+  let strokeSequenceWidth = Math.ceil(baseOneRowWidth);
+  if (
+    strokeAvailableWidth > 0 &&
+    baseOneRowWidth > strokeAvailableWidth &&
+    strokeChars.length > 0
+  ) {
+    // Co chữ vừa đủ một hàng nếu vẫn đọc được; nếu quá nhỏ thì chia 2 hàng cân đối.
+    const fitSize = Math.floor(
+      (strokeAvailableWidth - strokePlaceholderWidth - strokeGapTotal) / strokeChars.length,
+    );
+    if (fitSize >= 44) {
+      strokeSize = Math.min(baseStrokeSize, fitSize);
+      strokeColumns = Math.max(strokeItemCount, 1);
+      strokeSequenceWidth = Math.ceil(
+        strokeChars.length * strokeSize + strokePlaceholderWidth + strokeGapTotal,
+      );
+    } else {
+      strokeSize = baseStrokeSize;
+      const maxCols = Math.max(1, Math.floor(strokeAvailableWidth / strokeSize));
+      const balancedCols =
+        strokeChars.length <= 4
+          ? Math.max(strokeChars.length, 1)
+          : Math.ceil(strokeChars.length / 2);
+      strokeColumns = Math.min(balancedCols, maxCols);
+      strokeSequenceWidth = Math.ceil(strokeColumns * strokeSize + (strokePlaceholder ? 48 : 0));
+    }
+  }
+  const strokeSequenceMaxWidth = `${strokeSequenceWidth}px`;
+
+  useEffect(() => {
+    const el = strokesRef.current;
+    if (!el) return undefined;
+    const update = () => setStrokeAvailableWidth(Math.floor(el.clientWidth));
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [currentVocab?.id]);
 
   useEffect(() => {
     if (!currentVocab || vocabLoggedRef.current) return;
@@ -827,21 +872,24 @@ export default function VocabView({
                 <div className="flashcard-front-body">
                   <div className="vocab-card__hero">
                     <div
+                      ref={strokesRef}
                       className="vocab-card__strokes vocab-card__strokes--hero"
-                      style={{
-                        '--vocab-stroke-size': `${strokeSize}px`,
-                        maxWidth: strokeSequenceMaxWidth,
-                      } as CSSProperties}
+                      style={{ '--vocab-stroke-size': `${strokeSize}px` } as CSSProperties}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <VocabStrokeSequence
-                        key={`front-${currentVocab.id}`}
-                        text={strokeText}
-                        placeholder={strokePlaceholder}
-                        placeholderIndex={strokePlaceholderIndex}
-                        width={strokeSize}
-                        onCharClick={handleStrokeCharClick}
-                      />
+                      <div
+                        className="vocab-card__strokes-inner"
+                        style={{ maxWidth: strokeSequenceMaxWidth }}
+                      >
+                        <VocabStrokeSequence
+                          key={`front-${currentVocab.id}`}
+                          text={strokeText}
+                          placeholder={strokePlaceholder}
+                          placeholderIndex={strokePlaceholderIndex}
+                          width={strokeSize}
+                          onCharClick={handleStrokeCharClick}
+                        />
+                      </div>
                       <span className="sr-only">Nhấp vào chữ để tập viết</span>
                     </div>
                     <div className="vocab-card__word">
