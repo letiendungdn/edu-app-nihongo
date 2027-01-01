@@ -4742,6 +4742,8 @@
 .vocab-view--study { display: grid !important; grid-template-columns: minmax(0, 1fr); align-content: start !important; }
 .vocab-view--study > .vocab-header { grid-row: 1; width: 100%; }
 .vocab-view--study > .vocab-body-layout { grid-row: 2; display: grid !important; grid-template-columns: 280px minmax(0, 1fr); align-items: start !important; gap: 1.25rem !important; width: 100%; max-width: none; margin: 0 !important; }
+/* Khi ẩn danh sách từ, thẻ phải chiếm hết chiều ngang thay vì kẹt ở cột 280px. */
+.vocab-view--study > .vocab-body-layout--list-hidden { grid-template-columns: minmax(0, 1fr); }
 .vocab-view--study .vocab-word-list { position: sticky !important; top: 1rem !important; left: auto !important; bottom: auto !important; width: 280px !important; max-height: calc(100vh - 2rem) !important; }
 .vocab-view--study .vocab-body-layout > .vocab-main-layout { display: flex !important; flex-direction: column !important; align-items: stretch !important; margin: 0 !important; padding: 0 !important; width: 100% !important; min-width: 0; transform: none !important; }
 .vocab-view--study .vocab-main-layout > .vocab-header { display: none !important; }
