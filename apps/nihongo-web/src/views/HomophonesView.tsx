@@ -37,7 +37,7 @@ export default function HomophonesView() {
           <div className="relation-list relation-list--homophones">
             {filteredGroups.map((group) => (
               <section key={group.kana} className="relation-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+                <div className="relation-card__head">
                   <div><p className="relation-card__meta">Cùng cách đọc</p><p className="relation-card__source japanese-text">{group.kana}</p></div>
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(group.kana)}>Nghe</button>
                 </div>

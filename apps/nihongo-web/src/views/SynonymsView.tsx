@@ -26,7 +26,7 @@ export default function SynonymsView() {
         {groups.map((group) => {
           const answer = group.options.find((option) => option.word === group.answer);
           return <section key={group.id} className="relation-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+            <div className="relation-card__head">
               <div><p className="relation-card__meta">Cách đọc</p><p className="relation-card__source japanese-text">{group.reading}</p></div>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => playAudio(group.prompt)}>Nghe</button>
             </div>
