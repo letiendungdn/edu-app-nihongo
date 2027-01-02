@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchKanjiSearch, searchVocabularies } from '../api';
 import SpeakerIcon from './SpeakerIcon';
+import KanjiLayoutIcon from './KanjiLayoutIcon';
 import { playAudio, speakJapaneseThenMeaning } from '../utils/speech';
 import type { KanjiComponent, KanjiEntry, VocabularySearchHit } from '../types/api';
 import {
@@ -116,28 +117,6 @@ function KanjiGlyph({
             {n.text}
           </text>
         ))}
-    </svg>
-  );
-}
-
-/** Sơ đồ bố cục nhỏ thay cho ký tự ⿰⿱… (nhiều font không có các ký tự này). */
-const LAYOUT_SHAPES: Record<string, string> = {
-  '⿰': 'M1 1h8v18H1zM11 1h8v18h-8z',
-  '⿲': 'M1 1h5v18H1zM7.5 1h5v18h-5zM14 1h5v18h-5z',
-  '⿱': 'M1 1h18v8H1zM1 11h18v8H1z',
-  '⿳': 'M1 1h18v5H1zM1 7.5h18v5H1zM1 14h18v5H1z',
-  '⿴': 'M1 1h18v18H1zM6 6h8v8H6z',
-  '⿸': 'M1 19V1h18M7 7h12v12H7z',
-  '⿺': 'M1 1v18h18M7 1h12v12H7z',
-  '◻': 'M1 1h18v18H1z',
-};
-
-function LayoutIcon({ symbol }: { symbol: string }) {
-  const d = LAYOUT_SHAPES[symbol];
-  if (!d) return null;
-  return (
-    <svg className="ks-layout-icon" viewBox="0 0 20 20" aria-hidden="true">
-      <path d={d} />
     </svg>
   );
 }
@@ -659,7 +638,7 @@ export default function KanjiStructurePanel({ char, onPickChar }: KanjiStructure
                 <div>
                   <dt>Bố cục</dt>
                   <dd className="ks-stats-layout">
-                    <LayoutIcon symbol={layout.symbol} />
+                    <KanjiLayoutIcon symbol={layout.symbol} />
                     {layout.label}
                   </dd>
                 </div>

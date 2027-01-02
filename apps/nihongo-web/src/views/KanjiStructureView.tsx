@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { fetchKanjiSearch, searchVocabularies } from '../api';
 import KanjiStructurePanel from '../components/KanjiStructurePanel';
+import KanjiGroupExplorer from '../components/KanjiGroupExplorer';
 import type { KanjiEntry } from '../types/api';
 import { isKanji } from '../utils/kanji-structure';
 
@@ -100,7 +101,10 @@ function collectHits(entries: KanjiEntry[], vocabHits: { kanji: string | null; k
 
 const EXAMPLES = ['語', '休', '明', '森', '好', '聞', '道', '病', '働', '漢', '想', '銀'] as const;
 
+type ViewMode = 'analyze' | 'groups';
+
 export default function KanjiStructureView({ initialText }: { initialText?: string }) {
+  const [mode, setMode] = useState<ViewMode>('analyze');
   const [input, setInput] = useState(initialText?.trim() || '語');
   const [selected, setSelected] = useState<string | null>(null);
   const [hits, setHits] = useState<LookupHit[]>([]);
@@ -143,6 +147,7 @@ export default function KanjiStructureView({ initialText }: { initialText?: stri
   }, [readingQuery]);
 
   const pick = (char: string) => {
+    setMode('analyze');
     setInput(char);
     setSelected(char);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -160,6 +165,31 @@ export default function KanjiStructureView({ initialText }: { initialText?: stri
         </p>
       </header>
 
+      <div className="ks-view-tabs" role="tablist" aria-label="Chế độ xem cấu tạo kanji">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'analyze'}
+          className={`ks-view-tab${mode === 'analyze' ? ' is-active' : ''}`}
+          onClick={() => setMode('analyze')}
+        >
+          Phân tích một chữ
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'groups'}
+          className={`ks-view-tab${mode === 'groups' ? ' is-active' : ''}`}
+          onClick={() => setMode('groups')}
+        >
+          Nhóm chữ cùng cấu tạo
+        </button>
+      </div>
+
+      {mode === 'groups' ? (
+        <KanjiGroupExplorer currentChar={current} onPickChar={pick} />
+      ) : (
+        <>
       <section className="ks-panel glass-panel">
         <label className="ks-label" htmlFor="ks-input">
           Chữ / từ cần phân tích
@@ -252,6 +282,8 @@ export default function KanjiStructureView({ initialText }: { initialText?: stri
             ? 'Chọn một chữ ở kết quả phía trên để xem cấu tạo.'
             : 'Nhập kanji, hoặc hiragana để tra chữ và nghĩa.'}
         </p>
+      )}
+        </>
       )}
 
       <p className="ks-credit">
